@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="2188a02a8e7889d691f04f32a3833f11a1f855f6bb7baaff074d8ab5851e25e7">
+<meta name="spec-source-sha256" content="fde9fd4fc933cd442fa46066918d796ea90f1d1d6f2cbb63b6cd897b9abdd2d5">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -821,8 +821,9 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="card kind-req" id="REQ-NOTI-001">
 <h3><span class="idtag">REQ-NOTI-001</span> 주말 문자공지 대상 뽑기</h3>
 <div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>education-project/문자 명단 리스트.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a>, <code>tests/notification-selection.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a></span></div>
-<details class="history"><summary>변경 이력 2</summary>
+<details class="history"><summary>변경 이력 3</summary>
 <ul>
+<li><span class="hist">2026-11-29 교육 문자공지 임원 번호 정정</span> <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a>: 교육 진행 중과 미진행 문자 발송용 목록에 들어가는 임원 전화번호 한 건을 정정했다.</li>
 <li><span class="hist">2026-10-29 REA 잔여 개선</span> <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a>: 완료·수신 거부·기간·전화번호 중복에 따른 문자공지 대상 선정을 시험한다.</li>
 <li><span class="hist">[Unreleased] · Added</span> <a class="idref" href="#REQ-EDU-003">REQ-EDU-003</a> · <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a> · <a class="idref" href="#NFR-OPS-001">NFR-OPS-001</a>: 이미 있던 자동 테스트를 추적성 표에
 연결하는 TEST 절을 추가했다(<a class="idref" href="#TEST-EDU-003">TEST-EDU-003</a> · <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a> · <a class="idref" href="#TEST-OPS-001">TEST-OPS-001</a>).
