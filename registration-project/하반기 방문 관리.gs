@@ -184,7 +184,9 @@ function readAndSyncVisitors_(options) {
     ? target.getRange(2, 1, target.getLastRow() - 1, 15) : null;
   const plan = buildVisitorSyncPlan_(sourceRows, range ? range.getValues() : [],
     range ? range.getFormulas() : [], period, configuration);
-  const campaignFormulas = prepareVisitorCampaignSummary_(target, period, configuration);
+  // 행사 집계가 꺼져 있으면 Q열 군 목록·머리글 검사도 하지 않는다. 설정 탭 연결 전의 군 이름 불일치로 멈추지 않게 한다.
+  const campaignFormulas = VISITOR_CAMPAIGN.enabled
+    ? prepareVisitorCampaignSummary_(target, period, configuration) : null;
   if (!options.dryRun) {
     let appliedAdded = 0; let appliedUpdated = 0;
     try {
@@ -204,11 +206,16 @@ function readAndSyncVisitors_(options) {
     plan.updates.forEach(function (item) {
       target.getRange(item.row, 14).setValue(item.value); appliedUpdated++;
     });
-    // 그리드가 늘었으면 집계 범위도 늘린다.
-    const finalFormulas = buildVisitorCampaignFormulaRows_(
-      target.getRange(2, 17, campaignFormulas.length, 1).getValues().map(function (row) { return String(row[0]).trim(); }),
-      target.getMaxRows(), period, configuration);
-    target.getRange(2, 18, finalFormulas.length, 3).setValues(finalFormulas);
+    if (VISITOR_CAMPAIGN.enabled) {
+      // 그리드가 늘었으면 집계 범위도 늘린다.
+      const finalFormulas = buildVisitorCampaignFormulaRows_(
+        target.getRange(2, 17, campaignFormulas.length, 1).getValues().map(function (row) { return String(row[0]).trim(); }),
+        target.getMaxRows(), period, configuration);
+      target.getRange(2, 18, finalFormulas.length, 3).setValues(finalFormulas);
+    } else {
+      // 꺼져 있는 동안 R:T는 비워 둔다. Q열 군 이름·U열 목표와 1행 머리글은 건드리지 않는다.
+      target.getRange(2, 18, Math.max(1, target.getMaxRows() - 1), 3).clearContent();
+    }
     } catch (error) {
       error.visitorResult = { added: appliedAdded, updated: appliedUpdated,
         addedDetails: plan.addedDetails.slice(0, appliedAdded),
@@ -230,6 +237,15 @@ function visitorPeriodLabel_(period) {
   return period.start + ' ~ ' + (period.end || '종료일 미정');
 }
 
+function campaignSummaryLines_(campaign) {
+  if (!VISITOR_CAMPAIGN.enabled) {
+    return '문화행축 ' + campaign.culture + '건 (행사 집계 꺼짐: 행사 날짜 확정 전)\n';
+  }
+  return '행사(' + VISITOR_CAMPAIGN.firstDate + '·' + VISITOR_CAMPAIGN.secondDate + '): 선방문 ' +
+    campaign.previsit + '건 / 문화행축 ' + campaign.culture + '건 / 행사 당일 ' + campaign.event + '건\n' +
+    '행사 군별 집계에서 제외한 군 확인 대상 기록: ' + campaign.unassigned + '건\n';
+}
+
 function visitorSummaryText_(result) {
   if (result.error) return '방문 동기화 실패: ' + result.error + '\n' +
     '실패 전 완료한 반영: 추가 ' + result.added + '건 / 등록 표시 ' + result.updated +
@@ -239,9 +255,7 @@ function visitorSummaryText_(result) {
     '건 / 등록 표시 ' + result.updated + '건 / 검토 ' + result.review.length + '건\n' +
     '관리 시트 전체 방문 기록 ' + result.summary.records + '건 / 등록 ' +
     result.summary.registered + '건 / 미등록 ' + result.summary.unregistered + '건\n' +
-    '행사(10/31·11/1): 선방문 ' + result.campaign.previsit + '건 / 문화행축 ' +
-    result.campaign.culture + '건 / 행사 당일 ' + result.campaign.event + '건\n' +
-    '행사 군별 집계에서 제외한 군 확인 대상 기록: ' + result.campaign.unassigned + '건\n' +
+    campaignSummaryLines_(result.campaign) +
     '군별 기록: ' + Object.keys(result.summary.groups).map(function (group) {
       return group + ' ' + result.summary.groups[group] + '건';
     }).join(', ');
@@ -305,16 +319,23 @@ function visitorMaintenanceHtml_(visitors) {
     REGISTRATION_AUTOMATION.registrationSpreadsheetId + '/edit#gid=1113837712">하반기 방문 시트 열기</a>';
 }
 
+// 행사 집계(선방문·행사 당일)는 2027 행사 날짜가 정해지기 전이라 끈다(2026-12-05 결정).
+// 켜려면 enabled를 true로 하고 firstDate·secondDate에 행사 이틀을 YYYY-MM-DD로 적는다.
 const VISITOR_CAMPAIGN = Object.freeze({
-  firstDate: '2026-10-31', secondDate: '2026-11-01'
+  enabled: false, firstDate: '', secondDate: ''
 });
 
 function summarizeVisitorCampaign_(rows, period, configuration = readRegistrationOrg_()) {
   const result = { previsit: 0, culture: 0, event: 0, unassigned: 0, unassignedRows: [] };
   rows.forEach(function (row, index) {
     if (!visitorNameKey_(row[5]) || String(row[12] || '').trim().toUpperCase() === 'O') return;
-    const date = visitorDateKey_(row[1], 2026);
+    const date = visitorDateKey_(row[1], Number(period.start.slice(0, 4)));
     if (!date || date < period.start || (period.end && date > period.end)) return;
+    // 행사 집계가 꺼져 있으면 군 검사 없이 문화행축만 센다. 설정 탭 연결 전 2027 군도 빠뜨리지 않는다.
+    if (!VISITOR_CAMPAIGN.enabled) {
+      if (String(row[11] || '').trim().toUpperCase() === 'O') result.culture++;
+      return;
+    }
     const group = configuration ? registrationGroupKey_(row[3], configuration) :
       String(row[3] || '').trim();
     if (!group || (!configuration && !REGISTRATION_AUTOMATION.groups.includes(group))) {
@@ -323,9 +344,10 @@ function summarizeVisitorCampaign_(rows, period, configuration = readRegistratio
         group: String(row[3] || '').trim() });
       return;
     }
-    if (date < VISITOR_CAMPAIGN.firstDate) result.previsit++;
+    if (VISITOR_CAMPAIGN.enabled && date < VISITOR_CAMPAIGN.firstDate) result.previsit++;
     if (String(row[11] || '').trim().toUpperCase() === 'O') result.culture++;
-    if (date === VISITOR_CAMPAIGN.firstDate || date === VISITOR_CAMPAIGN.secondDate) result.event++;
+    if (VISITOR_CAMPAIGN.enabled &&
+        (date === VISITOR_CAMPAIGN.firstDate || date === VISITOR_CAMPAIGN.secondDate)) result.event++;
   });
   return result;
 }
@@ -340,7 +362,7 @@ function buildVisitorCampaignFormulaRows_(groupRows, maxRows, period, configurat
   const col = function (letter) { return '$' + letter + '$2:$' + letter + '$' + maxRows; };
   const b = col('B');
   const day = 'IFERROR(IF(ISNUMBER(' + b + '),INT(' + b + '),DATEVALUE(IF(REGEXMATCH(TO_TEXT(' + b +
-    '),"^\\d{1,2}/\\d{1,2}$"),"2026/"&' + b + ',' + b + '))),0)';
+    '),"^\\d{1,2}/\\d{1,2}$"),"' + period.start.slice(0, 4) + '/"&' + b + ',' + b + '))),0)';
   return groupRows.map(function (group, index) {
     const sheetRow = index + 2;
     if (group === '합계' && !configuration) return ['R', 'S', 'T'].map(function (letter) {
@@ -395,6 +417,10 @@ function updateVisitorCampaignSummaryMenu() {
   if (!REGISTRATION_AUTOMATION.active && REGISTRATION_AUTOMATION.mode === 'PRODUCTION') {
     throw new Error('등록 자동화가 비활성 상태입니다.');
   }
+  if (!VISITOR_CAMPAIGN.enabled) {
+    SpreadsheetApp.getUi().alert('하반기 행사 집계는 꺼져 있습니다.\n2027 행사 날짜가 정해지면 코드의 VISITOR_CAMPAIGN에서 켭니다. 시트는 바꾸지 않았습니다.');
+    return { disabled: true };
+  }
   const result = withRegistrationLock_(function () {
     const target = getRegistrationSpreadsheet_().getSheetByName(REGISTRATION_AUTOMATION.visitedSheetName);
     if (!target) throw new Error('하반기 방문 새가족 시트를 찾을 수 없습니다.');
@@ -402,6 +428,7 @@ function updateVisitorCampaignSummaryMenu() {
     target.getRange(2, 18, formulas.length, 3).setValues(formulas);
     return {updated: formulas.length, firstDate: VISITOR_CAMPAIGN.firstDate, secondDate: VISITOR_CAMPAIGN.secondDate};
   });
-  SpreadsheetApp.getUi().alert('하반기 행사 집계 갱신 완료\n행사: 10월 31일·11월 1일\n선방문: 10월 4일~10월 30일');
+  SpreadsheetApp.getUi().alert('하반기 행사 집계 갱신 완료\n행사: ' + VISITOR_CAMPAIGN.firstDate + '·' +
+    VISITOR_CAMPAIGN.secondDate + '\n선방문: ' + getVisitorPeriod_().start + '~');
   return result;
 }

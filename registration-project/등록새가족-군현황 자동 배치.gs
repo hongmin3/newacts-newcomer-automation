@@ -40,7 +40,7 @@ const REGISTRATION_AUTOMATION = Object.freeze({
   completionSheetName: '새가족교육 수료현황',
   educationSheetName: '교육 출석 현황',
   logSheetName: '자동화 로그',
-  visitorStartDate: '2026-10-04'
+  visitorStartDate: '2027-01-01'
 });
 
 /**

@@ -27,6 +27,9 @@ Semantic Versioning은 강제하지 않는다. 프로젝트에 Versioning 정책
 
 ## 2026-12-05 2027 등록 스프레드시트 전환
 
+- REQ-VISITOR-004: 시트 메뉴(`지금 반영하기`, `미리보기·검토 목록`) 결과 알림에도 행사 집계가 꺼져 있으면 "행사 집계: 꺼짐"을 적는다.
+- REQ-VISITOR-001: 방문 반영 시작일을 `2027-01-01`로 바꿨다. 연도 없는 `M/d` 날짜는 하드코딩된 2026 대신 관리 기간 시작 연도로 읽는다.
+- REQ-VISITOR-004: 2027 행사 날짜가 정해지기 전이라 행사 집계(선방문·행사 당일)를 꺼 두었다(`VISITOR_CAMPAIGN.enabled`). 꺼져 있으면 R:T를 비우고, 설정 탭 연결 전에 Q열 군 이름이 달라 월요일 실행이 멈추던 검사도 하지 않는다. 메일과 알림에는 "행사 집계 꺼짐"과 문화행축 건수만 적는다.
 - REQ-SETTLE-001: 정착률 자동화의 기본 결과 탭 이름(`config.example.py`의 `RESULT_SHEET_NAME`)을 새 등록 파일의 `정착률 2027`로 바꿨다.
 - REQ-REG-005: `installRegistrationTriggers`가 옛 별칭 `runAllAutomationTrigger`·`runSystem`의 시계 트리거도 함께 지워 이중 실행을 막는다. 새 쪽을 확인한 뒤 옛 트리거를 지우는 전환 순서와 2026 날짜 기준 한계를 문서에 적었다.
 - REQ-REG-005: 등록 스프레드시트를 2027용 새 파일로 옮겼다. 등록 프로젝트와 교육 프로젝트의 `registrationSpreadsheetId`를 새 파일로 바꾸고, 새 파일에 묶인 Apps Script 프로젝트가 정기 실행 두 개(월요일 08시, 금요일 11시)를 한 번에 만드는 `installRegistrationTriggers`를 더했다.

@@ -8,7 +8,8 @@ const root = path.resolve(__dirname, '..');
 const dir = path.join(root, 'registration-project');
 const files = ['등록새가족-군현황 자동 배치.gs', '등록 새가족 새가족교육 수료현황 자동화.gs',
   '하반기 방문 관리.gs', '메뉴·검토·사용법.gs'];
-const sources = files.map(name => fs.readFileSync(path.join(dir, name), 'utf8'));
+const { legacy2026 } = require('./helpers/visitor-2026');
+const sources = files.map(name => legacy2026(fs.readFileSync(path.join(dir, name), 'utf8')));
 
 const visitHeader = ['', '날짜', '부', '군', '팀', '방문자 이름', '성별', '나이', '주소', '핸드폰', '인도자', '문화행축', '중복', '등록여부', '구분/비고'];
 const regHeader = ['No.', '날짜', '예배', '군', '팀', '새신자', '성별', '생년월일', '주소', '핸드폰', '인도자', '순', '기등록', '등록경로', '비고'];
@@ -136,6 +137,7 @@ assert.match(groupRow[6], /^=HYPERLINK\("#gid=1113837712&range=A3"/);
 assert.match(rows.find(r => r[0] === '등록 보정')[6], /^=HYPERLINK\("#gid=0&range=A9"/);
 rows.forEach(r => assert.ok(r[5], '모든 행에 해결 방법'));
 assert.ok(f.alerts.some(a => /검토 \d+건/.test(a.join(' '))), '결과창에 검토 건수');
+assert.ok(f.alerts.every(a => !/행사 집계: 꺼짐/.test(a.join(' '))), '행사 집계가 켜져 있으면 꺼짐 표시가 없다');
 
 // 다시 실행하면 이전 행을 지우고 새로 쓴다(남은 줄 없음).
 review.data[40] = ['낡은 행', 1, '', '', '', '', ''];

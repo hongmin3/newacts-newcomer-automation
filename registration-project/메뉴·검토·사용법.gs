@@ -10,7 +10,7 @@ const REGISTRATION_MENU_ITEMS = Object.freeze([
     label: '지금 반영하기',
     functionName: 'applyRegistrationNowMenu',
     when: '등록 명단이나 방문 명단을 입력한 뒤 월요일 정기 실행을 기다리지 않고 바로 반영할 때',
-    changes: '군 현황판을 다시 만들고 방문 명단에 등록자를 추가하거나 등록여부(N열)에 O를 적습니다. 행사 집계 수식과 검토 필요 시트도 새로 씁니다. 등록 보정과 메일은 하지 않습니다.'
+    changes: '군 현황판을 다시 만들고 방문 명단에 등록자를 추가하거나 등록여부(N열)에 O를 적습니다. 행사 집계 수식(켜져 있을 때)과 검토 필요 시트도 새로 씁니다. 등록 보정과 메일은 하지 않습니다.'
   }),
   Object.freeze({
     label: '미리보기·검토 목록',
@@ -298,6 +298,9 @@ function registrationMenuAlertText_(title, result, rows) {
       '건 / 등록 표시 ' + (visitors.updated || 0) + '건)'
     : (result.dryRun ? '반영 예정 ' : '') + '방문 추가 ' + (visitors.added || 0) +
       '건 / 등록 표시 ' + (visitors.updated || 0) + '건') + '\n';
+  if (!VISITOR_CAMPAIGN.enabled) {
+    text += '행사 집계: 꺼짐 (행사 날짜 확정 전이라 R:T는 비워 둡니다)\n';
+  }
   text += '검토 ' + rows.length + '건 → "' + REGISTRATION_REVIEW_SHEET.name + '" 시트에 정리했습니다.\n';
   rows.slice(0, REGISTRATION_REVIEW_SHEET.alertLimit).forEach(function (row) {
     const where = row[1] ? '등록 ' + row[1] + '행' : (row[2] ? '방문 ' + row[2] + '행' : '');
@@ -340,7 +343,7 @@ function buildUsageGuideRows_() {
   ]);
   section('탭별 역할', [
     [settings.registrationSheetName, '직접 입력합니다. 모든 자동화의 원본입니다.'],
-    [settings.visitedSheetName, 'A:O는 직접 입력하고, 등록자는 자동으로 추가되거나 등록여부(N열)에 O가 적힙니다. R:T 행사 집계는 자동입니다.'],
+    [settings.visitedSheetName, 'A:O는 직접 입력하고, 등록자는 자동으로 추가되거나 등록여부(N열)에 O가 적힙니다. ' + (VISITOR_CAMPAIGN.enabled ? 'R:T 행사 집계는 자동입니다.' : 'R:T 행사 집계는 행사 날짜가 정해지기 전이라 꺼져 있어 비어 있습니다.')],
     [settings.dashboardSheetName, '자동으로 다시 만듭니다. 직접 고치지 않습니다.'],
     [settings.completionSheetName, '매주 금요일 자동으로 갱신합니다. 문자 제외·비고 칸만 직접 씁니다.'],
     [REGISTRATION_REVIEW_SHEET.name, '메뉴를 실행할 때마다 다시 씁니다. 사람이 확인할 줄을 모아 둡니다.'],
