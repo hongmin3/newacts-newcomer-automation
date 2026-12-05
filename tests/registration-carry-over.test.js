@@ -252,7 +252,7 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
     currentDone: [done('보존', '010-6666-0009', 'O', '')]
   });
   const shiftedBefore = JSON.stringify(shifted.completion());
-  assert.throws(() => shifted.c.syncCompletionData_({ dryRun: false, today: TODAY }), /전화번호 열을 읽을 수 없어/);
+  assert.throws(() => shifted.c.syncCompletionData_({ dryRun: false, today: TODAY }), /열 배치가 달라 보여/);
   assert.equal(JSON.stringify(shifted.completion()), shiftedBefore, '열이 밀려도 2027 수료현황은 그대로다');
 
   // 지적 7: 오늘보다 늦은 등록일은 넣지 않고, 오늘은 넣는다
@@ -270,6 +270,70 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
   const preview = setup({ previous: [reg(new Date(2026, 10, 1), '조', '보배', '미리', '010-6666-0012')] });
   preview.c.syncCompletionData_({ dryRun: true, today: TODAY });
   assert.deepEqual(preview.completion(), [], '미리보기는 쓰지 않는다');
+}
+
+// TEST-CARRY-004 보강 (Codex 4차 검토 지적)
+{
+  // 실행 도중 줄이 늘면 모르는 줄을 덮지 않고 멈춘다
+  const grow = setup({
+    previous: [reg(new Date(2026, 10, 1), '조', '보배', '늘어남', '010-8888-0001')],
+    current: [reg('12/6', '조', '보배', '기존', '010-8888-0002')],
+    currentDone: [done('기존', '010-8888-0002', '', '')]
+  });
+  const realOpen = grow.c.SpreadsheetApp.openById;
+  grow.c.SpreadsheetApp.openById = id => {
+    if (id === grow.carry.spreadsheetId) grow.books[grow.cfg.registrationSpreadsheetId]
+      .getSheetByName(grow.cfg.completionSheetName).rows.push(done('새로적음', '010-8888-0003', 'O', ''));
+    return realOpen(id);
+  };
+  assert.throws(() => grow.c.syncCompletionData_({ dryRun: false, today: TODAY }), /줄 수가 바뀌어/);
+  assert.deepEqual(grow.completion().map(row => [row[4], row[12]]), [['기존', ''], ['새로적음', 'O']], '줄이 늘면 아무것도 덮지 않는다');
+
+  // 거부 표시는 대소문자·공백과 상관없이 'O'로 본다(토요일 문자 명단과 같다)
+  const lower = setup({
+    previous: [reg(new Date(2026, 10, 1), '조', '보배', '소문자', '010-8888-0004')],
+    previousDone: [done('소문자', '010-8888-0004', ' o ', '')],
+    currentDone: [done('소문자', '010-8888-0004', 'x', '')]
+  });
+  lower.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.equal(String(lower.completion()[0][12]).trim().toUpperCase(), 'O', ' o 도 거부이고 2027의 다른 표시보다 먼저다');
+
+  // 번호 표기: 괄호 0, 앞 0이 사라진 숫자 칸, 교육 출석도 같은 번호로 붙는다
+  const forms = setup({
+    previous: [
+      reg(new Date(2026, 10, 1), '조', '보배', '괄호', '+82 (0)10-8888-0005'),
+      reg(new Date(2026, 10, 1), '조', '보배', '숫자칸', 1088880006)
+    ],
+    previousDone: [done('괄호', '010-8888-0005', 'O', ''), done('숫자칸', '010-8888-0006', 'O', '')],
+    education: [edu('조', '보배', '괄호', '+82 10-8888-0005', [new Date(2026, 10, 8), '', '', ''])]
+  });
+  forms.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(forms.completion().map(row => [row[4], row[12], Boolean(row[8])]), [['괄호', 'O', true], ['숫자칸', 'O', false]],
+    '표기가 달라도 거부가 이어지고 교육 출석도 붙는다');
+
+  // 번호를 같이 쓰는 가족: 거부는 번호 기준, 비고는 이름 기준
+  const family = setup({
+    previous: [
+      reg(new Date(2026, 10, 1), '조', '보배', '엄마', '010-8888-0007'),
+      reg(new Date(2026, 10, 1), '조', '보배', '아이', '010-8888-0007')
+    ],
+    previousDone: [done('엄마', '010-8888-0007', 'O', '엄마 메모')]
+  });
+  family.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(family.completion().map(row => [row[4], row[12], row[14]]), [['엄마', 'O', '엄마 메모'], ['아이', 'O', '']],
+    '같은 번호면 둘 다 거부이고, 비고는 이름이 같은 줄만 잇는다');
+
+  // 2026 수료현황의 문자 거부 열이 밀리면(긴 글이 들어옴) 쓰기 전에 멈춘다
+  const mshift = setup({
+    previous: [reg(new Date(2026, 10, 1), '조', '보배', '밀림', '010-8888-0008')],
+    previousDone: [done('밀림', '010-8888-0008', '이 칸에 긴 비고가 들어와 있다', '')]
+  });
+  assert.throws(() => mshift.c.syncCompletionData_({ dryRun: false, today: TODAY }), /열 배치가 달라 보여/);
+
+  // 미래 등록일만 걸러진 실행에도 관리자 보고에 알린다
+  const futureOnly = setup({ previous: [reg(new Date(2026, 11, 12), '조', '보배', '내일', '010-8888-0009')] });
+  const futureResult = futureOnly.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.match(futureOnly.c.createCarryOverReportText_(futureResult), /오늘보다 늦어 제외한 인원: 1명/);
 }
 
 // TEST-CARRY-005 다시 만든 수료현황을 토요일 문자공지 거르개에 통과시킨다 (사용자가 걱정한 경로)

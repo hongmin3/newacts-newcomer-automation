@@ -144,7 +144,7 @@ function syncCompletionData_(options) {
   educationRows.forEach(function (row, index) {
     addRegistrationIndex_(
       educationByPhone,
-      normalizeRegistrationPhone_(row[6]),
+      carryOverPhoneKey_(row[6]),
       { index: index, row: row }
     );
   });
@@ -172,7 +172,7 @@ function syncCompletionData_(options) {
   sources.forEach(function (source) {
     const row = source.row;
     const name = String(row[5] || '').trim();
-    const phoneKey = normalizeRegistrationPhone_(row[9]);
+    const phoneKey = carryOverPhoneKey_(row[9]);
     if (!name && !phoneKey) return;
     result.registrations += 1;
 
@@ -224,10 +224,10 @@ function syncCompletionData_(options) {
     }
 
     // 수동 입력(M~O)은 쓰기 직전에 다시 읽은 2027 수료현황으로 채운다(아래 fillManual).
-    const phoneKeyCarry = carryOverPhoneKey_(row[9]);
     pending.push({
-      key: phoneKeyCarry,
-      windowed: Boolean(phoneKeyCarry && carryOver.windowPhones.has(phoneKeyCarry))
+      key: phoneKey,
+      name: fullRegistrationNameKey_(name),
+      windowed: Boolean(phoneKey && carryOver.windowPhones.has(phoneKey))
     });
 
     output.push([
@@ -253,9 +253,15 @@ function syncCompletionData_(options) {
 
   // 수동 입력(M~O)은 쓰기 직전의 2027 수료현황에서 다시 읽는다. 처음 읽은 뒤 담당자가
   // 적은 문자 거부가 이번 쓰기로 덮이지 않게 하기 위해서다. 미리보기는 처음 읽은 값을 쓴다.
-  const manualRows = options.dryRun || !completionSheet.getLastRow || completionSheet.getLastRow() <= 1
-    ? oldCompletionRows
-    : completionSheet.getRange(2, 1, completionSheet.getLastRow() - 1, 15).getValues();
+  let manualRows = oldCompletionRows;
+  if (!options.dryRun) {
+    const lastRow = completionSheet.getLastRow();
+    manualRows = lastRow > 1 ? completionSheet.getRange(2, 1, lastRow - 1, 15).getValues() : [];
+    if (manualRows.length !== oldCompletionRows.length) {
+      // 읽는 사이에 줄이 늘거나 줄었다. 그 줄을 모르는 채로 쓰면 덮이므로 멈추고 다음 실행에 맡긴다.
+      throw new Error('실행 도중 수료현황의 줄 수가 바뀌어 이번 동기화를 멈췄습니다. 다시 실행해 주세요.');
+    }
+  }
   const manualByPhone = new Map();
   manualRows.forEach(function (row) {
     const phone = carryOverPhoneKey_(row[6]);
@@ -268,7 +274,8 @@ function syncCompletionData_(options) {
     if (!meta.key) return;
     const merged = mergeCarryOverManual_(
       manualByPhone.get(meta.key) || [],
-      meta.windowed ? (carryOver.manualByPhone.get(meta.key) || []) : []
+      meta.windowed ? (carryOver.manualByPhone.get(meta.key) || []) : [],
+      meta.name
     );
     outRow[12] = merged.messageOptOut;
     outRow[13] = merged.unidentified;

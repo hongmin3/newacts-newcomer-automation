@@ -19,12 +19,19 @@ function carryOverIsDate_(value) {
 }
 
 /**
- * 이어받기에서 쓰는 전화번호 키. 숫자만 남기고, 국가번호 82로 시작하는 표기는 0으로 바꿔
- * 같은 번호가 표기만 달라도 같은 사람으로 본다. 모든 비교(중복·수동 입력·거부)가 이 함수를 쓴다.
+ * 이어받기와 교육 출석 맞추기에서 쓰는 전화번호 키. 숫자만 남기고 국가번호·앞자리 0 표기 차이를 없애
+ * 같은 번호가 표기만 달라도 같은 번호로 본다. 모든 비교(중복·수동 입력·거부·교육 출석)가 이 함수를 쓴다.
  */
 function carryOverPhoneKey_(value) {
-  const digits = normalizeRegistrationPhone_(value);
-  if (/^82(10|1[16-9])/.test(digits) && digits.length >= 11) return '0' + digits.slice(2);
+  let digits = normalizeRegistrationPhone_(value);
+  // 국가번호 표기(+82 10…, +82 (0)10…, 82 010…)는 국내 표기(010…)로 바꾼다.
+  if (/^82/.test(digits)) {
+    const rest = digits.slice(2).replace(/^0/, '');
+    if (rest.length >= 9 && rest.length <= 10) digits = '0' + rest;
+  } else if (/^1[016-9]\d{7,8}$/.test(digits)) {
+    // 숫자 칸에서 앞의 0이 사라진 표기(1012345678)
+    digits = '0' + digits;
+  }
   return digits;
 }
 
@@ -42,13 +49,15 @@ function carryOverBlank_(value) {
  * current는 2027 수료현황, previous는 2026 수료현황에서 같은 전화번호인 줄들이다.
  * - 문자 거부: 어느 줄이든 'O'면 'O'. 같은 번호가 여러 줄이어도 거부를 지우지 않는다.
  *   'O'가 아닌 값은 2027 값이 먼저, 없으면 2026 값을 쓴다.
- * - 미확인·비고: 칸마다 2027 값이 있으면 그 값, 없으면 2026에서 줄이 하나일 때 그 값.
+ * - 미확인·비고: 칸마다 2027 값이 있으면 그 값, 없으면 2026에서 이름이 같은 줄이 하나일 때 그 값.
  *   같은 번호가 여러 줄이면 사람을 가릴 수 없어 비워 둔다.
  */
-function mergeCarryOverManual_(current, previous) {
+function mergeCarryOverManual_(current, previous, nameKey) {
   const cur = current || [];
   const prev = previous || [];
   const all = cur.concat(prev);
+  // 미확인·비고는 사람별 값이다. 2026 값은 이름이 같은 줄만 쓴다(번호를 같이 쓰는 가족에게 복사하지 않는다).
+  const prevPerson = nameKey ? prev.filter(function (item) { return item.nameKey === nameKey; }) : prev;
   let messageOptOut = '';
   const flagged = all.filter(function (item) { return isCarryOverOptOut_(item.messageOptOut); })[0];
   const other = all.filter(function (item) { return !carryOverBlank_(item.messageOptOut); })[0];
@@ -57,18 +66,24 @@ function mergeCarryOverManual_(current, previous) {
     const filled = cur.filter(function (item) { return !carryOverBlank_(item[field]); });
     if (cur.length === 1 && filled.length) return cur[0][field];
     if (cur.length > 1 && filled.length) return '';
-    return prev.length === 1 ? prev[0][field] : '';
+    return prevPerson.length === 1 ? prevPerson[0][field] : '';
   }
   return { messageOptOut: messageOptOut, unidentified: pick('unidentified'), note: pick('note') };
 }
 
-/** 2026 탭의 열이 밀렸는지 값의 모양으로 확인한다. 전화번호 칸에 번호가 하나도 없으면 멈춘다. */
-function assertCarryOverShape_(rows, phoneIndex, label) {
+/**
+ * 2026 탭의 열이 밀렸는지 값의 모양으로 확인한다(머리글 문구는 확인하지 않는다).
+ * 이름이 있는 줄의 절반 이상에 전화번호가 있어야 하고, 문자 거부 칸에는 짧은 표시만 있어야 한다.
+ */
+function assertCarryOverShape_(rows, phoneIndex, label, optOutIndex) {
   const named = rows.filter(function (row) { return row.some(function (cell) { return !carryOverBlank_(cell); }); });
   if (!named.length) return;
   const phones = named.filter(function (row) { return carryOverPhoneKey_(row[phoneIndex]).length >= 9; });
-  if (!phones.length) {
-    throw new Error(REGISTRATION_CARRY_OVER.year + ' ' + label + '의 전화번호 열을 읽을 수 없어 이어받기를 멈췄습니다. 열 배치가 바뀌었는지 확인해 주세요.');
+  const longMarks = optOutIndex === undefined ? [] : named.filter(function (row) {
+    return String(row[optOutIndex] || '').trim().length > 3;
+  });
+  if (phones.length * 2 < named.length || longMarks.length) {
+    throw new Error(REGISTRATION_CARRY_OVER.year + ' ' + label + '의 열 배치가 달라 보여 이어받기를 멈췄습니다. 전화번호·문자 거부 열이 밀렸는지 확인해 주세요.');
   }
 }
 
@@ -164,7 +179,7 @@ function readCarryOverRegistrations_(currentRegistrationRows, configuration, tod
   assertCarryOverShape_(sourceRows.filter(function (row) { return !carryOverBlank_(row[5]); }), 9,
     '`' + REGISTRATION_CARRY_OVER.registrationSheetName + '`');
   assertCarryOverShape_(completionRows.filter(function (row) { return !carryOverBlank_(row[4]); }), 6,
-    '`' + REGISTRATION_CARRY_OVER.completionSheetName + '`');
+    '`' + REGISTRATION_CARRY_OVER.completionSheetName + '`', 12);
 
   // 같은 전화번호라도 이름이 다르면 다른 사람이다(가족이 번호를 같이 쓰는 경우).
   const currentNamesByPhone = new Map();
@@ -217,7 +232,8 @@ function readCarryOverRegistrations_(currentRegistrationRows, configuration, tod
     result.manualByPhone.get(phone).push({
       messageOptOut: row[12],
       unidentified: row[13],
-      note: row[14]
+      note: row[14],
+      nameKey: fullRegistrationNameKey_(row[4])
     });
   });
   return result;
@@ -226,7 +242,7 @@ function readCarryOverRegistrations_(currentRegistrationRows, configuration, tod
 /** 관리자 전체 보고에 붙이는 이어받기 요약. 이어받은 줄이 없으면 비운다. */
 function createCarryOverReportText_(syncResult) {
   const info = syncResult && syncResult.carryOver;
-  if (!info || info.skipped || !info.carried) return '';
+  if (!info || info.skipped || !(info.carried || info.future || info.sharedPhone)) return '';
   return '\n[' + REGISTRATION_CARRY_OVER.year + ' 등록자 이어받기]\n' +
     '최근 ' + REGISTRATION_CARRY_OVER.weeksLimit + '주 안의 ' + REGISTRATION_CARRY_OVER.year +
     ' 등록자 ' + info.carried + '명을 함께 셌습니다.\n' +
