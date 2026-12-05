@@ -41,6 +41,8 @@ function runNewcomerNotificationTest() {
 }
 
 function sendNewcomerNotifications_(options) {
+  // 명단을 읽기 전에 운영 연락처(수신자·임원 번호)를 확인한다(REQ-ORGSETTINGS-006).
+  educationContacts_();
   const forceTestRecipient = Boolean(options && options.forceTestRecipient);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -183,7 +185,7 @@ function dedupeNotificationPeople_(list) {
 }
 
 function createNotificationHtml_(educationList, notStartedList, dateRange, optOutPhones) {
-  const executiveList = NOTIFICATION_CONFIG.executivePhones
+  const executiveList = educationContacts_().executivePhones
     .filter(phone => !optOutPhones.has(notificationPhoneKey_(phone)))
     .map(phone => ({ phone: formatEducationPhone_(phone) }));
 

@@ -166,10 +166,10 @@ assert.match(
   maintenanceSource,
   /normalizeRegistrationName_\(currentName\) !==\s*\n\s*normalizeRegistrationName_\(match\.name\)/
 );
-// 정기 실행 메일도 테스트 수신자 한 명에게만 갑니다.
+// 정기 실행 메일도 테스트 수신자 한 명에게만 갑니다(운영 연락처 탭이 있으면 그 값, REQ-ORGSETTINGS-006).
 assert.match(
   maintenanceSource,
-  /recipients: \[REGISTRATION_AUTOMATION\.testRecipient\]/
+  /recipients: \[registrationTestRecipient_\(\)\]/
 );
 
 // --- 군 현황판 열 배치 (TEST-REG-003) -------------------------------------
@@ -661,7 +661,7 @@ Array.from(attention).forEach((item) => {
 // 이 메일은 테스트 수신자 한 명에게만 갑니다(주소 자체는 위 수신자 안전장치 검사에서 고정).
 assert.match(
   maintenanceSource,
-  /recipients: \[REGISTRATION_AUTOMATION\.testRecipient\]/,
+  /recipients: \[registrationTestRecipient_\(\)\]/,
   '정기 실행 메일은 테스트 수신자 한 명에게만 가야 합니다'
 );
 

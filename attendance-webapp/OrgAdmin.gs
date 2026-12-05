@@ -52,6 +52,9 @@ function orgAdminContext_() {
 function setupOrgSettings() {
   return withOrgPublishLock_(function () {
     const context = orgAdminContext_();
+    // 이미 있는 운영 연락처 탭은 보호 설정을 바꾸기 전에 머리글부터 확인한다.
+    const existingContacts = context.book.getSheetByName(OPS_CONTACTS_TAB);
+    if (existingContacts && existingContacts.getLastRow()) checkOpsContactsHeader_(existingContacts);
     const responseProperty = 'ORG_ATTENDANCE_RESPONSE_SPREADSHEET_ID';
     const needsResponseId = !context.props.getProperty(responseProperty);
     if (needsResponseId && !context.book.getSheetByName(ATTENDANCE_APP.sheetName)) {
@@ -70,6 +73,7 @@ function setupOrgSettings() {
     });
     const draft = ensureOrgSheet_(context, ORG_ADMIN_TAB);
     prepareOrgDraftTab_(draft);
+    prepareOpsContactsTab_(ensureOrgSheet_(context, OPS_CONTACTS_TAB));
     SpreadsheetApp.flush();
     if (needsResponseId) context.props.setProperty(responseProperty, context.book.getId());
     if (!context.props.getProperty(ORG_SETTINGS_PROPERTY)) {
@@ -84,6 +88,24 @@ function ensureOrgSheet_(context, name) {
   const sheet = context.book.getSheetByName(name) || context.book.insertSheet(name);
   protectOrgSheet_(sheet, context.admins);
   return sheet;
+}
+
+// 운영 연락처 탭(REQ-ORGSETTINGS-006). 처음에만 머리글과 사용 체크박스를 만들고 입력한 값은 건드리지 않는다.
+function prepareOpsContactsTab_(sheet) {
+  if (!sheet.getLastRow()) {
+    sheet.getRange(1, 1, 1, OPS_CONTACTS_HEADER.length).setValues([OPS_CONTACTS_HEADER]);
+    sheet.getRange(2, 3, 100, 1).insertCheckboxes();
+    return;
+  }
+  checkOpsContactsHeader_(sheet);
+}
+
+function checkOpsContactsHeader_(sheet) {
+  const current = sheet.getRange(1, 1, 1, OPS_CONTACTS_HEADER.length).getValues()[0]
+    .map(function (value) { return String(value).trim(); });
+  if (current.join('|') !== OPS_CONTACTS_HEADER.join('|')) {
+    throw new Error('운영 연락처 탭의 첫 행을 ' + OPS_CONTACTS_HEADER.join(', ') + ' 순서로 맞춰 주세요.');
+  }
 }
 
 function prepareOrgDraftTab_(sheet) {

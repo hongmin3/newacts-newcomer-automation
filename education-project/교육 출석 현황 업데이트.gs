@@ -166,6 +166,8 @@ function migrateEducationCursorAndProcessPending() {
 }
 
 function processPendingAttendance_(options) {
+  // 메일을 보낼 실행은 시트를 바꾸기 전에 운영 연락처부터 확인한다(REQ-ORGSETTINGS-006).
+  if (options.sendEmail) educationContacts_();
   if (!options.dryRun) recoverEducationBatches_(options);
   const sourceSheet = getEducationSourceSheet_();
   const properties = PropertiesService.getScriptProperties();
@@ -406,6 +408,7 @@ function previewEducationOperationalHealth() {
 }
 
 function processAttendanceForLastSunday_(options) {
+  if (options.sendEmail) educationContacts_();
   const sourceSheet = getEducationSourceSheet_();
   const data = sourceSheet.getDataRange().getValues();
   const sunday = getMostRecentSunday_(new Date());
@@ -866,12 +869,41 @@ function createEducationReportMessage_(result, label, options) {
  * 운영 모드에서 '한 명에게만 발송'이라고 잘못 안내하던 문구를 대체합니다.
  */
 function describeEducationRecipients_(forceTestRecipient) {
+  const contacts = educationContacts_();
   if (forceTestRecipient || EDUCATION_AUTOMATION.mode !== 'PRODUCTION') {
     return '이 메일은 테스트 발송이라 ' +
-      EDUCATION_AUTOMATION.testRecipient + ' 한 명에게만 전달됩니다.';
+      contacts.testRecipient + ' 한 명에게만 전달됩니다.';
   }
-  return '이 메일은 운영 수신자 ' +
-    EDUCATION_AUTOMATION.productionRecipients.length + '명에게 발송됩니다.';
+  return '이 메일은 운영 수신자 ' + contacts.admins.length + '명에게 발송됩니다.';
+}
+
+/**
+ * 교육 메일의 운영 수신자·테스트 수신자·문자공지 임원 번호(REQ-ORGSETTINGS-006).
+ * 설정 파일의 운영 연락처 탭을 실행마다 한 번 읽고, 없으면 위 설정 객체 값을 쓴다.
+ */
+function educationContacts_() {
+  const defaults = {
+    educationAdmins: EDUCATION_AUTOMATION.productionRecipients,
+    testRecipient: [EDUCATION_AUTOMATION.testRecipient],
+    executivePhones: typeof NOTIFICATION_CONFIG === 'undefined' ? [] : NOTIFICATION_CONFIG.executivePhones
+  };
+  const details = typeof readOperationalContacts_ === 'function' ? readOperationalContacts_(defaults) : null;
+  return {
+    admins: (details ? details.educationAdmins.values : defaults.educationAdmins).slice(),
+    testRecipient: details ? details.testRecipient.values[0] : EDUCATION_AUTOMATION.testRecipient,
+    executivePhones: (details ? details.executivePhones.values : defaults.executivePhones).slice(),
+    details: details
+  };
+}
+
+/** 편집기에서 실행한다. 운영 연락처의 출처와 개수만 실행 로그에 남기고 메일은 보내지 않는다. */
+function showEducationContacts() {
+  const contacts = educationContacts_();
+  const text = contacts.details
+    ? describeOperationalContacts_(contacts.details, ['educationAdmins', 'testRecipient', 'executivePhones'])
+    : '운영 연락처 읽기 코드가 없어 설정 객체 값을 씁니다.';
+  console.log('운영 연락처 확인\n' + text);
+  return text;
 }
 
 function buildEducationTextBody_(body, result) {
@@ -1020,11 +1052,12 @@ function createEducationTableCell_(value) {
 
 function sendEducationEmail_(message) {
   // run*Test 계열은 현재 모드와 무관하게 테스트 수신자 한 명으로 고정합니다.
+  const contacts = educationContacts_();
   const testOnly = Boolean(message.forceTestRecipient) ||
     EDUCATION_AUTOMATION.mode !== 'PRODUCTION';
   const recipients = testOnly
-    ? [EDUCATION_AUTOMATION.testRecipient]
-    : (message.recipients || EDUCATION_AUTOMATION.productionRecipients);
+    ? [contacts.testRecipient]
+    : (message.recipients || contacts.admins);
 
   const uniqueRecipients = Array.from(new Set(recipients.map(String).map(function (v) {
     return v.trim();
@@ -1032,17 +1065,24 @@ function sendEducationEmail_(message) {
 
   if (testOnly) {
     if (uniqueRecipients.length !== 1 ||
-        uniqueRecipients[0] !== EDUCATION_AUTOMATION.testRecipient) {
+        uniqueRecipients[0].toLowerCase() !== String(contacts.testRecipient || '').trim().toLowerCase()) {
       throw new Error('테스트 메일 수신자 안전장치 위반');
     }
   }
 
-  MailApp.sendEmail({
-    to: uniqueRecipients.join(','),
-    subject: (testOnly ? '[TEST] ' : '') + message.subject,
-    body: message.body || 'HTML 메일입니다.',
-    htmlBody: message.htmlBody || undefined
-  });
+  try {
+    MailApp.sendEmail({
+      to: uniqueRecipients.join(','),
+      subject: (testOnly ? '[TEST] ' : '') + message.subject,
+      body: message.body || 'HTML 메일입니다.',
+      htmlBody: message.htmlBody || undefined
+    });
+  } catch (error) {
+    // 메일 서비스 오류 문구에 주소가 들어갈 수 있어 지우고 다시 알린다(REQ-ORGSETTINGS-006).
+    const detail = String(error && error.message || error);
+    throw new Error('메일 발송에 실패했습니다(수신자 ' + uniqueRecipients.length + '명)' +
+      (detail.indexOf('@') === -1 ? ': ' + detail : '. 서비스 오류 문구에 주소가 있어 생략했습니다.'));
+  }
 }
 
 /**

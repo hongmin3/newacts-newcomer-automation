@@ -24,7 +24,9 @@ const context = vm.createContext({
   SpreadsheetApp: {openById: () => ({getSheetByName: () => fakeSheet})},
   PropertiesService: {getScriptProperties: () => ({getProperty: () => configSource})}
 });
-vm.runInContext(common + '\n' + fs.readFileSync(adminPath, 'utf8'), context);
+const contactsPath = path.join(root, 'attendance-webapp', 'OpsContacts.gs');
+const contactsSource = fs.existsSync(contactsPath) ? fs.readFileSync(contactsPath, 'utf8') : '';
+vm.runInContext(common + '\n' + contactsSource + '\n' + fs.readFileSync(adminPath, 'utf8'), context);
 const call = (code) => vm.runInContext(code, context);
 assert.equal(call('readOrgConfiguration_()'), null);
 configSource = 'settings-book';
@@ -93,8 +95,11 @@ let interruptProtection = true;
 function tab(name, initialRows = []) {
   const rows = initialRows.map(values => values.slice());
   const protections = [];
+  const checkboxes = [];
   let hidden = false;
   const sheet = {
+    checkboxes,
+    rows,
     getLastRow: () => rows.length,
     isSheetHidden: () => hidden,
     hideSheet() { hidden = true; },
@@ -118,7 +123,8 @@ function tab(name, initialRows = []) {
           });
           return range;
         },
-        setValue: value => range.setValues([[value]])
+        setValue: value => range.setValues([[value]]),
+        insertCheckboxes() { checkboxes.push([row, column, height, width]); return range; }
       };
       return range;
     },
@@ -189,21 +195,37 @@ assert.equal(properties.size, 0, '연결은 보호 설정이 끝난 뒤 저장�
 call('setupOrgSettings()');
 assert.equal(properties.get('ORG_ATTENDANCE_RESPONSE_SPREADSHEET_ID'), settingBook.getId());
 assert.equal(properties.get('ORG_SETTINGS_SPREADSHEET_ID'), settingBook.getId());
-for (const name of ['군·팀 설정', '_군팀_적용이력', '_군팀_적용작업']) {
+for (const name of ['군·팀 설정', '_군팀_적용이력', '_군팀_적용작업', '운영 연락처']) {
   const sheet = tabs.get(name);
   const [protection] = sheet.getProtections();
   assert.equal(protection.warning, false);
   assert.deepEqual(Array.from(protection.holes), []);
   assert.equal(protection.domain, false);
   assert.deepEqual(protection.getEditors().map(user => user.getEmail()), [actor]);
-  assert.equal(sheet.isSheetHidden(), name !== '군·팀 설정');
+  assert.equal(sheet.isSheetHidden(), !['군·팀 설정', '운영 연락처'].includes(name));
 }
+// REQ-ORGSETTINGS-006: 설정 탭 준비가 운영 연락처 탭을 만들고, 다시 실행해도 입력한 값을 지우지 않는다.
+const contactsTab = tabs.get('운영 연락처');
+assert.deepEqual(contactsTab.rows[0], ['항목', '값', '사용', '메모']);
+assert.ok(contactsTab.checkboxes.some(([row, column]) => row === 2 && column === 3), '사용 칸은 체크박스입니다.');
+contactsTab.getRange(2, 1, 1, 4).setValues([['테스트 수신자', 'kept@example.test', true, '']]);
+call('setupOrgSettings()');
+assert.deepEqual(contactsTab.rows[1], ['테스트 수신자', 'kept@example.test', true, '']);
+contactsTab.getRange(1, 2).setValue('메일');
+assert.throws(() => call('setupOrgSettings()'), /운영 연락처/);
+contactsTab.getRange(1, 2).setValue('값');
 properties.set('ORG_ADMIN_EMAILS', 'next@example.test');
 call('setupOrgSettings()');
 assert.deepEqual(draftTab.getProtections()[0].getEditors().map(user => user.getEmail()), [actor, 'next@example.test']);
 properties.delete('ORG_ADMIN_EMAILS');
 call('setupOrgSettings()');
 assert.deepEqual(draftTab.getProtections()[0].getEditors().map(user => user.getEmail()), [actor]);
+
+// 머리글이 다른 기존 운영 연락처 탭은 보호 설정을 바꾸기 전에 멈춘다.
+const otherContacts = tab('운영 연락처', [['이름', '메일', '사용', '메모']]);
+assert.throws(() => call('setupOrgSettings()'), /운영 연락처/);
+assert.equal(otherContacts.getProtections().length, 0, '머리글 확인 전에는 보호를 건드리지 않습니다.');
+tabs.set('운영 연락처', contactsTab);
 
 const history = tabs.get('_군팀_적용이력');
 history.getRange(2, 1, 1, 4).setValues([['v1', '2025-11-20T00:00:00.000Z', 2026, JSON.stringify(v1)]]);

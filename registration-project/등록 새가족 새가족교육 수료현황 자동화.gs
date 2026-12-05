@@ -49,6 +49,8 @@ function runRegistrationReportingTest() {
 }
 
 function runRegistrationReporting_(options) {
+  // 메일을 보낼 실행은 수료현황을 바꾸기 전에 운영 연락처부터 확인한다(REQ-ORGSETTINGS-006).
+  if (options.sendEmail) registrationContacts_();
   const syncResult = syncCompletionData_({ dryRun: options.dryRun });
   const reportResult = buildAndSendWeeklyReports_({
     sendEmail: options.sendEmail,
@@ -313,6 +315,7 @@ function trimTrailingBlankRows_(rows) {
 }
 
 function buildAndSendWeeklyReports_(options) {
+  if (options.sendEmail) registrationContacts_();
   const ss = getRegistrationSpreadsheet_();
   const sheet = ss.getSheetByName(
     REGISTRATION_AUTOMATION.completionSheetName
@@ -364,7 +367,7 @@ function buildAndSendWeeklyReports_(options) {
     configuration ? groups.concat([{ key: '미배정', label: '미배정' }]) : groups
   );
   sendRegistrationEmail_({
-    recipients: REGISTRATION_AUTOMATION.productionAdminRecipients,
+    recipients: registrationAdminRecipients_(),
     subject: '[새가족부] 전체 새가족교육 현황 - ' + options.label,
     body: createCompletionReportText_('전체', total, options.syncResult),
     htmlBody: adminHtml,

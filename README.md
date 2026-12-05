@@ -184,7 +184,7 @@ node scripts/apps-script.mjs deploy attendance-webapp --deployment-id <확인한
 
 ### 월요일 08:00 — 등록 유지관리 (`runAllAutomationTrigger`)
 
-수신자는 `REGISTRATION_AUTOMATION.testRecipient` **1명**입니다. 관리자 전체 발송이 필요해지면 `runRegistrationMaintenance_`의 `recipients`를 `productionAdminRecipients`로 바꿉니다.
+수신자는 테스트 수신자 **1명**입니다. 설정 파일의 `운영 연락처` 탭이 연결되면 그 탭의 테스트 수신자, 아니면 `REGISTRATION_AUTOMATION.testRecipient`입니다. 관리자 전체 발송이 필요해지면 `runRegistrationMaintenance_`의 `recipients`를 `registrationAdminRecipients_()`로 바꿉니다(사양 변경).
 
 - 제목: `[새가족 자동화] 정기 실행 | 자동 수정 N건 · 스스로/미배정 K명 · 검토 M건 · 방문 추가 A건 · 등록 표시 B건`
 - 내용: 등록정보 자동 보정 요약(등록자·매칭·미매칭·자동수정·수동수정 보호·검토) → 자동수정 상세(행/이름/항목/기존값→교육 최신값/판단 근거) → 군 현황판 결과 → **스스로 등록·군 미배정 명단** → 하반기 방문 반영·관리 기간·행사 집계 → 검토 필요 상세 → 시트 링크
@@ -210,8 +210,8 @@ REST 실행에는 본인 전용 실행 API 배포와 같은 Cloud 프로젝트�
 
 제목은 `[뉴액츠 새가족부] 금주 새가족 교육 문자공지 명단 (날짜)`이고 운영 수신자 5명에게 발송합니다.
 
-운영 수신자 주소는 저장소에 두지 않습니다. 실제 목록은 `EDUCATION_AUTOMATION.productionRecipients`
-설정 객체 한 곳에서만 관리합니다(REQ-MAIL-001).
+운영 수신자 주소의 기본값은 `EDUCATION_AUTOMATION.productionRecipients` 설정 객체 한 곳에 둡니다(REQ-MAIL-001).
+설정 파일의 `운영 연락처` 탭이 연결되면 관리자 메일·테스트 수신자·임원 번호를 그 탭에서 바꿉니다([운영 안내](docs/org-settings.md#운영-연락처)).
 
 대상자 선정 기준:
 
@@ -315,7 +315,7 @@ npm test
 
 1. 개인정보가 포함된 실제 명단이나 실행 결과를 저장소에 커밋하지 않습니다.
 2. 시트 ID, 시트 이름, 열 위치를 바꾸면 이를 참조하는 모든 프로젝트를 함께 확인합니다.
-3. 운영 메일 수신자 변경 시 TEST 모드 안전장치와 수신자 테스트도 갱신합니다.
+3. 운영 메일 수신자는 `운영 연락처` 탭에서 바꿉니다. 코드 기본값을 바꿀 때는 TEST 모드 안전장치와 수신자 테스트도 갱신합니다.
 4. 미리보기 → 테스트 함수 → 운영 실행 순서로 검증합니다.
 5. `npm test` → `npm run diff` → `npm run push` 순서로 반영하고, 웹앱은 새 버전까지 배포합니다.
 
