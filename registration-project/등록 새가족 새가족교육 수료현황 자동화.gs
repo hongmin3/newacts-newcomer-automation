@@ -241,7 +241,12 @@ function syncCompletionData_(options) {
       ? (oldManualByPhone.get(phoneKey) || [])
       : [];
     // REQ-CARRY-003: 2027에 적은 값이 없을 때만 2026 수료현황의 수동 입력을 잇는다.
-    if (source.carried && phoneKey && manualMatches.length === 0) {
+    // 첫 동기화 뒤에는 이어받은 줄이 2027 수료현황에 빈 수동 칸으로 남으므로 빈 줄도 '값 없음'으로 본다.
+    const hasCurrentManual = manualMatches.some(function (item) {
+      return String(item.messageOptOut || '').trim() || String(item.unidentified || '').trim() ||
+        String(item.note || '').trim();
+    });
+    if (source.carried && phoneKey && !hasCurrentManual) {
       manualMatches = carryOver.manualByPhone.get(phoneKey) || [];
     }
     if (manualMatches.length === 1) {

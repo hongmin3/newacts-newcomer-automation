@@ -170,6 +170,18 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
   assert.deepEqual(byName['거부'], ['O', '', '2026 메모'], '2026 문자 거부를 이어받는다');
   assert.deepEqual(byName['새값'], ['', '', '2027 값'], '2027에 적은 값이 먼저다');
   assert.deepEqual(byName['중복'], ['', '', ''], '같은 번호가 여러 줄이면 비워 둔다');
+
+  // 첫 동기화 뒤 2026 수료현황에 문자 거부를 새로 적으면 다음 동기화에서 이어진다
+  const later = t.prevBook.getSheetByName(t.carry.completionSheetName);
+  later.rows.push(done('늦은거부', '010-5555-0004', 'O', ''));
+  t.prevBook.getSheetByName(t.carry.registrationSheetName).rows.push(
+    reg(new Date(2026, 10, 2), '조', '보배', '늦은거부', '010-5555-0004'));
+  later.rows[later.rows.length - 1][12] = '';
+  t.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  later.rows[later.rows.length - 1][12] = 'O';
+  t.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  const lateRow = t.completion().find(row => row[4] === '늦은거부');
+  assert.equal(lateRow[12], 'O', '2027 수동 칸이 비어 있으면 나중에 적은 2026 거부도 잇는다');
 }
 
 console.log('2026 등록자 이어받기 기간·중복·군 매핑·수동 입력 통과');
