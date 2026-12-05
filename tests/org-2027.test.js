@@ -18,7 +18,7 @@ const findOrgGroup = (configuration, value) =>
   const teams = org.groups.flatMap(group => group.teams);
   assert.equal(teams.length, 42);
   assert.equal(new Set(teams).size, 42, '팀 이름이 두 군에 겹치면 팀만으로 소속을 찾을 수 없다');
-  assert.deepEqual(org.groups.map(group => group.key), ['예', '남', '신', '은', '비', '임', '지', '전', '슬']);
+  assert.deepEqual(org.groups.map(group => group.key), ['예', '남', '신', '운', '비', '임', '지', '전', '슬']);
   org.groups.forEach(group => assert.equal(group.label, group.key + '군'));
 }
 
@@ -131,9 +131,22 @@ function education(rows) {
 // 5. 등록 현황판: 새 편성의 9개 군이 군 순서대로 열이 된다.
 {
   const app = load('registration-project/등록새가족-군현황 자동 배치.gs');
+  app.context.findOrgGroup_ = findOrgGroup;
   const layout = app.context.createDashboardLayout_(config);
   assert.deepEqual(Array.from(layout.groupOrder), org.groups.map(group => group.key));
   assert.equal(layout.columns, 9 + 5);
+
+  // 2026에 등록한 사람은 시트의 군 글자가 옛 편성 그대로다. 팀 이름으로 새 군을 찾는다.
+  const column = (group, team) => app.context.resolveDashboardGroupColumn_(group, '', 4, layout, team);
+  const columnOf = key => layout.groupStartColumn + layout.groupOrder.indexOf(key);
+  assert.equal(column('신', '가예').column, columnOf('예'), '2026 신군의 가예팀은 2027 예군');
+  assert.equal(column('조', '보배').column, columnOf('남'), '2026 조군의 보배팀은 2027 남군');
+  assert.equal(column('총', '서사').column, columnOf('남'), '글자가 없어진 군도 팀으로 찾는다');
+  assert.equal(column('전', '샤인').column, columnOf('비'), '글자가 같아도 팀이 다른 군으로 옮겨졌으면 팀을 따른다');
+  assert.equal(column('임', '주하').column, columnOf('임'), '없어진 팀은 군 글자로 찾는다');
+  assert.equal(column('영', '존귀').assigned, false, '없어진 팀이고 글자도 없어진 군이면 미배정');
+  assert.equal(column('남', '').column, columnOf('남'), '팀이 없으면 군 글자를 따른다');
+  assert.equal(column('조', '').assigned, false, '팀이 없고 없어진 군이면 미배정');
 }
 
 console.log('2027 군·팀 편성 검증 통과');

@@ -156,21 +156,108 @@ function registration() {
   return app;
 }
 
-function registered(group, name) {
-  return [1, '5/10', 4, group, '봄팀', name, '', '', '', '010-0000-0001', '', '', '', ''];
+function registered(group, name, team = '봄팀') {
+  return [1, '5/10', 4, group, team, name, '', '', '', '010-0000-0001', '', '', '', ''];
 }
 
-function completion(group, name) {
-  return [4, group, '봄팀', '', name, '', '010-0000-0001', '5/10', '', '', '', ''];
+function completion(group, name, team = '봄팀') {
+  return [4, group, team, '', name, '', '010-0000-0001', '5/10', '', '', '', ''];
+}
+
+// Validates: REQ-ORGSETTINGS-004
+// 2026에 등록한 사람의 군 글자가 새 편성에서 다른 뜻이어도 팀 이름으로 새 군에 묶는다.
+{
+  const app = registration();
+  const row = (group, team, name) => [4, group, team, '', name, '', '010-0000-0001', '5/10', '', '', '', ''];
+  const book = spreadsheet('registration', {
+    '등록 새가족': [['번호']],
+    '등록 새가족 군 현황': [['날짜']],
+    '새가족교육 수료현황': [['예배'],
+      row('조', '봄팀', '옛조군사람'), row('조', '봄팀', '옛조군사람둘'), row('새군', '조팀', '글자반대사람'), row('새군', '없는팀', '팀모름사람'), row('석', '없는팀', '미배정사람'), []]
+  });
+  app.context.getRegistrationSpreadsheet_ = () => book;
+  const result = app.context.buildAndSendWeeklyReports_({
+    syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, sendEmail: false, label: '검증'
+  });
+  assert.equal(result.byGroup['새군'].registered, 3, '옛 조군 글자라도 봄팀이면 새군, 팀을 못 찾으면 글자를 따른다');
+  assert.equal(result.byGroup['조'].registered, 1, '새군 글자라도 조팀이면 조');
+  assert.equal(result.byGroup['미배정'].registered, 1, '팀도 글자도 못 찾으면 미배정');
+}
+
+// Validates: REQ-ORGSETTINGS-001
+// 군·팀 설정이 아직 적용되지 않은 동안: 기존 담당자가 있는 군(신)에는 군별 보고가 가고, 2027에 없는 군(조)에는 가지 않는다.
+{
+  const app = registration();
+  app.context.readOrgConfiguration_ = () => null;
+  const book = spreadsheet('registration', {
+    '등록 새가족': [['번호']],
+    '등록 새가족 군 현황': [['날짜']],
+    '새가족교육 수료현황': [['예배'], completion('신', '옛신군사람'), completion('조', '옛조군사람'), []]
+  });
+  app.context.getRegistrationSpreadsheet_ = () => book;
+  const result = app.context.buildAndSendWeeklyReports_({
+    syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, sendEmail: true, label: '검증'
+  });
+  assert.equal(app.sent.length, 2, '관리자 전체 보고와 신군 보고');
+  assert.equal(app.sent[1].to, app.evaluate("REGISTRATION_AUTOMATION.groupRecipients['신']"));
+  assert.deepEqual(Array.from(result.noRecipient), ['조군']);
+}
+
+// Validates: REQ-ORGSETTINGS-001, REQ-ORGSETTINGS-004
+// 설정에서 메일을 비운 군은 2026에도 있던 군이면 기존 담당자 메일을 이어받는다. 설정에 적은 메일은 그대로 쓴다.
+{
+  const app = registration();
+  const carried = { ...current, groups: [
+    { key: '신', label: '신군', recipient: '', teams: ['봄팀'] },
+    { key: '예', label: '예군', recipient: '', teams: ['예팀'] },
+    { key: '임', label: '임군', recipient: 'new-leader@example.test', teams: ['임팀'] }
+  ] };
+  app.context.readOrgConfiguration_ = () => carried;
+  const book = spreadsheet('registration', {
+    '등록 새가족': [['번호']],
+    '등록 새가족 군 현황': [['날짜']],
+    '새가족교육 수료현황': [['예배'], completion('신', '이어받는사람', '봄팀'), completion('예', '새군사람', '예팀'), completion('임', '직접입력사람', '임팀'), []]
+  });
+  app.context.getRegistrationSpreadsheet_ = () => book;
+  const result = app.context.buildAndSendWeeklyReports_({
+    syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, sendEmail: true, label: '검증'
+  });
+  const groupMails = app.sent.filter(message => /군 새가족교육 수료 통계/.test(message.subject));
+  assert.deepEqual(groupMails.map(message => message.to).sort(),
+    ['new-leader@example.test', app.evaluate("REGISTRATION_AUTOMATION.groupRecipients['신']")].sort());
+  assert.deepEqual(Array.from(result.noRecipient), ['예군'], '2026에 없던 새 군은 설정에 메일을 넣기 전까지 보내지 않는다');
+}
+
+// Validates: REQ-ORGSETTINGS-001, REQ-ORGSETTINGS-004
+// 담당자 메일이 없는 군은 보고를 건너뛰고, 메일이 있는 군과 전체 보고는 그대로 나간다.
+{
+  const app = registration();
+  const noMail = { ...current, groups: [{ ...current.groups[0], recipient: '' }, current.groups[1]] };
+  app.context.readOrgConfiguration_ = () => noMail;
+  const book = spreadsheet('registration', {
+    '등록 새가족': [['번호'], registered('새봄군', '새 이름'), registered('조군', '조 이름')],
+    '등록 새가족 군 현황': [['날짜']],
+    '새가족교육 수료현황': [['예배'], completion('새군', '새 이름'), [4, '조', '조팀', '', '조 이름', '', '010-0000-0001', '5/10', '', '', '', ''], []]
+  });
+  app.context.getRegistrationSpreadsheet_ = () => book;
+  app.context.updateNewFamilyStatus_({ dryRun: true });
+  const result = app.context.buildAndSendWeeklyReports_({
+    syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, sendEmail: true, label: '검증'
+  });
+  const groupMails = app.sent.filter(message => /군 새가족교육 수료 통계/.test(message.subject));
+  assert.equal(groupMails.length, 1, '메일이 있는 군만 받는다');
+  assert.equal(groupMails[0].to, 'jo@example.test');
+  assert.ok(app.sent.every(message => message.to), '수신자가 빈 메일은 만들지 않는다');
+  assert.deepEqual(Array.from(result.noRecipient), ['새봄군']);
 }
 
 // Validates: REQ-ORGSETTINGS-004
 {
   const app = registration();
   const book = spreadsheet('registration', {
-    '등록 새가족': [['번호'], registered('새봄군', '새 이름'), registered('석', '이전 이름')],
+    '등록 새가족': [['번호'], registered('새봄군', '새 이름'), registered('석', '이전 이름', '이전팀')],
     '등록 새가족 군 현황': [['날짜']],
-    '새가족교육 수료현황': [['예배'], completion('새군', '새 이름'), completion('석', '이전 이름'), completion('새봄군 미확정', '비슷한 이름'), []]
+    '새가족교육 수료현황': [['예배'], completion('새군', '새 이름'), completion('석', '이전 이름', '이전팀'), completion('새봄군 미확정', '비슷한 이름', '이전팀'), []]
   });
   app.context.getRegistrationSpreadsheet_ = () => book;
   const dashboard = app.context.updateNewFamilyStatus_({ dryRun: true });
@@ -218,7 +305,7 @@ function completion(group, name) {
   matrix[3][2] = '새봄군';
   matrix[3][3] = 4;
   const book = spreadsheet('registration', {
-    '등록 새가족': [['번호'], registered('새군', '새 이름'), registered('석', '이전 이름')],
+    '등록 새가족': [['번호'], registered('새군', '새 이름'), registered('석', '이전 이름', '이전팀')],
     '상반기 결산': matrix
   });
   app.context.getRegistrationSpreadsheet_ = () => book;

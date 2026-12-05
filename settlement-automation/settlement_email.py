@@ -19,16 +19,14 @@ DEFAULT_ADMIN_RECIPIENTS = [
     "wnehdrms123@naver.com",
     "whduswn94@naver.com",
 ]
+# 2026과 2027에 모두 있는 군(신·임·전·슬)만 기존 담당자에게 군별 정착률 메일을 보낸다(2026-12-05 결정).
+# 2027에 없는 군은 메일을 보내지 않는다. 다른 담당자는 설정 파일의 ARMY_RECIPIENTS에 넣는다.
+# 관리자에게 가는 전체 보고는 그대로다.
 DEFAULT_ARMY_RECIPIENTS = {
     "신": "smk941129@gmail.com",
-    "조": "kmc7758@naver.com",
-    "총": "eomchong@icloud.com",
-    "석": "hwoneeeeee@gmail.com",
     "전": "jbr0196@naver.com",
-    "명": "jun607@naver.com",
     "임": "dkssud2521@naver.com",
     "슬": "l__seul@naver.com",
-    "영": "revlee0956@gmail.com",
 }
 
 
@@ -234,6 +232,9 @@ def send_reports(gmail_service, results, as_of, sheet_url, test_mode=False, scop
         items = grouped.get(army, [])
         if not items:
             continue
+        # 담당자 메일이 없는 군은 보고를 만들지도 보내지도 않는다.
+        if not army_recipients.get(army):
+            continue
         recipients = [test_recipient] if test_mode else [army_recipients[army]]
         title = f"{army}군 새가족 정착률 현황"
         _send(
@@ -294,7 +295,7 @@ def build_report_previews(results, as_of, sheet_url, *, test_mode=False):
     for army in ARMY_ORDER:
         if grouped.get(army):
             definitions.append(('army:'+army,army+'군 새가족 정착률 현황',grouped[army],
-                                (DEFAULT_ARMY_RECIPIENTS[army],),overall_ok and metrics_by_army[army]['completion_rate']>=.95))
+                                tuple(r for r in (DEFAULT_ARMY_RECIPIENTS.get(army),) if r),overall_ok and metrics_by_army[army]['completion_rate']>=.95))
     # Unassigned/unknown groups have visible exclusion reasons and no recipients.
     for army in ('미배정','군 정보 검토'):
         items = [p for p in results if (not p.get('군') if army=='미배정' else p.get('군') and p['군'] not in ARMY_ORDER)]
@@ -308,5 +309,5 @@ def build_report_previews(results, as_of, sheet_url, *, test_mode=False):
             text=_plain_text(title,items,as_of,sheet_url),
             html=build_html(title,items,as_of,grouped=grouped if key=='overall' else None,
                             sheet_url=sheet_url,include_members=key!='overall'),
-            enabled=enabled,reason=None if enabled else ('운영 발송 대상 군이 아닙니다.' if key.startswith('excluded:') else '전체와 해당 군의 조회 완료율이 95% 이상이어야 합니다.')))
+            enabled=enabled,reason=None if enabled else ('운영 발송 대상 군이 아닙니다.' if key.startswith('excluded:') else '이 군의 담당자 메일이 없어 보내지 않습니다.' if key.startswith('army:') and not recipients else '전체와 해당 군의 조회 완료율이 95% 이상이어야 합니다.')))
     return reports

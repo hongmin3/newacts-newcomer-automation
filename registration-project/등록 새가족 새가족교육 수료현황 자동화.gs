@@ -281,7 +281,7 @@ function buildAndSendWeeklyReports_(options) {
 
   rows.forEach(function (row) {
     if (!String(row[4] || '').trim() && !normalizeRegistrationPhone_(row[6])) return;
-    const group = configuration ? registrationGroupKey_(row[1], configuration) || '미배정' :
+    const group = configuration ? registrationGroupKeyForRow_(row[1], row[2], configuration) || '미배정' :
       String(row[1] || '').trim().charAt(0);
     if (!byGroup[group]) byGroup[group] = createCompletionStats_();
     updateCompletionStats_(total, row, Boolean(configuration && group === '미배정'));
@@ -296,6 +296,7 @@ function buildAndSendWeeklyReports_(options) {
     unmatched: options.syncResult.unmatched.length
   };
 
+  report.noRecipient = [];
   if (!options.sendEmail) return report;
 
   const adminHtml = createCompletionReportHtml_(
@@ -317,6 +318,11 @@ function buildAndSendWeeklyReports_(options) {
   groups.forEach(function (group) {
     const stats = byGroup[group.key];
     if (!stats || stats.registered === 0) return;
+    // 군 담당자 메일이 비어 있으면 그 군의 보고만 보내지 않는다. 다른 군과 전체 보고는 그대로 보낸다.
+    if (!String(group.recipient || '').trim()) {
+      report.noRecipient.push(group.label);
+      return;
+    }
     sendRegistrationEmail_({
       recipients: [group.recipient],
       subject: '[새가족부] ' + group.label + ' 새가족교육 수료 통계',

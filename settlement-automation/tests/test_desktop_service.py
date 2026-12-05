@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from threading import Event
+from unittest.mock import patch
 from dataclasses import replace
 from desktop.runtime import RuntimePaths
 from desktop.settings import load_settings
@@ -91,6 +92,9 @@ class ServiceTests(unittest.TestCase):
             outcome=self.run_service(); self.assertEqual(outcome.status,'busy'); self.assertEqual(self.adapter.legacy,[])
         with ProcessLock(self.paths.data_root/'execution.lock'): pass
     def test_94_percent_army_is_blocked_95_is_allowed(self):
+        import settlement_email
+        recipients = patch.dict(settlement_email.DEFAULT_ARMY_RECIPIENTS, {'신': 'a@example.invalid', '조': 'b@example.invalid'})
+        recipients.start(); self.addCleanup(recipients.stop)
         self.adapter.rows=[row(i,'신',i<94) for i in range(100)]+[row(i+100,'조',i<95) for i in range(100)]+[row(i+200,'명') for i in range(100)]
         outcome=self.run_service(); previews=self.service.preview_reports(outcome.run_id)
         states=self.service.send_selected(outcome.run_id,['army:신','army:조'])

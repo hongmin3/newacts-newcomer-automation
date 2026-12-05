@@ -4,6 +4,7 @@
     "QT_QPA_PLATFORM=offscreen settlement-automation/.venv/bin/python -B settlement-automation/tests/run_tests.py"
   ],
   "verifyTests": [
+    "settlement-automation/tests/test_army_recipients.py",
     "settlement-automation/tests/test_definition_compat.py",
     "settlement-automation/tests/test_desktop_bundle.py",
     "settlement-automation/tests/test_desktop_final_fixes.py",

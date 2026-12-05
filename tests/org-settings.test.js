@@ -50,7 +50,10 @@ context.bad = [...validDraft, ['', '', '', '', '', '', '없는 군', '유령', 3
 assert.throws(() => call('parseOrgDraft_(2027, bad)'), /없는 군/);
 context.bad = [...validDraft, ['', '', '', '', '', '', '신군', '가예', 3, true]];
 assert.throws(() => call('parseOrgDraft_(2027, bad)'), /중복/);
+// 담당자 메일은 비워 둘 수 있다(그 군에는 보고를 보내지 않는다). 적었다면 형식을 확인한다.
 context.bad = validDraft.map(row => row.map((v, i) => i === 3 ? '' : v));
+assert.deepEqual(JSON.parse(call('JSON.stringify(parseOrgDraft_(2027, bad).groups.map(group => group.recipient))')), ['', '']);
+context.bad = validDraft.map(row => row.map((v, i) => i === 3 ? '메일아님' : v));
 assert.throws(() => call('parseOrgDraft_(2027, bad)'), /담당자 메일/);
 
 const log = [];

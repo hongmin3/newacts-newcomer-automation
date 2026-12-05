@@ -36,7 +36,7 @@
     <thead><tr><th scope="col">군</th><th scope="col">팀</th><th scope="col">보고 담당자</th></tr></thead>
     <tbody>
       <? for (const group of preview.draft.groups) { ?>
-        <tr><th scope="row"><?= group.label ?></th><td><?= group.teams.join(', ') ?></td><td><?= group.recipient ?></td></tr>
+        <tr><th scope="row"><?= group.label ?></th><td><?= group.teams.join(', ') ?></td><td><?= group.recipient || '비어 있음 (2026에도 있던 군은 기존 담당자, 없으면 보고 발송 안 함)' ?></td></tr>
       <? } ?>
     </tbody>
   </table>

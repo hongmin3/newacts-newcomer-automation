@@ -14,16 +14,19 @@ const REGISTRATION_AUTOMATION = Object.freeze({
   ],
   // 첫 군·팀 설정이 적용되기 전까지 사용할 운영 배치와 보고 대상입니다.
   groups: ['신', '조', '명', '총', '영', '석', '전', '슬', '임'],
+  // 2026과 2027에 모두 있는 군(신·임·전·슬)만 기존 담당자 메일을 유지한다(2026-12-05 결정).
+  // 2027에 없는 군(조·명·총·석·영)은 비워 둔다. 군·팀 설정에서 메일을 비운 군은 이 표의
+  // 같은 군 주소를 이어받는다. 이 표의 키는 위 groups와 같게 유지한다.
   groupRecipients: {
     '신': 'smk941129@gmail.com',
-    '조': 'kmc7758@naver.com',
-    '총': 'eomchong@icloud.com',
-    '석': 'hwoneeeeee@gmail.com',
+    '조': '',
+    '총': '',
+    '석': '',
     '전': 'jbr0196@naver.com',
-    '명': 'jun607@naver.com',
+    '명': '',
     '임': 'dkssud2521@naver.com',
     '슬': 'l__seul@naver.com',
-    '영': 'revlee0956@gmail.com'
+    '영': ''
   },
   registrationSpreadsheetId: '1dBO4rhCCadxO-KVBX_Jmg4aDcV9zim_sqM95JKd4Snk',
   educationSpreadsheetId: '1EEIAL39SgRtO1JTe8zpZ4qDMCf_qF-bfrtxn6jfpLgg',
@@ -50,7 +53,14 @@ function readRegistrationOrg_() {
 }
 
 function registrationGroups_(configuration) {
-  if (configuration) return configuration.groups;
+  if (configuration) {
+    // 설정에서 메일을 비운 군은 2026에도 있던 군이면 기존 담당자 메일을 이어받는다.
+    return configuration.groups.map(function (group) {
+      const recipient = String(group.recipient || '').trim() ||
+        String(REGISTRATION_AUTOMATION.groupRecipients[group.key] || '').trim();
+      return Object.assign({}, group, { recipient: recipient });
+    });
+  }
   return REGISTRATION_AUTOMATION.groups.map(function (key) {
     return { key: key, label: key, recipient: REGISTRATION_AUTOMATION.groupRecipients[key] };
   });
@@ -60,6 +70,28 @@ function registrationGroupKey_(value, configuration) {
   if (!configuration) return normalizeAttendanceGroupForRegistration_(value);
   const group = findOrgGroup_(configuration, value);
   return group ? group.key : '';
+}
+
+/**
+ * 등록 행의 군을 현재 편성에서 찾는다.
+ * 2026에 등록한 사람의 군 글자는 시트에 옛 편성 그대로 남아 있고, 신·임·전·슬처럼 글자가 같아도
+ * 다른 군을 뜻할 수 있다. 팀 이름은 편성 안에서 하나뿐이므로 팀을 먼저 보고, 팀을 찾지 못할 때만
+ * (없어진 팀, 팀 칸이 빈 경우) 군 글자를 쓴다. 편성이 적용되지 않았으면 기존 방식 그대로다.
+ */
+function registrationGroupKeyForRow_(rawGroup, rawTeam, configuration) {
+  if (!configuration) return registrationGroupKey_(rawGroup, configuration);
+  const team = String(rawTeam || '').trim().normalize('NFC').replace(/\([^)]*\)$/, '').trim();
+  if (team) {
+    const owners = configuration.groups.filter(function (group) {
+      return (group.teams || []).some(function (name) { return String(name).normalize('NFC') === team; });
+    });
+    if (owners.length === 1) return owners[0].key;
+    if (owners.length > 1) {
+      const byLetter = registrationGroupKey_(rawGroup, configuration);
+      return owners.some(function (group) { return group.key === byLetter; }) ? byLetter : '';
+    }
+  }
+  return registrationGroupKey_(rawGroup, configuration);
 }
 
 function createDashboardLayout_(configuration) {
@@ -252,7 +284,7 @@ function syncRegisteredToVisitedMenu() {
  * 어떤 입력에서도 열 번호 없는 결과를 돌려주지 않습니다 - 확정하지 못하면
  * '미배정' 열로 보내고 assigned:false 로 검토 대상임을 알립니다.
  */
-function resolveDashboardGroupColumn_(group, introducer, service, layout = registrationDashboardLayout_()) {
+function resolveDashboardGroupColumn_(group, introducer, service, layout = registrationDashboardLayout_(), team = '') {
   const raw = String(group || '').trim();
   const intro = String(introducer || '').trim();
   const isSelf = raw === '스스로' || raw === '군배정필요' ||
@@ -272,7 +304,7 @@ function resolveDashboardGroupColumn_(group, introducer, service, layout = regis
   }
 
   const index = layout.groupOrder.indexOf(
-    registrationGroupKey_(raw, layout.configuration)
+    registrationGroupKeyForRow_(raw, team, layout.configuration)
   );
   if (index === -1) {
     return {
@@ -430,7 +462,7 @@ function updateNewFamilyStatus_(options) {
     }
 
     const placement = resolveDashboardGroupColumn_(
-      row[3], row[10], Number(row[2]), layout
+      row[3], row[10], Number(row[2]), layout, row[4]
     );
     if (!placement.assigned) {
       unassigned += 1;
@@ -1345,6 +1377,12 @@ function sendRegistrationEmail_(message) {
   const unique = Array.from(new Set(recipients.map(String).map(function (value) {
     return value.trim();
   }).filter(Boolean)));
+
+  // 운영 발송인데 받을 사람이 없으면 보내지 않는다. 빈 수신자로 MailApp을 부르면 실행 전체가 실패한다.
+  if (!testOnly && unique.length === 0) {
+    console.log('수신자가 없어 메일을 보내지 않았습니다: ' + message.subject);
+    return;
+  }
 
   if (testOnly) {
     if (unique.length !== 1 ||

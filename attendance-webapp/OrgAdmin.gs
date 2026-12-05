@@ -249,7 +249,8 @@ function parseOrgDraft_(termValue, rows) {
     }
     const enabled = row[4] === true;
     const recipient = orgText_(row[3]);
-    if (enabled && !/^[^\s,@;]+@[^\s,@;]+\.[^\s,@;]+$/.test(recipient)) {
+    // 메일은 비워 둘 수 있다. 비운 군에는 군별 보고를 보내지 않는다. 적었다면 형식을 확인한다.
+    if (enabled && recipient && !/^[^\s,@;]+@[^\s,@;]+\.[^\s,@;]+$/.test(recipient)) {
       throw new Error(rowNumber + '행 군별 담당자 메일을 확인해 주세요.');
     }
     const group = {

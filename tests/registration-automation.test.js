@@ -204,6 +204,13 @@ assert.deepEqual(
   Array.from(context.__groups).sort(),
   '군 담당자 목록의 키가 군 목록과 어긋났습니다 - 회기 변경 시 함께 고쳐야 합니다'
 );
+// 2026과 2027에 모두 있는 군(신·임·전·슬)만 기존 담당자 메일을 유지한다. 2027에 없는 군은 비워 둔다.
+const keptGroups = ['신', '임', '전', '슬'];
+Array.from(context.__groups).forEach(key => {
+  const address = String(context.__recipients[key] || '');
+  if (keptGroups.includes(key)) assert.match(address, /^[^\s@]+@[^\s@]+\.[^\s@]+$/, key + '군은 기존 담당자 메일을 유지합니다');
+  else assert.equal(address, '', key + '군은 2027에 없어 군별 메일이 가지 않아야 합니다');
+});
 assert.equal(layout.columns, context.__groups.length + 5,
   '군을 더하거나 빼면 열 수가 따라와야 합니다 (날짜+군+스스로2+미배정+합계)');
 assert.doesNotMatch(
