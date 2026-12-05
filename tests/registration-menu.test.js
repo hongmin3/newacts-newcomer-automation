@@ -187,9 +187,76 @@ const sections = []; guide.data.forEach(r => { if (r && r[0] && !sections.includ
 assert.deepEqual(sections.slice(1), ['이 파일 안내', '탭별 역할', '자동 실행', '메뉴', '입력 규칙', '검토 사유와 해결 방법', '휴대폰에서']);
 const text = JSON.stringify(guide.data);
 f.run('REGISTRATION_MENU_ITEMS').forEach(item => assert.ok(text.includes(item.label)));
-f.run('REGISTRATION_REVIEW_ADVICE').forEach(item => assert.ok(text.includes(item.fix)));
+const resolveFix = (fixture, fix) => fix.replace(/\{군목록\}/g, fixture.legacyList).replace(/\{군수\}/g, '9');
+f.legacyList = '신·조·명·총·영·석·전·슬·임';
+f.run('REGISTRATION_REVIEW_ADVICE').forEach(item => assert.ok(text.includes(resolveFix(f, item.fix)), item.label));
+assert.ok(!text.includes('{군목록}') && !text.includes('{군수}'), '자리표시자가 그대로 남지 않는다');
 guide.data.push(['낡은 절', '', '']); f.run('rebuildUsageGuideSheet()');
 assert.ok(!JSON.stringify(guide.data).includes('낡은 절'), '다시 만들면 이전 내용을 지운다');
 assert.equal(f.sheets.filter(s => s.name === '사용법').length, 1);
+
+
+// REQ-MENU-003: 군 목록은 적용된 설정을 따른다. 설정이 없으면 2026 군이다.
+{
+  const org2027 = require('./fixtures/org-2027');
+  const keys2027 = org2027.groups.map(g => g.key).join('·');
+  const legacy = '신·조·명·총·영·석·전·슬·임';
+  const groupRow = guideRows => guideRows.find(r => r && r[0] === '입력 규칙' && r[1] === '군')[2];
+  const adviceRow = (guideRows, label) => guideRows.find(r => r && r[0] === '검토 사유와 해결 방법' && r[1] === label)[2];
+
+  // 설정이 없을 때: 사용법과 해결 방법 모두 2026 군.
+  let g = setup(); g.run('rebuildUsageGuideSheet()');
+  let rows = g.ss.getSheetByName('사용법').data;
+  assert.equal(groupRow(rows), legacy + ' 가운데 하나를 적습니다. 정하지 못했으면 "군배정필요"로 적습니다.');
+  assert.equal(adviceRow(rows, '군을 알 수 없어 미배정'), `등록 명단 D열(군)에 ${legacy} 가운데 하나를 적습니다.`);
+  assert.equal(adviceRow(rows, '방문 기록의 군이 비었거나 다른 표기'),
+    `방문 명단 D열(군)에 9개 군(${legacy}) 가운데 하나를 적어야 행사 군별 집계에 들어갑니다.`);
+
+  // 2027 설정이 적용됐을 때: 설정 순서의 9개 군.
+  g = setup(); let reads = 0;
+  g.context.readOrgConfiguration_ = () => { reads++; return org2027.version(); };
+  g.run('rebuildUsageGuideSheet()');
+  rows = g.ss.getSheetByName('사용법').data;
+  assert.equal(keys2027, '예·남·신·운·비·임·지·전·슬');
+  assert.equal(groupRow(rows), keys2027 + ' 가운데 하나를 적습니다. 정하지 못했으면 "군배정필요"로 적습니다.');
+  assert.equal(adviceRow(rows, '군을 알 수 없어 미배정'), `등록 명단 D열(군)에 ${keys2027} 가운데 하나를 적습니다.`);
+  assert.equal(adviceRow(rows, '방문 기록의 군이 비었거나 다른 표기'),
+    `방문 명단 D열(군)에 9개 군(${keys2027}) 가운데 하나를 적어야 행사 군별 집계에 들어갑니다.`);
+  assert.equal(reads, 1, '사용법을 만들 때 설정은 한 번만 읽는다');
+  assert.ok(!JSON.stringify(rows).includes('{군'), '자리표시자가 남지 않는다');
+
+  // 군 약칭에 $& 같은 치환 기호가 있어도 그대로 나온다.
+  g = setup();
+  g.context.readOrgConfiguration_ = () => { const v = org2027.version(); v.groups = v.groups.slice(0, 2); v.groups[0].key = '$&'; return v; };
+  assert.equal(g.run("reviewAdvice_('군을 확인할 수 없어 미배정 열로 배치: 가')"), '등록 명단 D열(군)에 $&·남 가운데 하나를 적습니다.');
+
+  // 설정을 읽다 실패하면 사용법 시트를 새로 만들지 않는다.
+  g = setup(); g.context.readOrgConfiguration_ = () => { throw new Error('군·팀 적용 이력 탭을 확인해 주세요.'); };
+  assert.throws(() => g.run('rebuildUsageGuideSheet()'), /적용 이력/);
+  assert.equal(g.ss.getSheetByName('사용법'), null);
+
+  // 군 수가 9개가 아닌 설정이면 군 수도 따라간다.
+  g = setup();
+  g.context.readOrgConfiguration_ = () => { const v = org2027.version(); v.groups = v.groups.slice(0, 4); return v; };
+  assert.match(g.run("reviewAdvice_('행사 군별 집계에서 빠진 방문 기록: 군 빈칸')"), /^방문 명단 D열\(군\)에 4개 군\(예·남·신·운\)/);
+
+  // 검토 필요 시트: 여러 줄을 만들어도 설정은 한 번만 읽고, 군 문장이 없는 줄은 읽지 않는다.
+  g = setup(); reads = 0;
+  g.context.readOrgConfiguration_ = () => { reads++; return org2027.version(); };
+  const result = {dashboard: {review: [
+    {row: 7, name: 'A', reason: '군을 확인할 수 없어 미배정 열로 배치: 빈값'},
+    {row: 8, name: 'B', reason: '군을 확인할 수 없어 미배정 열로 배치: 가'},
+    {row: 9, name: 'C', reason: '인원 불일치'}]}};
+  const reviewRows = JSON.parse(g.run('JSON.stringify(collectRegistrationReviewRows_(' + JSON.stringify(result) + ', {registration: 0, visitor: 1}))'));
+  assert.equal(reviewRows.length, 3);
+  assert.equal(reviewRows[0][5], `등록 명단 D열(군)에 ${keys2027} 가운데 하나를 적습니다.`);
+  assert.equal(reviewRows[1][5], reviewRows[0][5]);
+  assert.ok(!reviewRows[2][5].includes('{'));
+  assert.equal(reads, 1, '검토 행 여러 줄에도 설정은 한 번만 읽는다');
+  g = setup(); reads = 0;
+  g.context.readOrgConfiguration_ = () => { reads++; return org2027.version(); };
+  g.run("collectRegistrationReviewRows_({dashboard: {review: [{row: 9, name: 'C', reason: '인원 불일치'}]}}, {registration: 0, visitor: 1})");
+  assert.equal(reads, 0, '군 문장이 없는 줄은 설정을 읽지 않는다');
+}
 
 console.log('메뉴 3개·검토 필요 시트·사용법 시트 검증 통과');

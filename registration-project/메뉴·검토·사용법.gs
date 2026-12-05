@@ -51,13 +51,13 @@ const REGISTRATION_REVIEW_ADVICE = Object.freeze([
   {match: '스스로 등록인데 예배 구분', label: '스스로 등록인데 예배 구분 없음',
     fix: '등록 명단 C열(예배)에 4 또는 5를 적고 지금 반영하기를 다시 실행합니다.'},
   {match: '군을 확인할 수 없어', label: '군을 알 수 없어 미배정',
-    fix: '등록 명단 D열(군)에 신·조·명·총·영·석·전·슬·임 가운데 하나를 적습니다.'},
+    fix: '등록 명단 D열(군)에 {군목록} 가운데 하나를 적습니다.'},
   {match: '인원 불일치', label: '현황판 인원 불일치',
     fix: '등록 명단의 날짜·이름 칸을 확인하고 지금 반영하기를 다시 실행합니다. 계속되면 담당자에게 알립니다.'},
   {match: '스스로 등록', label: '스스로 등록(군 배정 필요)',
     fix: '군을 정해 등록 명단 D열(군)에 적습니다. 정하기 전까지는 현황판 스스로 열에 표시됩니다.'},
   {match: '행사 군별 집계에서 빠진 방문 기록', label: '방문 기록의 군이 비었거나 다른 표기',
-    fix: '방문 명단 D열(군)에 9개 군 가운데 하나를 적어야 행사 군별 집계에 들어갑니다.'},
+    fix: '방문 명단 D열(군)에 {군수}개 군({군목록}) 가운데 하나를 적어야 행사 군별 집계에 들어갑니다.'},
   {match: '동명이인이 있어', label: '동명이인인데 교육 출석 전화번호가 다름',
     fix: '교육 출석 응답의 전화번호와 등록 명단 J열 전화번호가 같은지 확인하고 맞춥니다.'},
   {match: '전화번호는 같지만 이름이 달라', label: '전화번호는 같은데 이름이 다름',
@@ -188,10 +188,28 @@ function registrationSheetIds_() {
   };
 }
 
-function reviewAdvice_(reason) {
+/**
+ * 안내 문장 속 군 목록은 지금 적용된 군·팀 설정을 따른다. 설정이 없으면 2026 군이다.
+ * 설정은 필요한 문장이 있을 때만, 한 번 실행에서 한 번만 읽는다.
+ */
+function registrationGuideGroups_() {
+  const keys = registrationGroups_(readRegistrationOrg_()).map(function (group) { return group.key; });
+  return {list: keys.join('·'), count: keys.length};
+}
+
+function registrationAdviceText_(fix, getGroups) {
+  if (fix.indexOf('{') < 0) return fix;
+  const groups = (getGroups || registrationGuideGroups_)();
+  return fix.replace(/\{군목록\}/g, function () { return groups.list; })
+    .replace(/\{군수\}/g, function () { return String(groups.count); });
+}
+
+function reviewAdvice_(reason, getGroups) {
   const text = String(reason || '');
   for (let i = 0; i < REGISTRATION_REVIEW_ADVICE.length; i++) {
-    if (text.indexOf(REGISTRATION_REVIEW_ADVICE[i].match) >= 0) return REGISTRATION_REVIEW_ADVICE[i].fix;
+    if (text.indexOf(REGISTRATION_REVIEW_ADVICE[i].match) >= 0) {
+      return registrationAdviceText_(REGISTRATION_REVIEW_ADVICE[i].fix, getGroups);
+    }
   }
   return REGISTRATION_DEFAULT_ADVICE;
 }
@@ -212,9 +230,11 @@ function reviewLink_(gid, row, label) {
  */
 function collectRegistrationReviewRows_(result, ids) {
   const rows = [];
+  let guideGroups;
+  const getGroups = function () { return guideGroups || (guideGroups = registrationGuideGroups_()); };
   const add = function (kind, regRow, visitorRows, name, reason, link) {
     rows.push([kind, Number(regRow) || '', (visitorRows || []).join(', '),
-      reviewSheetText_(name), String(reason || ''), reviewAdvice_(reason), link || '']);
+      reviewSheetText_(name), String(reason || ''), reviewAdvice_(reason, getGroups), link || '']);
   };
   ((result.reconciliation || {}).review || []).forEach(function (item) {
     add('등록 보정', item.registrationRow, [], item.name, item.reason,
@@ -293,8 +313,8 @@ function registrationMenuAlertText_(title, result, rows) {
 function rebuildUsageGuideSheet() {
   const ss = getRegistrationSpreadsheet_();
   const name = '사용법';
-  const sheet = ss.getSheetByName(name) || ss.insertSheet(name, 0);
   const rows = buildUsageGuideRows_();
+  const sheet = ss.getSheetByName(name) || ss.insertSheet(name, 0);
   const last = sheet.getLastRow();
   if (last > 0) sheet.getRange(1, 1, last, 3).clearContent();
   sheet.getRange(1, 1, rows.length, 3).setValues(rows).setWrap(true).setVerticalAlignment('top');
@@ -309,6 +329,7 @@ function rebuildUsageGuideSheet() {
 function buildUsageGuideRows_() {
   const settings = REGISTRATION_AUTOMATION;
   const rows = [['절', '항목', '설명']];
+  const groups = registrationGuideGroups_();
   const section = function (title, entries) {
     entries.forEach(function (entry) { rows.push([title, entry[0], entry[1]]); });
   };
@@ -337,12 +358,12 @@ function buildUsageGuideRows_() {
   section('입력 규칙', [
     ['날짜', 'M/d(예: 11/2) 또는 YYYY-MM-DD로 적습니다.'],
     ['예배', '4 또는 5를 적습니다. 군이 "스스로"·"군배정필요"이면 꼭 적어야 현황판 스스로 열에 들어갑니다.'],
-    ['군', settings.groups.join('·') + ' 가운데 하나를 적습니다. 정하지 못했으면 "군배정필요"로 적습니다.'],
+    ['군', groups.list + ' 가운데 하나를 적습니다. 정하지 못했으면 "군배정필요"로 적습니다.'],
     ['동명이인', '이름 끝에 영문 대문자(예: 홍길동A)를 붙이고, 등록 명단과 방문 명단에 똑같이 적습니다.'],
     ['전화번호', '010으로 시작하는 휴대전화번호를 적습니다. 등록 명단과 방문 명단의 번호가 같아야 자동으로 연결됩니다.']
   ]);
   section('검토 사유와 해결 방법', REGISTRATION_REVIEW_ADVICE.map(function (item) {
-    return [item.label, item.fix];
+    return [item.label, registrationAdviceText_(item.fix, function () { return groups; })];
   }));
   section('휴대폰에서', [
     ['메뉴', '휴대폰 Sheets 앱에는 사용자 메뉴가 보이지 않습니다. 반영과 미리보기는 PC에서 실행합니다.'],
