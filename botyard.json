@@ -51,6 +51,7 @@
     "tests/org-settings-flow.test.js",
     "tests/org-settings.test.js",
     "tests/registration-automation.test.js",
+    "tests/registration-carry-over.test.js",
     "tests/registration-identity.test.js",
     "tests/registration-manual-execution.test.js",
     "tests/registration-menu.test.js",

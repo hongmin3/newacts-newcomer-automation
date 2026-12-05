@@ -907,6 +907,7 @@ TEST-RATE-003
 | 행축 당일 방문·등록 시트 | [specs/event-day-workbook.md](specs/event-day-workbook.md) | verified |
 | 디모데 자동 로그인 조회 | [specs/dimode-lookup.md](specs/dimode-lookup.md) | verified |
 | 회기별 군·팀 설정 | [specs/org-settings.md](specs/org-settings.md) | implemented |
+| 이전 회기 등록자 이어받기 | [specs/registration-carry-over.md](specs/registration-carry-over.md) | verified |
 
 <!-- spec-index: end -->
 

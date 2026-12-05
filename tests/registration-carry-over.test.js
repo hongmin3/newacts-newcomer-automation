@@ -1,0 +1,187 @@
+// Validates: REQ-CARRY-001, REQ-CARRY-002, REQ-CARRY-003
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { spreadsheet } = require('./helpers/fake-sheets');
+const org2027 = require('./fixtures/org-2027');
+
+const root = path.resolve(__dirname, '..');
+const files = [
+  'registration-project/등록새가족-군현황 자동 배치.gs',
+  'registration-project/이전 회기 이어받기.gs',
+  'registration-project/등록 새가족 새가족교육 수료현황 자동화.gs'
+];
+const TODAY = new Date(2026, 11, 11, 11, 0, 0); // 2026-12-11 금요일 정기 실행
+const header = [['번호']];
+
+function load() {
+  const context = vm.createContext({ console: { log() {}, error() {} } });
+  files.forEach(file => vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), context));
+  context.Utilities = { formatDate: date => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date(date)) };
+  return context;
+}
+
+// '등록 새가족' 열 배치: B 날짜, C 부, D 군, E 팀, F 이름, G 성별, J 전화
+function reg(date, group, team, name, phone) {
+  const row = Array(11).fill('');
+  row[1] = date; row[2] = '4'; row[3] = group; row[4] = team; row[5] = name; row[6] = '여'; row[9] = phone;
+  return row;
+}
+// '교육 출석 현황' 열 배치: C 군, D 팀, E 이름, G 전화, H~K 1~4주차
+function edu(group, team, name, phone, weeks) {
+  const row = Array(13).fill('');
+  row[2] = group; row[3] = team; row[4] = name; row[6] = phone;
+  weeks.forEach((value, index) => { row[7 + index] = value; });
+  return row;
+}
+function done(name, phone, optOut, note) {
+  const row = Array(15).fill('');
+  row[4] = name; row[6] = phone; row[12] = optOut; row[13] = ''; row[14] = note;
+  return row;
+}
+
+function setup({ current = [], previous = [], previousDone = [], currentDone = [], education = [], configuration = null, previousTabs = true }) {
+  const c = load();
+  const cfg = vm.runInContext('REGISTRATION_AUTOMATION', c);
+  const carry = vm.runInContext('REGISTRATION_CARRY_OVER', c);
+  const books = {};
+  books[cfg.registrationSpreadsheetId] = spreadsheet('2027', {
+    [cfg.registrationSheetName]: header.concat(current),
+    [cfg.completionSheetName]: header.concat(currentDone)
+  });
+  books[cfg.educationSpreadsheetId] = spreadsheet('edu', { [cfg.educationSheetName]: header.concat(education) });
+  books[carry.spreadsheetId] = spreadsheet('2026', previousTabs ? {
+    [carry.registrationSheetName]: header.concat(previous),
+    [carry.completionSheetName]: header.concat(previousDone)
+  } : {});
+  const opened = [];
+  c.SpreadsheetApp = { openById: id => { opened.push(id); return books[id]; } };
+  c.readRegistrationOrg_ = () => configuration;
+  c.findOrgGroup_ = (config, value) => config.groups.find(group =>
+    [group.key, group.label, ...(group.aliases || [])].includes(String(value || '').trim())) || null;
+  const completion = () => books[cfg.registrationSpreadsheetId].getSheetByName(cfg.completionSheetName).rows.slice(1);
+  return { c, cfg, carry, books, opened, completion, prevBook: books[carry.spreadsheetId] };
+}
+
+// TEST-CARRY-001 기간·중복·빈 2027 명단
+{
+  const t = setup({
+    previous: [
+      reg(new Date(2026, 7, 1), '조', '보배', '기간밖', '010-1111-0001'),     // 15주 전(8/28)보다 이르다
+      reg('9/20', '조', '보배', '연도없음', '010-1111-0002'),                // 2026-09-20
+      reg('', '조', '보배', '날짜없음', '010-1111-0003'),
+      reg(new Date(2026, 10, 29), '조', '보배', '겹침2026', '010-1111-0004'),
+      reg(new Date(2026, 7, 28), '조', '보배', '경계', '010-1111-0005')      // 기간 시작일 당일
+    ],
+    current: [reg('12/6', '남', '보배', '겹침2027', '01011110004')],
+    education: [edu('조', '보배', '연도없음', '010-1111-0002', [new Date(2026, 8, 27), '', '', ''])]
+  });
+  const result = t.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  const rows = t.completion();
+  const names = rows.map(row => row[4]);
+  assert.deepEqual(names, ['연도없음', '날짜없음', '경계', '겹침2027'], '기간 안·날짜 없음만 이어받고 2027 줄이 뒤에 온다');
+  assert.equal(rows[0][0], 1); assert.equal(rows[3][0], 4, '번호는 이어서 매긴다');
+  const anchored = rows[0][7];
+  assert.equal(Object.prototype.toString.call(anchored), '[object Date]');
+  assert.equal(anchored.getFullYear(), 2026, '연도 없는 등록일은 2026년으로 쓴다');
+  assert.equal(anchored.getMonth(), 8); assert.equal(anchored.getDate(), 20);
+  assert.ok(rows[0][8], '교육 출석이 전화번호로 붙는다');
+  assert.equal(rows[1][7], '', '날짜 없는 줄은 날짜 칸을 비운 채 넣는다');
+  assert.deepEqual({ ...result.carryOver }, { carried: 3, unmapped: 0, undated: 1, skipped: false });
+  assert.equal(result.registrations, 4);
+  assert.equal(t.prevBook.writes, 0, '2026 파일에는 쓰지 않는다');
+
+  // 빈 2027 명단: 이어받은 줄만으로도 수료현황이 채워진다(오늘 아침의 0명 보고 재현 방지)
+  const empty = setup({ previous: [reg(new Date(2026, 10, 1), '조', '보배', '최근', '010-2222-0001')] });
+  empty.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(empty.completion().map(row => row[4]), ['최근']);
+  const report = empty.c.buildAndSendWeeklyReports_({
+    sendEmail: false, syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, label: '시험'
+  });
+  assert.equal(report.total.registered, 1, '빈 2027 명단이어도 보고가 0명이 아니다');
+
+  // 2026 탭을 읽지 못하면 쓰기 전에 멈춘다
+  const missing = setup({ previousTabs: false, currentDone: [done('보존', '010-3333-0001', 'O', '메모')] });
+  const before = JSON.stringify(missing.completion());
+  assert.throws(() => missing.c.syncCompletionData_({ dryRun: false, today: TODAY }), /이어받기를 멈췄습니다/);
+  assert.equal(JSON.stringify(missing.completion()), before, '오류가 나도 2027 수료현황은 그대로다');
+
+  // 기간이 2026년을 모두 지나면 2026 파일을 열지 않는다
+  const late = setup({});
+  late.c.syncCompletionData_({ dryRun: true, today: new Date(2027, 3, 20) });
+  assert.ok(!late.opened.includes(late.carry.spreadsheetId), '2027-04-20 실행은 2026 파일을 열지 않는다');
+
+  // 문자공지 명단과 같은 기간 값을 쓴다
+  const notice = fs.readFileSync(path.join(root, 'education-project/문자 명단 리스트.gs'), 'utf8');
+  assert.equal(Number(notice.match(/weeksLimit:\s*(\d+)/)[1]), t.carry.weeksLimit);
+  assert.equal(notice.match(/fixedStartDate:\s*'([^']+)'/)[1], t.carry.fixedStartDate);
+}
+
+// TEST-CARRY-002 팀 기준 군 바꾸기
+{
+  const configuration = org2027.version();
+  const t = setup({
+    configuration,
+    previous: [
+      reg(new Date(2026, 10, 1), '신', '가예', '예군행', '010-4444-0001'),
+      reg(new Date(2026, 10, 1), '신', '존귀', '사라진팀', '010-4444-0002'),
+      reg(new Date(2026, 10, 1), '조', '보배(리더)', '괄호팀', '010-4444-0003')
+    ],
+    education: [edu('신', '가예', '예군행', '010-4444-0001', [new Date(2026, 10, 8), '', '', ''])]
+  });
+  const result = t.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  const rows = t.completion();
+  assert.deepEqual(rows.map(row => [row[1], row[2]]), [['예군', '가예'], ['신군(2026)', '존귀'], ['남군', '보배']]);
+  assert.equal(result.carryOver.unmapped, 1);
+  assert.equal(result.discrepancies.length, 0, '2026 원래 군·팀으로 교육 시트와 비교한다');
+
+  t.c.readRegistrationOrg_ = () => configuration;
+  const report = t.c.buildAndSendWeeklyReports_({
+    sendEmail: false, syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, label: '시험'
+  });
+  assert.equal(report.byGroup['예'].registered, 1, '2026 신군 가예팀은 2027 예군으로 센다');
+  assert.equal(report.byGroup['미배정'].registered, 1, '팀을 찾지 못한 줄은 미배정이다');
+  assert.ok(!report.byGroup['신'], '2026 신군 줄이 2027 신군으로 가지 않는다');
+
+  const plain = setup({ previous: [reg(new Date(2026, 10, 1), '신', '가예', '설정없음', '010-4444-0004')] });
+  plain.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(plain.completion().map(row => [row[1], row[2]]), [['신', '가예']], '설정이 없으면 2026 값 그대로');
+}
+
+// TEST-CARRY-003 수동 입력 이어받기
+{
+  const t = setup({
+    previous: [
+      reg(new Date(2026, 10, 1), '조', '보배', '거부', '010-5555-0001'),
+      reg(new Date(2026, 10, 1), '조', '보배', '새값', '010-5555-0002'),
+      reg(new Date(2026, 10, 1), '조', '보배', '중복', '010-5555-0003')
+    ],
+    previousDone: [
+      done('거부', '01055550001', 'O', '2026 메모'),
+      done('새값', '010-5555-0002', 'O', '2026 값'),
+      done('중복', '010-5555-0003', 'O', ''),
+      done('중복', '010-5555-0003', '', '')
+    ],
+    currentDone: [done('새값', '010-5555-0002', '', '2027 값')]
+  });
+  t.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  const byName = Object.fromEntries(t.completion().filter(row => row[4]).map(row => [row[4], row.slice(12)]));
+  assert.deepEqual(byName['거부'], ['O', '', '2026 메모'], '2026 문자 거부를 이어받는다');
+  assert.deepEqual(byName['새값'], ['', '', '2027 값'], '2027에 적은 값이 먼저다');
+  assert.deepEqual(byName['중복'], ['', '', ''], '같은 번호가 여러 줄이면 비워 둔다');
+
+  // 첫 동기화 뒤 2026 수료현황에 문자 거부를 새로 적으면 다음 동기화에서 이어진다
+  const later = t.prevBook.getSheetByName(t.carry.completionSheetName);
+  later.rows.push(done('늦은거부', '010-5555-0004', 'O', ''));
+  t.prevBook.getSheetByName(t.carry.registrationSheetName).rows.push(
+    reg(new Date(2026, 10, 2), '조', '보배', '늦은거부', '010-5555-0004'));
+  later.rows[later.rows.length - 1][12] = '';
+  t.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  later.rows[later.rows.length - 1][12] = 'O';
+  t.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  const lateRow = t.completion().find(row => row[4] === '늦은거부');
+  assert.equal(lateRow[12], 'O', '2027 수동 칸이 비어 있으면 나중에 적은 2026 거부도 잇는다');
+}
+
+console.log('2026 등록자 이어받기 기간·중복·군 매핑·수동 입력 통과');

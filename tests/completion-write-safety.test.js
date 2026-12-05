@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const c = { console };
 vm.createContext(c);
-for (const file of ['등록새가족-군현황 자동 배치.gs', '등록 새가족 새가족교육 수료현황 자동화.gs']) {
+for (const file of ['등록새가족-군현황 자동 배치.gs', '이전 회기 이어받기.gs', '등록 새가족 새가족교육 수료현황 자동화.gs']) {
   vm.runInContext(fs.readFileSync('registration-project/' + file, 'utf8'), c);
 }
 function sheet(rows) {
