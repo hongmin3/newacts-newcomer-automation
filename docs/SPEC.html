@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="a389673b6432e58fc66699e07f84520c7b111a817ab4bde0459ca191f447e369">
+<meta name="spec-source-sha256" content="8dae24e7ad7f1f68e0d36149488253d51aa50cb57dc4473e753686f343d4a7ae">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -1382,8 +1382,9 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="card kind-req" id="REQ-MENU-003">
 <h3><span class="idtag">REQ-MENU-003</span> 사용법 시트</h3>
 <div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/메뉴·검토·사용법.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-MENU-001">TEST-MENU-001</a>, <code>tests/registration-menu.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MENU-001">REQ-MENU-001</a>, <a class="idref" href="#TEST-MENU-001">TEST-MENU-001</a></span></div>
-<details class="history"><summary>변경 이력 2</summary>
+<details class="history"><summary>변경 이력 3</summary>
 <ul>
+<li><span class="hist">2026-12-05 사용법 안내문의 군 목록을 설정에 연동</span> <a class="idref" href="#REQ-MENU-003">REQ-MENU-003</a>: <code>사용법</code> 시트의 입력 규칙 군 목록과, 검토 사유 해결 방법 가운데 군을 적으라는 문장(군을 알 수 없어 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>, 방문 기록의 군 표기)이 지금 적용된 군·팀 설정의 군 약칭을 따르도록 바꿨다. 설정이 적용되기 전에는 2026 군을 그대로 안내한다. 검토 필요 시트의 해결 방법 칸도 같은 목록을 쓴다.</li>
 <li><span class="hist">2026-12-05 2027 등록 스프레드시트 전환</span> <a class="idref" href="#REQ-MENU-003">REQ-MENU-003</a>: 사용법 시트의 탭별 역할 표에서 지운 2026 보관용 탭(상반기 결산·<span class="term" title="최근 3개월에 1회 이상 출석한 새가족 수 ÷ 전체 새가족 수" tabindex="0">정착률</span>·상반기 방문 새가족) 안내 줄을 뺐다.</li>
 <li><span class="hist">2026-11-02 시트 메뉴 정리와 검토 목록·사용법 시트</span> <a class="idref" href="#REQ-MENU-003">REQ-MENU-003</a>: 편집기 함수 <code>rebuildUsageGuideSheet</code>가 메뉴·검토 사유 목록에서 <code>사용법</code> 시트를 만든다.</li>
 </ul>
@@ -1394,7 +1395,16 @@ SPEC에는 그 ID가 없었다.</li>
 <li>편집기 함수 <code>rebuildUsageGuideSheet</code>가 <code>사용법</code> 시트의 A:C를 코드의 안내 목록으로 다시 쓴다. 시트가 없으면 맨 앞에 만든다.</li>
 <li>절은 <code>이 파일 안내 / 탭별 역할 / 자동 실행 / 메뉴 / 입력 규칙 / 검토 사유와 해결 방법 / 휴대폰에서</code> 순서다.</li>
 <li>메뉴 절은 <a class="idref" href="#REQ-MENU-001">REQ-MENU-001</a>의 메뉴 목록에서, 검토 사유 절은 <a class="idref" href="#REQ-MENU-002">REQ-MENU-002</a>의 안내 목록에서 만든다.</li>
+<li>입력 규칙의 군 목록은 지금 적용된 군·팀 설정의 군 약칭을 따른다.</li>
+<li>검토 사유 안내 가운데 군을 적으라는 두 문장(군을 알 수 없어 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>, 행사 집계에서 빠진 방문 기록)도 같다. 설정이 적용되기 전에는 2026 군(신·조·명·총·영·석·전·슬·임)을 적는다.</li>
+<li>검토 필요 시트의 해결 방법 칸도 같은 군 목록을 쓴다. 안내문을 만드는 한 번의 실행에서 설정은 한 번만 읽는다.</li>
 </ul>
+<aside class="callout callout-example"><span class="callout-label">예시</span>
+<p>2027 설정을 적용한 뒤 <code>rebuildUsageGuideSheet</code>를 다시 실행하면 군 칸 설명이 &quot;예·남·신·운·비·임·지·전·슬 가운데 하나를 적습니다.&quot;로 바뀐다.</p>
+</aside>
+<aside class="callout callout-warn"><span class="callout-label">주의</span>
+<p>설정이 적용되기 전에 2027년에 새로 생긴 군 글자(예·남·운·비·지)를 안내하면 시스템이 그 글자를 알아보지 못하고 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>으로 처리한다. 그래서 안내는 설정을 따라가고, 설정을 연결한 뒤 <code>사용법</code>을 다시 만들어야 2027 글자로 바뀐다.</p>
+</aside>
 </div></section>
 <section class="field"><h4>지킬 것</h4><div class="field-body">
 <ul>
