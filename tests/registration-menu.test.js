@@ -137,6 +137,7 @@ assert.match(groupRow[6], /^=HYPERLINK\("#gid=1113837712&range=A3"/);
 assert.match(rows.find(r => r[0] === '등록 보정')[6], /^=HYPERLINK\("#gid=0&range=A9"/);
 rows.forEach(r => assert.ok(r[5], '모든 행에 해결 방법'));
 assert.ok(f.alerts.some(a => /검토 \d+건/.test(a.join(' '))), '결과창에 검토 건수');
+assert.ok(f.alerts.every(a => !/행사 집계: 꺼짐/.test(a.join(' '))), '행사 집계가 켜져 있으면 꺼짐 표시가 없다');
 
 // 다시 실행하면 이전 행을 지우고 새로 쓴다(남은 줄 없음).
 review.data[40] = ['낡은 행', 1, '', '', '', '', ''];

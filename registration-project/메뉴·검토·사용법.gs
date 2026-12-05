@@ -298,6 +298,9 @@ function registrationMenuAlertText_(title, result, rows) {
       '건 / 등록 표시 ' + (visitors.updated || 0) + '건)'
     : (result.dryRun ? '반영 예정 ' : '') + '방문 추가 ' + (visitors.added || 0) +
       '건 / 등록 표시 ' + (visitors.updated || 0) + '건') + '\n';
+  if (!VISITOR_CAMPAIGN.enabled) {
+    text += '행사 집계: 꺼짐 (행사 날짜 확정 전이라 R:T는 비워 둡니다)\n';
+  }
   text += '검토 ' + rows.length + '건 → "' + REGISTRATION_REVIEW_SHEET.name + '" 시트에 정리했습니다.\n';
   rows.slice(0, REGISTRATION_REVIEW_SHEET.alertLimit).forEach(function (row) {
     const where = row[1] ? '등록 ' + row[1] + '행' : (row[2] ? '방문 ' + row[2] + '행' : '');

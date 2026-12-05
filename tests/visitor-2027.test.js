@@ -9,6 +9,7 @@ const read = name => fs.readFileSync(path.join(root, 'registration-project', nam
 const base = read('등록새가족-군현황 자동 배치.gs');
 const completion = read('등록 새가족 새가족교육 수료현황 자동화.gs');
 const visitorSource = read('하반기 방문 관리.gs');
+const menuSource = read('메뉴·검토·사용법.gs');
 const header = ['', '날짜', '부', '군', '팀', '방문자 이름', '성별', '나이', '주소', '핸드폰', '인도자', '문화행축', '중복', '등록여부', '구분/비고'];
 const regHeader = ['No.', '날짜', '예배', '군', '팀', '새신자', '성별', '생년월일', '주소', '핸드폰', '인도자', '순', '기등록', '등록경로', '비고'];
 const reg = (name, phone, date) => [1, date, '4', '예', '시험팀', name, '여', '20000102', '시험주소', phone, '시험인도자', '', '', '관계', ''];
@@ -59,7 +60,7 @@ function setup(regs, visitors = [], { now = '2027-01-05T03:00:00Z', labels = ['�
       return format === 'M/d' ? `${+get('month')}/${+get('day')}` : `${get('year')}-${get('month')}-${get('day')}`;
     } } };
   vm.createContext(context);
-  vm.runInContext(text(base) + '\n' + text(completion) + '\n' + text(visitorSource), context);
+  vm.runInContext(text(base) + '\n' + text(completion) + '\n' + text(visitorSource) + '\n' + text(menuSource), context);
   return { run: e => vm.runInContext(e, context), target, registration, sent, alerts };
 }
 
@@ -91,6 +92,13 @@ function setup(regs, visitors = [], { now = '2027-01-05T03:00:00Z', labels = ['�
   const text = f.run('visitorSummaryText_(' + JSON.stringify({ period: { start: '2027-01-01', end: '' }, added: 1, updated: 0, review: [], summary: { records: 2, registered: 1, unregistered: 1, groups: { 예: 2 } }, campaign: { previsit: 0, culture: 1, event: 0, unassigned: 0 } }) + ')');
   assert.doesNotMatch(text, /선방문/); assert.doesNotMatch(text, /10\/31/);
   assert.match(text, /행사 집계 꺼짐/); assert.match(text, /문화행축 1건/);
+}
+
+// 2-1. 시트 메뉴(지금 반영하기·미리보기) 알림에도 행사 집계 꺼짐을 적는다.
+{
+  const f = setup([]);
+  const alert = f.run("registrationMenuAlertText_('지금 반영하기 완료', {dashboard:{}, visitors:{added:0, updated:0}}, [])");
+  assert.match(alert, /행사 집계: 꺼짐/);
 }
 
 // 3. 미리보기는 R:T를 지우지 않는다. 꺼짐 상태의 집계 메뉴는 시트를 바꾸지 않는다.
