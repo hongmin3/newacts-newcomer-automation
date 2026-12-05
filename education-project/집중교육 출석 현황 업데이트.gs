@@ -71,6 +71,23 @@ function isLegacyIntensiveDateLabel_(value, id) {
     Number(labelMatch[2]) === Number(idMatch[2]);
 }
 
+// 집중교육 신청자는 지금 편성의 군으로 신청하므로, 기존 2026 군 글자에 더해
+// 적용된 군·팀 설정의 군 약칭도 확인된 군으로 받는다. 일반 교육 반영의 판정
+// (isValidEducationGroup_)은 제출 시각의 편성을 따로 읽으므로 건드리지 않는다.
+// 설정을 읽지 못하면 기존 판정만 쓴다. 설정 오류가 신규 참석자 일괄 반영을 막지 않게 한다.
+function isValidIntensiveGroup_(value) {
+  if (isValidEducationGroup_(value)) return true;
+  let configuration = null;
+  try {
+    configuration = typeof readOrgConfiguration_ === 'function' ? readOrgConfiguration_() : null;
+  } catch (error) {
+    configuration = null;
+  }
+  return Boolean(configuration && configuration.groups.some(function (group) {
+    return group.key === value;
+  }));
+}
+
 function syncIntensiveTraining_(options) {
   const ss = SpreadsheetApp.openById(
     EDUCATION_AUTOMATION.masterSpreadsheetId
@@ -145,7 +162,7 @@ function syncIntensiveTraining_(options) {
       maxNo += 1;
       const newRow = new Array(attendanceWidth).fill('');
       newRow[0] = maxNo;
-      newRow[2] = isValidEducationGroup_(group) ? group : '';
+      newRow[2] = isValidIntensiveGroup_(group) ? group : '';
       newRow[3] = isValidEducationTeam_(team) ? team : '';
       newRow[4] = name;
       newRow[6] = phone;
