@@ -223,9 +223,31 @@ function completion(group, name, team = '봄팀') {
     syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, sendEmail: true, label: '검증'
   });
   const groupMails = app.sent.filter(message => /군 새가족교육 수료 통계/.test(message.subject));
-  assert.deepEqual(groupMails.map(message => message.to).sort(),
-    ['new-leader@example.test', app.evaluate("REGISTRATION_AUTOMATION.groupRecipients['신']")].sort());
+  // 군과 수신자를 짝으로 확인한다(두 주소가 서로 바뀌어도 잡힌다).
+  const mailTo = label => (groupMails.find(message => message.subject.includes(label + ' 새가족교육')) || {}).to;
+  assert.equal(groupMails.length, 2);
+  assert.equal(mailTo('신군'), app.evaluate("REGISTRATION_AUTOMATION.groupRecipients['신']"));
+  assert.equal(mailTo('임군'), 'new-leader@example.test');
   assert.deepEqual(Array.from(result.noRecipient), ['예군'], '2026에 없던 새 군은 설정에 메일을 넣기 전까지 보내지 않는다');
+}
+
+// Validates: REQ-ORGSETTINGS-001
+// 미리보기(메일을 보내지 않는 실행)에서도 보고를 받지 못할 군이 결과에 나온다.
+{
+  const app = registration();
+  const preview = { ...current, groups: [{ key: '예', label: '예군', recipient: '', teams: ['예팀'] }] };
+  app.context.readOrgConfiguration_ = () => preview;
+  const book = spreadsheet('registration', {
+    '등록 새가족': [['번호']],
+    '등록 새가족 군 현황': [['날짜']],
+    '새가족교육 수료현황': [['예배'], completion('예', '미리보기사람', '예팀'), []]
+  });
+  app.context.getRegistrationSpreadsheet_ = () => book;
+  const result = app.context.buildAndSendWeeklyReports_({
+    syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, sendEmail: false, label: '검증'
+  });
+  assert.deepEqual(Array.from(result.noRecipient), ['예군']);
+  assert.equal(app.sent.length, 0);
 }
 
 // Validates: REQ-ORGSETTINGS-001, REQ-ORGSETTINGS-004

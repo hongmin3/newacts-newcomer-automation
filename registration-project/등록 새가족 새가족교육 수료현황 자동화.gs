@@ -296,7 +296,11 @@ function buildAndSendWeeklyReports_(options) {
     unmatched: options.syncResult.unmatched.length
   };
 
-  report.noRecipient = [];
+  // 군별 담당자 메일이 없어 보고를 받지 못할 군. 미리보기에서도 보이도록 발송 전에 계산한다.
+  report.noRecipient = groups.filter(function (group) {
+    const stats = byGroup[group.key];
+    return stats && stats.registered > 0 && !String(group.recipient || '').trim();
+  }).map(function (group) { return group.label; });
   if (!options.sendEmail) return report;
 
   const adminHtml = createCompletionReportHtml_(
@@ -318,11 +322,8 @@ function buildAndSendWeeklyReports_(options) {
   groups.forEach(function (group) {
     const stats = byGroup[group.key];
     if (!stats || stats.registered === 0) return;
-    // 군 담당자 메일이 비어 있으면 그 군의 보고만 보내지 않는다. 다른 군과 전체 보고는 그대로 보낸다.
-    if (!String(group.recipient || '').trim()) {
-      report.noRecipient.push(group.label);
-      return;
-    }
+    // 군 담당자 메일이 비어 있으면 그 군의 보고만 보내지 않는다(report.noRecipient에 이미 담겼다).
+    if (!String(group.recipient || '').trim()) return;
     sendRegistrationEmail_({
       recipients: [group.recipient],
       subject: '[새가족부] ' + group.label + ' 새가족교육 수료 통계',
