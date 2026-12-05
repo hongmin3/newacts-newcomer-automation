@@ -1,6 +1,6 @@
 SHEET_URL = "https://docs.google.com/spreadsheets/d/1jm0e72ydcHKK0vmDJcwu40ImX5DW5fQ634mCz508ZP8/edit?gid=0"
 SOURCE_SHEET_NAME = "등록 새가족"
-RESULT_SHEET_NAME = "정착률"
+RESULT_SHEET_NAME = "정착률 2027"
 
 DIMODE_URL = "https://hansungv6.dimode.co.kr/WebYouth/Default.aspx"
 
