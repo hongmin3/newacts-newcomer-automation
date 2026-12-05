@@ -289,6 +289,24 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
   assert.throws(() => grow.c.syncCompletionData_({ dryRun: false, today: TODAY }), /줄 수가 바뀌어/);
   assert.deepEqual(grow.completion().map(row => [row[4], row[12]]), [['기존', ''], ['새로적음', 'O']], '줄이 늘면 아무것도 덮지 않는다');
 
+
+  // 명단 밖(P열) 메모와 기간 밖의 번호 없는 옛 기록은 보고를 막지 않는다
+  const outside = setup({
+    previous: [
+      ...Array.from({ length: 6 }, (_, i) => reg(new Date(2026, 5, 1 + i), '조', '보배', '옛기록' + i, '')),
+      reg(new Date(2026, 10, 1), '조', '보배', '정상', '010-8888-0010')
+    ],
+    current: [reg('12/6', '조', '보배', '기존', '010-8888-0011')]
+  });
+  const realOpen2 = outside.c.SpreadsheetApp.openById;
+  outside.c.SpreadsheetApp.openById = id => {
+    if (id === outside.carry.spreadsheetId) outside.books[outside.cfg.registrationSpreadsheetId]
+      .getSheetByName(outside.cfg.completionSheetName).rows.push(['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '명단 밖 메모']);
+    return realOpen2(id);
+  };
+  outside.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(outside.completion().filter(row => row[4]).map(row => row[4]), ['정상', '기존']);
+
   // 거부 표시는 대소문자·공백과 상관없이 'O'로 본다(토요일 문자 명단과 같다)
   const lower = setup({
     previous: [reg(new Date(2026, 10, 1), '조', '보배', '소문자', '010-8888-0004')],

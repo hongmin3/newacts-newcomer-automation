@@ -176,9 +176,14 @@ function readCarryOverRegistrations_(currentRegistrationRows, configuration, tod
     ? completionSheet.getRange(2, 1, completionSheet.getLastRow() - 1, 15).getValues()
     : [];
 
-  assertCarryOverShape_(sourceRows.filter(function (row) { return !carryOverBlank_(row[5]); }), 9,
+  // 열 검사는 기간 안(또는 등록일을 읽을 수 없는) 줄만 본다. 기간 밖의 옛 기록 때문에 멈추지 않는다.
+  function inWindow(dateValue) {
+    const date = parseCarryOverDate_(dateValue);
+    return !date || date >= start;
+  }
+  assertCarryOverShape_(sourceRows.filter(function (row) { return !carryOverBlank_(row[5]) && inWindow(row[1]); }), 9,
     '`' + REGISTRATION_CARRY_OVER.registrationSheetName + '`');
-  assertCarryOverShape_(completionRows.filter(function (row) { return !carryOverBlank_(row[4]); }), 6,
+  assertCarryOverShape_(completionRows.filter(function (row) { return !carryOverBlank_(row[4]) && inWindow(row[7]); }), 6,
     '`' + REGISTRATION_CARRY_OVER.completionSheetName + '`', 12);
 
   // 같은 전화번호라도 이름이 다르면 다른 사람이다(가족이 번호를 같이 쓰는 경우).

@@ -257,7 +257,7 @@ function syncCompletionData_(options) {
   if (!options.dryRun) {
     const lastRow = completionSheet.getLastRow();
     manualRows = lastRow > 1 ? completionSheet.getRange(2, 1, lastRow - 1, 15).getValues() : [];
-    if (manualRows.length !== oldCompletionRows.length) {
+    if (trimTrailingBlankRows_(manualRows).length !== trimTrailingBlankRows_(oldCompletionRows).length) {
       // 읽는 사이에 줄이 늘거나 줄었다. 그 줄을 모르는 채로 쓰면 덮이므로 멈추고 다음 실행에 맡긴다.
       throw new Error('실행 도중 수료현황의 줄 수가 바뀌어 이번 동기화를 멈췄습니다. 다시 실행해 주세요.');
     }
@@ -288,6 +288,11 @@ function syncCompletionData_(options) {
   if (!options.dryRun) {
     // 기존 수동값을 지운 뒤 쓰지 않는다. 결과와 남는 빈 행을 한 요청으로 교체한다.
     const writeCount = Math.max(manualRows.length, output.length);
+    // 마지막으로 한 번 더 줄 수를 확인한다. 재조회 사이에 늘어난 줄을 덮지 않기 위해서다.
+    if (completionSheet.getLastRow() - 1 > manualRows.length &&
+      trimTrailingBlankRows_(completionSheet.getRange(2, 1, completionSheet.getLastRow() - 1, 15).getValues()).length > manualRows.length) {
+      throw new Error('실행 도중 수료현황의 줄 수가 바뀌어 이번 동기화를 멈췄습니다. 다시 실행해 주세요.');
+    }
     ensureRegistrationRows_(completionSheet, writeCount + 1);
     if (writeCount > 0) {
       const replacement = output.concat(Array.from(
@@ -298,6 +303,13 @@ function syncCompletionData_(options) {
   }
 
   return result;
+}
+
+/** A:O 안이 모두 빈 아래쪽 줄을 뺀다. 명단 밖(P열 이후 등)의 메모 때문에 줄 수가 달라 보이는 것을 막는다. */
+function trimTrailingBlankRows_(rows) {
+  let end = rows.length;
+  while (end > 0 && rows[end - 1].every(function (cell) { return String(cell === undefined || cell === null ? '' : cell).trim() === ''; })) end -= 1;
+  return rows.slice(0, end);
 }
 
 function buildAndSendWeeklyReports_(options) {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="5b8478c1e6cb43650c052c155dcdb528ea65c8ba6c5873dd5a78be950552cc41">
+<meta name="spec-source-sha256" content="d8a3be0492050dc95677232fd28dcddc1bac07bcd06f8d8e1cc08ff934e929f6">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -1930,7 +1930,7 @@ SPEC에는 그 ID가 없었다.</li>
 </table></div>
 <p>보관 기간은 정하지 않고, 자동 삭제도 하지 않는다(<a class="idref" href="#NFR-DATA-001">NFR-DATA-001</a>).</p>
 <p><span class="term" title="등록 명단을 군별로 모아 자동화가 다시 쓰는 시트다" tabindex="0">군 현황판</span>은 14열로 다시 쓴다. 1~2행이 머리글, 3행이 합계, 4행부터 명단이다. 다시 쓰기 전에, 예전 20열 배치가 3행부터 아래에 남긴 내용과 배경색을 먼저 지운다.</p>
-<p><span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>은 새 결과와 남는 빈 행을 한 번에 써서 교체한다. 새 결과를 쓰기 전에 기존 내용을 지우지 않는다. <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>의 문자 제외·미확인·비고 값은 기존 전화번호가 정확히 한 줄에 대응할 때만 남긴다.</p>
+<p><span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>은 새 결과와 남는 빈 행을 한 번에 써서 교체한다. 새 결과를 쓰기 전에 기존 내용을 지우지 않는다. <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>의 미확인·비고 값은 기존 전화번호가 정확히 한 줄에 대응할 때만 남긴다. 문자 제외(M열)는 같은 번호의 줄 가운데 한 줄이라도 <code>O</code>면 남긴다(<a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a>).</p>
 <p>보정 상태 속성에도 개인정보 값이 들어 있을 수 있다.</p>
 </section>
 <section class="chapter" id="sec-8">
@@ -4005,7 +4005,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 </table></div>
 </div></section>
 <section class="field"><h4>안 될 때</h4><div class="field-body">
-<p>2026 파일이나 <code class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 새가족</code>·<code>새가족교육 수료현황</code> 탭을 읽지 못하면 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>에 쓰기 전에 멈추고 오류를 낸다. 2026 탭의 열이 밀린 것으로 보일 때도 같다. 이름이 있는 줄의 절반 이상에 전화번호가 없거나, 문자 거부 칸에 긴 글이 있으면 밀린 것으로 본다. 머리글 문구는 확인하지 않는다.</p>
+<p>2026 파일이나 <code class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 새가족</code>·<code>새가족교육 수료현황</code> 탭을 읽지 못하면 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>에 쓰기 전에 멈추고 오류를 낸다. 2026 탭의 열이 밀린 것으로 보일 때도 같다. 기간 안 줄 가운데 전화번호가 있는 줄이 절반에 못 미치거나, 문자 거부 칸에 긴 글이 있으면 밀린 것으로 본다. 머리글 문구와 M·N열이 서로 바뀐 경우는 확인하지 못한다.</p>
 <p class="why"><span class="why-label">이유</span> <span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>과 그 수동 입력이 빈 줄로 덮이는 것을 막는다.</p>
 </div></section>
 <section class="field"><h4>지킬 것</h4><div class="field-body">
@@ -4058,7 +4058,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <ul>
 <li><span class="hist">2026-12-05 이어받기 문자 거부 누락 수정 (Codex 3차 검토 반영)</span> <a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a>: 문자 거부(M열)를 칸마다 따로 잇는다. 2026·2027 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>의 같은 번호 줄 가운데 한 줄이라도 <code>O</code>면 거부를 남긴다. 2027 줄에 비고만 있거나 같은 번호가 여러 줄이어도 거부가 빠지지 않는다. 2026 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>에 <code>O</code>가 남아 있으면 2027에서 비워도 다시 쓰인다(사양 변경).</li>
 <li><span class="hist">2026-12-05 이어받기 문자 거부 누락 수정 (Codex 3차 검토 반영)</span> <a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a>: 기간 안에 2026에 등록하고 2027에도 등록한 사람의 2027 줄에도 2026 거부를 잇는다. 쓰기 직전에 2027 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>을 다시 읽어, 실행 도중 적은 거부가 덮이지 않는다.</li>
-<li><span class="hist">2026-12-05 이어받기 문자 거부 누락 수정 (Codex 3차 검토 반영)</span> <a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a>: 쓰기 직전에 다시 읽은 2027 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>의 줄 수가 처음과 다르면 쓰기 전에 멈춘다. 미확인·비고는 이름이 같은 2026 줄에서만 잇는다.</li>
+<li><span class="hist">2026-12-05 이어받기 문자 거부 누락 수정 (Codex 3차 검토 반영)</span> <a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a>: 쓰기 직전에 다시 읽은 2027 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>의 명단(A:O) 줄 수가 처음과 다르면 쓰기 전에 멈춘다. 명단 밖 메모로는 멈추지 않는다. 열 검사는 기간 안 줄만 본다. 미확인·비고는 이름이 같은 2026 줄에서만 잇는다.</li>
 <li><span class="hist">2026-12-05 2026 등록자 이어받기</span> <a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a>: 2026 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>의 문자 거부·미확인·비고를 <span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>에 잇는다. 2027에서 새로 적은 값이 먼저다.</li>
 </ul>
 </details>
@@ -4081,7 +4081,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 </aside>
 </div></section>
 <section class="field"><h4>결과</h4><div class="field-body">
-<p><span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>과 2026·2027 양쪽에 등록된 줄의 M~O열에 수동 입력이 이어진다. 쓰기 직전에 다시 읽으므로, 실행 도중 담당자가 적은 문자 거부도 대부분 덮이지 않는다. 다시 읽은 줄 수가 처음과 다르면 모르는 줄을 덮지 않도록 쓰기 전에 멈추고 오류를 낸다(다시 실행하면 된다).</p>
+<p><span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>과 2026·2027 양쪽에 등록된 줄의 M~O열에 수동 입력이 이어진다. 쓰기 직전에 다시 읽으므로, 실행 도중 담당자가 적은 문자 거부도 대부분 덮이지 않는다. 다시 읽은 줄 수나 쓰기 직전의 줄 수가 처음과 다르면 모르는 줄을 덮지 않도록 쓰기 전에 멈추고 오류를 낸다(다시 실행하면 된다).</p>
 <blockquote>
 <p><strong>한계</strong> 마지막으로 읽은 뒤 쓰기까지의 짧은 사이(1초 안팎)에 적은 거부는 이번 쓰기로 덮일 수 있다. 2026 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>에 실행 중 새로 적은 거부는 다음 실행에서 이어진다.</p>
 </blockquote>
