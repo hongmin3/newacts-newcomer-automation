@@ -5,7 +5,8 @@
 - Codex 읽기 전용 검토를 받아 반영했다. `installRegistrationTriggers`가 옛 별칭(`runAllAutomationTrigger`, `runSystem`)의 시계 트리거도 지우도록 넓혔고, 전환 순서(새 쪽 확인 후 옛 트리거 삭제)와 2026 날짜 기준 한계를 SPEC·`docs/org-2027.md`에 적었다.
 - 새 묶음 프로젝트(등록)에 코드 7개 파일을 올리고 원격과 대조해 일치함을 확인했다(백업 `~/.config/newacts-apps-script/backups/…-registration-initial`). 아직 실행 조건은 없어 새 프로젝트는 아무것도 실행하지 않는다.
 - 교육 프로젝트는 로컬만 바뀌었고 운영에는 올리지 않았다(`diff`에서 시트 ID 한 줄만 다름). 새 파일 수료현황을 확인한 뒤 올린다.
-- 남은 일(담당자 승인·권한 필요): 새 편집기에서 `previewRegistrationMaintenance`·`previewRegistrationReporting` 실행과 권한 승인, `ORG_SETTINGS_SPREADSHEET_ID` 설정, `installRegistrationTriggers` 실행, 옛 프로젝트 실행 조건 두 개 삭제, 교육 프로젝트 반영, 정착률 `RESULT_SHEET_NAME` 결정, 2027 방문 반영·행사 기간 확정.
+- 운영 전환을 마쳤다(2026-12-05). 새 프로젝트 편집기에서 `previewRegistrationMaintenance`(등록·현황판·방문 모두 0건, 방문 검토 1건)와 `previewRegistrationReporting`이 오류 없이 끝났고, `installRegistrationTriggers`로 월요일·금요일 트리거 두 개를 만들었다. 옛 등록 프로젝트의 트리거 두 개는 지워 0개이고, 교육 프로젝트를 운영에 올려 등록·교육 모두 운영 원본과 저장소가 같다. 임시 스크립트는 휴지통으로 옮겼다.
+- 남은 일: `ORG_SETTINGS_SPREADSHEET_ID`는 설정 탭이 아직 준비되지 않아(출석 프로젝트에도 없음) 설정하지 못했다. 운영자가 설정 탭을 준비한 뒤 새 등록 프로젝트에 같은 값을 넣는다. 그 전의 첫 월요일 실행은 2026 군 기준이다. 그 밖에 정착률 `RESULT_SHEET_NAME` 결정, 2027 방문 반영·행사 기간 확정, 새 파일 편집자 추가, 첫 월·금 실행 결과 확인이 남았다.
 
 ## 2026-12-05 설정 탭 2027 편성 자동 채우기 메뉴
 
