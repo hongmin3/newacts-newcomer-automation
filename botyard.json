@@ -46,6 +46,7 @@
     "tests/org-2027.test.js",
     "tests/org-assets.test.js",
     "tests/org-education-reporting.test.js",
+    "tests/org-preset.test.js",
     "tests/org-settings-flow.test.js",
     "tests/org-settings.test.js",
     "tests/registration-automation.test.js",
