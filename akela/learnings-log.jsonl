@@ -141,3 +141,5 @@
 {"v":1,"ts":"2026-12-05T07:39:18Z","run":"registration-claude-cranky-hermann-652819-791d7d","activity":"registration","event":"applied","src":"REF-workflow#local-tests"}
 {"v":1,"ts":"2026-12-05T07:39:18Z","run":"registration-claude-cranky-hermann-652819-791d7d","activity":"registration","event":"applied","src":"REF-architecture#project-boundaries"}
 {"v":1,"ts":"2026-12-05T07:39:18Z","run":"registration-claude-cranky-hermann-652819-791d7d","activity":"registration","event":"outcome","status":"DONE"}
+{"v":1,"ts":"2026-12-05T08:03:24Z","run":"email-sending-claude-upbeat-leavitt-d81a99-b25bb3","activity":"email-sending","event":"applied","src":"REF-troubleshooting#personal-data","note":"운영 연락처 값은 저장소·로그·오류 문구에 남기지 않고 개수와 출처만 표시"}
+{"v":1,"ts":"2026-12-05T08:07:31Z","run":"email-sending-claude-upbeat-leavitt-d81a99-b25bb3","activity":"email-sending","event":"outcome","note":"운영 연락처 구현·검토 반영 완료. 병합한 이어받기 기능의 문자 거부 누락 때문에 사용자가 운영 배포를 보류함","status":"DONE_WITH_CONCERNS"}
