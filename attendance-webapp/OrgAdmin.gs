@@ -11,6 +11,7 @@ const ORG_ADMIN_PHASES = {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('군·팀 관리')
     .addItem('설정 탭 준비', 'setupOrgSettings')
+    .addItem('2027 편성으로 초안 채우기', 'fillOrgSettingsWith2027')
     .addItem('다음 회기로 복사', 'copyOrgSettingsToNextTerm')
     .addItem('미리보기 및 적용', 'previewOrgSettings')
     .addItem('중단한 적용 이어가기', 'resumeOrgSettings')
@@ -148,7 +149,9 @@ function requireOrgAdminJobTab_(context) {
   return sheet;
 }
 
-function writeOrgDraft_(sheet, config) {
+// 설정 탭 8행부터 쓸 값(군 표 6칸 + 팀 표 4칸 + 숨은 식별 코드 1칸)을 만든다. 시트를 바꾸지 않는다.
+// 식별 코드가 비어 있으면 약칭을 쓴다. 코드를 비워 둘 때(적용 때 이력으로 정하게 할 때)만 keepBlankIds를 켠다.
+function orgDraftRows_(config, keepBlankIds) {
   const groupRows = config.groups.map(function (group, index) {
     return [group.key, group.label, index + 1, group.recipient, true, ''];
   });
@@ -156,6 +159,17 @@ function writeOrgDraft_(sheet, config) {
     return group.teams.map(function (team, index) { return [group.label, team, index + 1, true]; });
   });
   const rowCount = Math.max(groupRows.length, teamRows.length, 1);
+  const values = Array.from({length: rowCount}, function (_, i) {
+    const group = config.groups[i];
+    return (groupRows[i] || ['', '', '', '', '', '']).concat(
+      teamRows[i] || ['', '', '', ''], group ? (keepBlankIds ? group.id || '' : group.id || group.key) : '');
+  });
+  return {values: values, rowCount: rowCount};
+}
+
+function writeOrgDraft_(sheet, config, keepBlankIds) {
+  const draftRows = orgDraftRows_(config, keepBlankIds);
+  const rowCount = draftRows.rowCount;
   const minRows = ORG_DRAFT_START - 1 + rowCount + 12;
   if (sheet.getMaxRows() < minRows) {
     sheet.insertRowsAfter(sheet.getMaxRows(), minRows - sheet.getMaxRows());
@@ -169,12 +183,7 @@ function writeOrgDraft_(sheet, config) {
   const dropdown = SpreadsheetApp.newDataValidation().requireValueInRange(groupLabels, true)
     .setAllowInvalid(false).build();
   sheet.getRange(ORG_DRAFT_START, 7, usable, 1).setDataValidation(dropdown);
-  const values = Array.from({length: rowCount}, function (_, i) {
-    const group = config.groups[i];
-    return (groupRows[i] || ['', '', '', '', '', '']).concat(
-      teamRows[i] || ['', '', '', ''], group ? group.id || group.key : '');
-  });
-  sheet.getRange(ORG_DRAFT_START, 1, rowCount, ORG_GROUP_ID_COLUMN).setValues(values);
+  sheet.getRange(ORG_DRAFT_START, 1, rowCount, ORG_GROUP_ID_COLUMN).setValues(draftRows.values);
   sheet.getRange('B2').setValue(config.term);
 }
 

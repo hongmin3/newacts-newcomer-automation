@@ -7,7 +7,7 @@
 | 상위 사양 | [../SPEC.md](../SPEC.md) |
 | 기능 ID | `org-settings` |
 | Document Version | 0.1.0 |
-| Last Updated | 2026-11-22 |
+| Last Updated | 2026-12-05 |
 | Status | implemented |
 
 ## 1. 목적
@@ -60,6 +60,18 @@
 
 > **예시** 2026 조군의 보배팀 등록자는 2027 남군으로 센다. 팀이 없어진 `주하`처럼 팀을 못 찾으면 군 글자 `임`을 따라 임군으로 센다. 정기 실행 시각과 메일 안전 모드는 기존 기준을 따른다.
 
+### REQ-ORGSETTINGS-005 2027 편성으로 초안 채우기
+
+운영자는 `군·팀 관리` 메뉴의 `2027 편성으로 초안 채우기`로 `군·팀 설정` 탭의 초안을 2027 편성(9군·42팀)으로 한 번에 바꾼다. 군 표와 팀 표의 옛 초안 행을 지우고 2027 값을 다시 쓰며 편집 회기는 2027이 된다. 바꾸기 전에 확인 창으로 한 번 묻고, 아니라고 답하면 아무것도 바꾸지 않는다.
+
+초안에서 사용을 켜 둔 군 중 약칭과 이름이 모두 같은 군은 담당자 메일과 군 식별 코드를 그대로 이어받는다. 사용을 꺼 둔 군의 메일은 이어받지 않는다. 식별 코드를 이어받지 못한 군은 코드를 비워 두고 적용 때 적용 이력으로 정한다. 편성표에는 담당자 메일을 넣지 않는다.
+
+시트를 바꾸기 전에 적용 때와 같은 규칙(이름·메일 형식, 군 식별 코드 중복·모호함)으로 검사한다. 같은 군 약칭의 행이 둘이거나 검사에 걸리면 초안을 바꾸지 않고 알린다. 쓰는 도중 실패하면 원래 초안(값·회기·상태)으로 되돌린다. 중단한 적용이 있거나, 적용 이력에 2027 이상 회기가 한 번이라도 있으면(이후 2026으로 복원했어도) 초안을 바꾸지 않는다. 권한은 확인 창보다 먼저 확인한다.
+
+채운 뒤에는 `미리보기 및 적용`으로 적용한다. 이 메뉴는 설정을 적용하거나 폼·안내도·메일을 건드리지 않는다.
+
+> **예시** 설정 탭에 `예` 군의 메일을 이미 적어 두었다면 다시 채워도 그 메일이 남는다. 2026에만 있던 `조` 군의 행과 메일은 사라진다.
+
 ## 11. 테스트 사양
 
 ### TEST-ORGSETTINGS-001
@@ -74,6 +86,9 @@
 ### TEST-ORGSETTINGS-004
 
 교육 반영에서 이전 배치를 사용하고 군 변경이 현황판·보고·결산에 반영되는지 시험한다.
+### TEST-ORGSETTINGS-005
+
+실제 시트 API 제약(쓰기 범위·크기 일치, 행 부족)을 따르는 모형에서 초안 채우기를 시험한다. 확인 창 거절, 메일·식별 코드 이어받기(사용 끈 행 제외), 쓰기 전 검증 실패, 도중 실패 시 복구, 2027 적용 이력과 중단한 적용 차단, 권한 순서를 본다.
 
 ## 12. 추적성
 
@@ -83,3 +98,4 @@
 | REQ-ORGSETTINGS-002 | `attendance-webapp/OrgAssets.gs`, `intensive-training-application/Code.gs` | `tests/org-assets.test.js` | verified |
 | REQ-ORGSETTINGS-003 | `attendance-webapp/Code.gs`, `education-project/교육 출석 현황 업데이트.gs` | `tests/attendance-org-continuity.test.js`, `tests/org-settings-flow.test.js`, `tests/org-2027.test.js` | verified |
 | REQ-ORGSETTINGS-004 | `education-project/교육 출석 현황 업데이트.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | `tests/org-education-reporting.test.js`, `tests/org-2027.test.js` | verified |
+| REQ-ORGSETTINGS-005 | `attendance-webapp/OrgPreset.gs`, `attendance-webapp/OrgAdmin.gs` | `tests/org-preset.test.js` | verified |
