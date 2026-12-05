@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="d8a3be0492050dc95677232fd28dcddc1bac07bcd06f8d8e1cc08ff934e929f6">
+<meta name="spec-source-sha256" content="bb985d37e8139aff2edde15865490635ddf4600b075ba318ef9a2b75f78c422d">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -281,7 +281,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr><td data-label="ID"><a class="idref" href="#REQ-EDU-004">REQ-EDU-004</a></td><td data-label="이름">출석 보고 복구와 검토 재처리</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>education-project/교육 출석 현황 업데이트.gs</code></td><td data-label="테스트"><code>tests/education-recovery.test.js</code></td></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-EDU-003">REQ-EDU-003</a></td><td data-label="이름">집중교육 참석 반영</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>education-project/집중교육 출석 현황 업데이트.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-EDU-003">TEST-EDU-003</a></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">NOTI</span> 문자공지</th></tr>
-<tr><td data-label="ID"><a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a></td><td data-label="이름">주말 문자공지 대상 뽑기</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>education-project/문자 명단 리스트.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a>, <code>tests/notification-selection.test.js</code></td></tr>
+<tr><td data-label="ID"><a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a></td><td data-label="이름">주말 문자공지 대상 뽑기</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>education-project/문자 명단 리스트.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a>, <code>tests/education-notification.test.js</code>, <code>tests/notification-selection.test.js</code></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">REG</span> 등록·군 현황</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-REG-001">REQ-REG-001</a></td><td data-label="이름">등록 명단 자동 보정</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-REG-002">TEST-REG-002</a>, <code>tests/registration-identity.test.js</code>, <code>tests/registration-manual-execution.test.js</code></td></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-REG-002">REQ-REG-002</a></td><td data-label="이름">군 현황판 다시 만들기</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-REG-001">TEST-REG-001</a>, <a class="idref" href="#TEST-REG-003">TEST-REG-003</a>, <a class="idref" href="#TEST-REG-005">TEST-REG-005</a></td></tr>
@@ -873,9 +873,10 @@ SPEC에는 그 ID가 없었다.</li>
 </section>
 <section class="card kind-req" id="REQ-NOTI-001">
 <h3><span class="idtag">REQ-NOTI-001</span> 주말 문자공지 대상 뽑기</h3>
-<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>education-project/문자 명단 리스트.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a>, <code>tests/notification-selection.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a></span></div>
-<details class="history"><summary>변경 이력 3</summary>
+<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>education-project/문자 명단 리스트.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a>, <code>tests/education-notification.test.js</code>, <code>tests/notification-selection.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a>, <a class="idref" href="#TEST-CARRY-005">TEST-CARRY-005</a>, <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a></span></div>
+<details class="history"><summary>변경 이력 4</summary>
 <ul>
+<li><span class="hist">2026-12-05 토요일 문자 명단의 거부 번호 제외</span> <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a>: 교육 출석 L열이나 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span> M열의 어느 줄에든 문자 거부가 있으면 해당 전화번호를 두 명단과 발송용 번호 목록에서 뺀다. 국가번호나 앞자리 0 표기가 달라도 같은 번호로 본다.</li>
 <li><span class="hist">2026-11-29 교육 문자공지 임원 번호 정정</span> <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a>: 교육 진행 중과 미진행 문자 발송용 목록에 들어가는 임원 전화번호 한 건을 정정했다.</li>
 <li><span class="hist">2026-10-29 REA 잔여 개선</span> <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a>: 완료·수신 거부·기간·전화번호 중복에 따른 문자공지 대상 선정을 시험한다.</li>
 <li><span class="hist">[Unreleased] · Added</span> <a class="idref" href="#REQ-EDU-003">REQ-EDU-003</a> · <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a> · <a class="idref" href="#NFR-OPS-001">NFR-OPS-001</a>: 이미 있던 자동 테스트를 추적성 표에
@@ -897,12 +898,14 @@ SPEC에는 그 ID가 없었다.</li>
 </li>
 <li>날짜를 읽을 수 있는 기록은 &quot;최근 15주&quot;와 &quot;고정 시작일&quot; 가운데 늦은 날짜부터 본다.</li>
 <li>날짜를 읽지 못한 줄은 다른 제외 조건에 걸리지 않으면 명단에 들어갈 수 있다.</li>
-<li>문자 제외 표시가 있는 사람은 두 명단 모두에서 뺀다.</li>
+<li><span class="term" title="교육관리 스프레드시트에 있는 기준 교육 명단이다. 자동화가 갱신한다" tabindex="0">교육 출석 현황</span> L열과 <code>새가족교육 수료현황</code> M열에서 문자 거부 표시를 읽는다. 같은 전화번호의 어느 줄에든 <code>O</code>가 있으면 그 번호를 두 명단과 문자 발송용 번호 목록에서 뺀다. <code>O</code>의 앞뒤 공백과 대소문자는 무시한다.</li>
+<li>문자 거부는 조회 기간, 교육 진행 여부, 이름과 무관하게 전화번호로 확인한다. 거부 번호를 먼저 모아 두 명단의 대상을 고른다.</li>
+<li>거부 확인과 중복 번호 제외는 이어받기(<a class="idref" href="#REQ-CARRY-001">REQ-CARRY-001</a>)와 같은 전화번호 비교 규칙을 쓴다. 숫자만 남기고, 국가번호 82로 시작하는 표기와 앞의 0이 사라진 휴대전화 번호를 국내 표기와 같게 본다.</li>
 <li>이름이나 전화번호가 없는 줄은 뺀다.</li>
 <li>문자 발송용 번호 목록은 다음처럼 만든다.
 <ul>
 <li>같은 전화번호는 한 번만 넣는다.</li>
-<li>임원 번호를 넣는다.</li>
+<li>거부 표시가 없는 임원 번호를 넣는다.</li>
 <li>복사하기 쉽게 20명마다 구분선을 넣는다.</li>
 </ul>
 </li>
@@ -911,12 +914,6 @@ SPEC에는 그 ID가 없었다.</li>
 </div></section>
 <section class="field"><h4>예외 처리</h4><div class="field-body">
 <p><span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span> 시트를 찾지 못하면 예외를 내고 멈춘다.</p>
-</div></section>
-<section class="field"><h4>관련 구현</h4><div class="field-body">
-<p><code>education-project/문자 명단 리스트.gs</code></p>
-</div></section>
-<section class="field"><h4>관련 테스트</h4><div class="field-body">
-<p>(없음. 대상자를 고르는 기준을 확인하는 테스트가 없다)</p>
 </div></section>
 </section>
 <section class="card kind-req" id="REQ-REG-001">
@@ -2567,13 +2564,17 @@ SPEC에는 그 ID가 없었다.</li>
 <p>Node.js 18 이상. 메일은 가짜 발송기가 가로채므로 밖으로 나가지 않는다.</p>
 </div></section>
 <section class="field"><h4>절차</h4><div class="field-body">
-<p><code>tests/education-notification.test.js</code>를 실행한다(<code>npm test</code>).</p>
+<ol>
+<li><code>tests/education-notification.test.js</code>에서 메일 발송과 수신자를 확인한다.</li>
+<li><code>tests/notification-selection.test.js</code>에서 교육 출석 L열이나 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span> M열의 한 줄에만 거부를 적고 두 명단을 계산한다. 거부 줄과 후보 줄의 이름, 날짜, 번호 표기를 다르게 넣고 토요일 발송 함수의 메일도 확인한다.</li>
+</ol>
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
 <ul>
 <li>문자 명단 메일은 운영 수신자 5명에게 정확히 한 번 가고, 중복이 없다.</li>
 <li>제목에 <code>[TEST]</code>가 붙지 않는다.</li>
 <li>문자 명단 스크립트는 자기만의 수신자 목록을 가지고 있지 않다. 수신자는 <code>EDUCATION_AUTOMATION.productionRecipients</code> 한 곳에서만 관리한다(두 곳에서 관리하지 않기 위해서다).</li>
+<li>거부 번호는 두 명단과 발송용 목록에서 빠진다. 국가번호나 앞자리 0만 다르게 쓴 같은 번호는 한 번만 나오고, 거부하지 않은 대상자와 임원 번호는 남는다.</li>
 </ul>
 </div></section>
 </section>
@@ -2786,7 +2787,7 @@ SPEC에는 그 ID가 없었다.</li>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-EDU-001">REQ-EDU-001</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code></td><td data-label="Test"><code>tests/education-recovery.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-EDU-002">REQ-EDU-002</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code></td><td data-label="Test"><code>tests/education-recovery.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-EDU-003">REQ-EDU-003</a></td><td data-label="Implementation"><code>education-project/집중교육 출석 현황 업데이트.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-EDU-003">TEST-EDU-003</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
-<tr><td data-label="Requirement"><a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a></td><td data-label="Implementation"><code>education-project/문자 명단 리스트.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a>, <code>tests/notification-selection.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
+<tr><td data-label="Requirement"><a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a></td><td data-label="Implementation"><code>education-project/문자 명단 리스트.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a>, <code>tests/education-notification.test.js</code>, <code>tests/notification-selection.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-REG-001">REQ-REG-001</a></td><td data-label="Implementation"><code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-REG-002">TEST-REG-002</a>, <code>tests/registration-identity.test.js</code>, <code>tests/registration-manual-execution.test.js</code></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-REG-002">REQ-REG-002</a></td><td data-label="Implementation"><code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-REG-001">TEST-REG-001</a>, <a class="idref" href="#TEST-REG-003">TEST-REG-003</a>, <a class="idref" href="#TEST-REG-005">TEST-REG-005</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-REG-003">REQ-REG-003</a></td><td data-label="Implementation"><code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-REG-004">TEST-REG-004</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
@@ -3947,7 +3948,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 </ul>
 <section class="card kind-req" id="REQ-CARRY-001">
 <h3><span class="idtag">REQ-CARRY-001</span> 최근 2026 등록자 이어받기</h3>
-<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>registration-project/이전 회기 이어받기.gs</code>, <code>registration-project/등록 새가족 새가족교육 수료현황 자동화.gs</code></span><span class="meta"><b>테스트</b> <code>tests/registration-carry-over.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-CARRY-002">REQ-CARRY-002</a>, <a class="idref" href="#TEST-CARRY-001">TEST-CARRY-001</a>, <a class="idref" href="#TEST-CARRY-004">TEST-CARRY-004</a></span></div>
+<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>registration-project/이전 회기 이어받기.gs</code>, <code>registration-project/등록 새가족 새가족교육 수료현황 자동화.gs</code></span><span class="meta"><b>테스트</b> <code>tests/registration-carry-over.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-CARRY-002">REQ-CARRY-002</a>, <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a>, <a class="idref" href="#TEST-CARRY-001">TEST-CARRY-001</a>, <a class="idref" href="#TEST-CARRY-004">TEST-CARRY-004</a></span></div>
 <details class="history"><summary>변경 이력 3</summary>
 <ul>
 <li><span class="hist">2026-12-05 이어받기 문자 거부 누락 수정 (Codex 3차 검토 반영)</span> <a class="idref" href="#REQ-CARRY-001">REQ-CARRY-001</a>: 전화번호 비교가 국가번호(82) 표기와 앞 0이 사라진 숫자를 같은 번호로 보고, 교육 출석 맞추기도 같은 규칙을 쓴다. 2026 탭의 열 검사에 문자 거부 칸 모양 확인을 더하고, 오늘보다 늦은 등록일만 있는 실행도 보고에 알린다.</li>
@@ -4063,7 +4064,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 </ul>
 </details>
 <section class="field"><h4>하는 일</h4><div class="field-body">
-<p>2026 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>에 적어 둔 문자 거부(M열)·미확인(N열)·비고(O열)를 <span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>에 붙인다. 문자를 거부한 사람이 2027 문자공지 명단에 다시 들어가지 않는다.</p>
+<p>2026 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>에 적어 둔 문자 거부(M열)·미확인(N열)·비고(O열)를 <span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>에 붙인다. 토요일 문자공지는 그 거부 번호를 교육 진행 중과 등록 후 교육 미진행 명단에서 모두 뺀다(<a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a>).</p>
 </div></section>
 <section class="field"><h4>언제</h4><div class="field-body">
 <p><span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>을 다시 만드는 모든 실행이다. <span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>뿐 아니라, 기간 안에 2026에 등록한 사람이 2027에도 등록돼 있으면 그 2027 줄에도 적용한다.</p>
@@ -4071,7 +4072,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <section class="field"><h4>순서</h4><div class="field-body">
 <ol>
 <li>같은 전화번호의 줄을 2027 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>과 2026 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>에서 모은다. 2027 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>은 쓰기 직전에 다시 읽는다.</li>
-<li>문자 거부(M열)는 모은 줄 가운데 한 줄이라도 <code>O</code>(대소문자 무관)이면 <code>O</code>로 쓴다. 같은 번호가 여러 줄이어도 거부를 지우지 않는다. <code>O</code>가 아닌 값만 있으면 2027 값이 먼저이고, 없으면 2026 값을 쓴다.</li>
+<li>문자 거부(M열)는 모은 줄 가운데 한 줄이라도 <code>O</code>(앞뒤 공백·대소문자 무관)이면 <code>O</code>로 쓴다. 같은 번호가 여러 줄이어도 거부를 지우지 않는다. <code>O</code>가 아닌 값만 있으면 2027 값이 먼저이고, 없으면 2026 값을 쓴다.</li>
 <li>미확인(N열)과 비고(O열)는 사람별 값이므로 칸마다, 이름까지 같은 줄에서만 정한다. 2027 줄이 하나이고 그 칸에 값이 있으면 그 값을 쓴다. 칸이 비어 있으면 이름이 같은 2026 줄이 하나일 때 그 값을 쓴다. 번호를 같이 쓰는 다른 사람의 값은 복사하지 않는다.</li>
 <li>같은 전화번호가 여러 줄이면 N·O열은 사람을 가릴 수 없어 비워 둔다. M열은 2번 규칙대로 거부를 남긴다.</li>
 </ol>
@@ -4156,13 +4157,16 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <section class="card kind-test" id="TEST-CARRY-005">
 <h3><span class="idtag">TEST-CARRY-005</span> 토요일 문자 명단 통과</h3>
 <section class="field"><h4>검증 대상</h4><div class="field-body">
-<p><a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a></p>
+<p><a class="idref" href="#REQ-CARRY-003">REQ-CARRY-003</a>, <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a></p>
 </div></section>
 <section class="field"><h4>절차</h4><div class="field-body">
-<p>다시 만든 2027 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>을 토요일 문자공지의 <code>등록 후 교육 미진행</code> 명단 계산(<code>getNotStartedList_</code>)에 통과시킨다.</p>
+<ol>
+<li>다시 만든 2027 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>을 토요일 문자공지의 <code>교육 진행 중</code>과 <code>등록 후 교육 미진행</code> 명단 계산에 넣는다.</li>
+<li>국내 번호, 국가번호 82, 앞의 0이 빠진 숫자 칸 값을 등록 프로젝트와 문자공지의 전화번호 비교에 각각 넣는다.</li>
+</ol>
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
-<p>2026에 문자를 거부한 사람(2027에도 등록된 사람 포함)은 명단에 없고, 거부하지 않은 사람만 있다.</p>
+<p>2026에 문자를 거부한 사람(2027에도 등록된 사람 포함)의 번호는 표기가 달라도 두 명단에서 빠진다. 거부하지 않은 사람은 해당 명단에 남고, 두 프로젝트의 전화번호 비교 결과가 같다.</p>
 </div></section>
 </section>
 </section>

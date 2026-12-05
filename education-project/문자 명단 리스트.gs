@@ -52,15 +52,17 @@ function sendNewcomerNotifications_(options) {
   fixedStart.setHours(0, 0, 0, 0);
   const effectiveStart = limitDate < fixedStart ? fixedStart : limitDate;
 
-  const educationList = getEducationInProgressList_(effectiveStart);
-  const notStartedList = getNotStartedList_(effectiveStart);
+  const listData = readNotificationListData_();
+  const educationList = getEducationInProgressList_(effectiveStart, listData);
+  const notStartedList = getNotStartedList_(effectiveStart, listData);
   const dateRange = formatNotificationDate_(effectiveStart) + ' ~ ' +
     formatNotificationDate_(today);
 
   const html = createNotificationHtml_(
     educationList,
     notStartedList,
-    dateRange
+    dateRange,
+    listData.optOutPhones
   );
 
   sendEducationEmail_({
@@ -79,19 +81,34 @@ function sendNewcomerNotifications_(options) {
   return result;
 }
 
-function getEducationInProgressList_(cutoffDate) {
-  const sheet = getEducationMasterSheet_();
-  const data = sheet.getDataRange().getValues();
+function readNotificationListData_() {
+  const attendanceRows = getEducationMasterSheet_().getDataRange().getValues().slice(1);
+  const registrationSheet = SpreadsheetApp.openById(NOTIFICATION_CONFIG.registrationSpreadsheetId)
+    .getSheetByName(NOTIFICATION_CONFIG.registrationSheetName);
+  if (!registrationSheet) throw new Error('등록 수료현황 시트를 찾을 수 없습니다.');
+  const completionRows = registrationSheet.getDataRange().getValues().slice(1);
+
+  // 날짜와 교육 단계로 줄을 거르기 전에 두 원본의 거부 번호를 모두 모읍니다.
+  const optOutPhones = new Set();
+  for (const [rows, optOutColumn] of [[attendanceRows, 11], [completionRows, 12]]) {
+    for (const row of rows) {
+      if (String(row[optOutColumn] || '').trim().toUpperCase() !== 'O') continue;
+      const key = notificationPhoneKey_(row[6]);
+      if (key) optOutPhones.add(key);
+    }
+  }
+  return { attendanceRows, completionRows, optOutPhones };
+}
+
+function getEducationInProgressList_(cutoffDate, data = readNotificationListData_()) {
   const result = [];
 
-  for (let index = 1; index < data.length; index++) {
-    const row = data[index];
+  for (const row of data.attendanceRows) {
     const name = String(row[4] || '').trim();
     const phone = formatEducationPhone_(row[6]);
     const weekDates = [row[7], row[8], row[9], row[10]];
-    const optOut = String(row[11] || '').trim().toUpperCase();
 
-    if (!name || !phone || optOut === 'O') continue;
+    if (!name || !phone || data.optOutPhones.has(notificationPhoneKey_(row[6]))) continue;
     if (String(weekDates[3] || '').trim() !== '') continue;
 
     let lastDate = null;
@@ -118,27 +135,16 @@ function getEducationInProgressList_(cutoffDate) {
   return dedupeNotificationPeople_(result);
 }
 
-function getNotStartedList_(cutoffDate) {
-  const ss = SpreadsheetApp.openById(
-    NOTIFICATION_CONFIG.registrationSpreadsheetId
-  );
-  const sheet = ss.getSheetByName(
-    NOTIFICATION_CONFIG.registrationSheetName
-  );
-  if (!sheet) throw new Error('등록 수료현황 시트를 찾을 수 없습니다.');
-
-  const data = sheet.getDataRange().getValues();
+function getNotStartedList_(cutoffDate, data = readNotificationListData_()) {
   const result = [];
 
-  for (let index = 1; index < data.length; index++) {
-    const row = data[index];
+  for (const row of data.completionRows) {
     const name = String(row[4] || '').trim();
     const phone = formatEducationPhone_(row[6]);
     const registrationDate = parseNotificationDate_(row[7]);
     const firstWeek = String(row[8] || '').trim();
-    const optOut = String(row[12] || '').trim().toUpperCase();
 
-    if (!name || !phone || firstWeek || optOut === 'O') continue;
+    if (!name || !phone || firstWeek || data.optOutPhones.has(notificationPhoneKey_(row[6]))) continue;
     if (registrationDate && registrationDate < cutoffDate) continue;
 
     result.push({
@@ -154,20 +160,32 @@ function getNotStartedList_(cutoffDate) {
   return dedupeNotificationPeople_(result);
 }
 
+// 등록 프로젝트의 carryOverPhoneKey_와 같은 규칙으로 비교합니다.
+function notificationPhoneKey_(value) {
+  let digits = normalizeEducationPhone_(value);
+  if (/^82/.test(digits)) {
+    const rest = digits.slice(2).replace(/^0/, '');
+    if (rest.length >= 9 && rest.length <= 10) digits = '0' + rest;
+  } else if (/^1[016-9]\d{7,8}$/.test(digits)) {
+    digits = '0' + digits;
+  }
+  return digits;
+}
+
 function dedupeNotificationPeople_(list) {
   const seen = new Set();
   return list.filter(function (person) {
-    const key = normalizeEducationPhone_(person.phone);
+    const key = notificationPhoneKey_(person.phone);
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 }
 
-function createNotificationHtml_(educationList, notStartedList, dateRange) {
-  const executiveList = NOTIFICATION_CONFIG.executivePhones.map(function (phone) {
-    return { phone: formatEducationPhone_(phone) };
-  });
+function createNotificationHtml_(educationList, notStartedList, dateRange, optOutPhones) {
+  const executiveList = NOTIFICATION_CONFIG.executivePhones
+    .filter(phone => !optOutPhones.has(notificationPhoneKey_(phone)))
+    .map(phone => ({ phone: formatEducationPhone_(phone) }));
 
   const educationPhones = dedupeNotificationPeople_(
     educationList.concat(executiveList)

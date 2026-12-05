@@ -354,26 +354,66 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
   assert.match(futureOnly.c.createCarryOverReportText_(futureResult), /오늘보다 늦어 제외한 인원: 1명/);
 }
 
-// TEST-CARRY-005 다시 만든 수료현황을 토요일 문자공지 거르개에 통과시킨다 (사용자가 걱정한 경로)
+// TEST-CARRY-005 다시 만든 수료현황을 토요일 문자공지의 두 명단에 넘긴다.
 {
   const refused = setup({
     previous: [
       reg(new Date(2026, 10, 20), '조', '보배', '거부자', '010-7777-0001'),
       reg(new Date(2026, 10, 20), '조', '보배', '대상자', '010-7777-0002'),
-      reg(new Date(2026, 10, 20), '조', '보배', '양쪽거부', '010-7777-0003')
+      reg(new Date(2026, 10, 20), '조', '보배', '양쪽거부', '010-7777-0003'),
+      reg(new Date(2026, 10, 20), '조', '보배', '진행대상', '010-7777-0004')
     ],
     previousDone: [done('거부자', '010-7777-0001', 'O', ''), done('양쪽거부', '010-7777-0003', 'O', '')],
-    current: [reg('12/6', '조', '보배', '양쪽거부', '010-7777-0003')]
+    current: [reg('12/6', '조', '보배', '양쪽거부', '010-7777-0003')],
+    education: [
+      edu('조', '보배', '양쪽거부', '+82 (0)10-7777-0003', ['2026-12-06', '', '', '']),
+      edu('조', '보배', '진행대상', '010-7777-0004', ['2026-12-06', '', '', ''])
+    ]
   });
   refused.c.syncCompletionData_({ dryRun: false, today: TODAY });
   const notice = vm.createContext({ console: { log() {}, error() {} } });
   ['교육 출석 현황 업데이트.gs', '문자 명단 리스트.gs'].forEach(file =>
     vm.runInContext(fs.readFileSync(path.join(root, 'education-project', file), 'utf8'), notice));
   const cfg = vm.runInContext('NOTIFICATION_CONFIG', notice);
+  const educationCfg = vm.runInContext('EDUCATION_AUTOMATION', notice);
   const completionSheet = refused.books[refused.cfg.registrationSpreadsheetId].getSheetByName(refused.cfg.completionSheetName);
-  notice.SpreadsheetApp = { openById: id => { assert.equal(id, cfg.registrationSpreadsheetId); return { getSheetByName: () => completionSheet }; } };
-  const list = vm.runInContext('getNotStartedList_(new Date(2025, 10, 2))', notice);
-  assert.deepEqual(Array.from(list, person => person.name), ['대상자'], '2026에 문자를 거부한 사람은 토요일 문자 명단에 들어가지 않는다');
+  const educationSheet = refused.books[refused.cfg.educationSpreadsheetId].getSheetByName(refused.cfg.educationSheetName);
+  notice.SpreadsheetApp = {
+    openById(id) {
+      if (id === educationCfg.masterSpreadsheetId) {
+        return { getSheetByName: name => name === educationCfg.masterSheetName ? educationSheet : null };
+      }
+      assert.equal(id, cfg.registrationSpreadsheetId);
+      return { getSheetByName: name => name === cfg.registrationSheetName ? completionSheet : null };
+    }
+  };
+  notice.Utilities = refused.c.Utilities;
+  const cutoff = new Date(2026, 7, 29);
+  const names = list => Array.from(list, person => person.name);
+  assert.deepEqual(names(notice.getNotStartedList_(cutoff)), ['대상자'],
+    '2026 거부자는 등록 후 교육 미진행 명단에서 빠진다');
+  assert.deepEqual(names(notice.getEducationInProgressList_(cutoff)), ['진행대상'],
+    '2026 거부자는 전화번호 표기가 다른 교육 진행 중 명단에서도 빠진다');
+
+  // 두 Apps Script 프로젝트의 전화번호 키는 같은 입력에 같은 결과를 낸다.
+  const numbers = [
+    ['010-7777-0003', '01077770003'],
+    ['+82 10 7777 0003', '01077770003'],
+    ['+82 (0)10-7777-0003', '01077770003'],
+    ['82 010-7777-0003', '01077770003'],
+    [1077770003, '01077770003'],
+    [117770003, '0117770003'],
+    ['+82 11-777-0003', '0117770003'],
+    ['02-777-0003', '027770003'],
+    ['82-123', '82123'],
+    ['번호 없음', ''],
+    [null, '']
+  ];
+  for (const [value, expected] of numbers) {
+    const registrationKey = refused.c.carryOverPhoneKey_(value);
+    assert.equal(registrationKey, expected);
+    assert.equal(notice.notificationPhoneKey_(value), registrationKey);
+  }
 }
 
 console.log('2026 등록자 이어받기 기간·중복·군 매핑·수동 입력 통과');

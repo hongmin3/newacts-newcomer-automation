@@ -372,22 +372,18 @@ TEST-EDU-003
   - **교육 미진행**: 수료현황에 등록됐지만 1주차를 시작하지 않은 사람
 - 날짜를 읽을 수 있는 기록은 "최근 15주"와 "고정 시작일" 가운데 늦은 날짜부터 본다.
 - 날짜를 읽지 못한 줄은 다른 제외 조건에 걸리지 않으면 명단에 들어갈 수 있다.
-- 문자 제외 표시가 있는 사람은 두 명단 모두에서 뺀다.
+- 교육 출석 현황 L열과 `새가족교육 수료현황` M열에서 문자 거부 표시를 읽는다. 같은 전화번호의 어느 줄에든 `O`가 있으면 그 번호를 두 명단과 문자 발송용 번호 목록에서 뺀다. `O`의 앞뒤 공백과 대소문자는 무시한다.
+- 문자 거부는 조회 기간, 교육 진행 여부, 이름과 무관하게 전화번호로 확인한다. 거부 번호를 먼저 모아 두 명단의 대상을 고른다.
+- 거부 확인과 중복 번호 제외는 이어받기(REQ-CARRY-001)와 같은 전화번호 비교 규칙을 쓴다. 숫자만 남기고, 국가번호 82로 시작하는 표기와 앞의 0이 사라진 휴대전화 번호를 국내 표기와 같게 본다.
 - 이름이나 전화번호가 없는 줄은 뺀다.
 - 문자 발송용 번호 목록은 다음처럼 만든다.
   - 같은 전화번호는 한 번만 넣는다.
-  - 임원 번호를 넣는다.
+  - 거부 표시가 없는 임원 번호를 넣는다.
   - 복사하기 쉽게 20명마다 구분선을 넣는다.
 - 메일은 교육 프로젝트의 공용 발송 관문으로 보낸다. 이 파일이 운영 수신자 목록을 따로 가지고 있으면 안 된다(REQ-MAIL-001).
 
 #### 예외 처리
 수료현황 시트를 찾지 못하면 예외를 내고 멈춘다.
-
-#### 관련 구현
-`education-project/문자 명단 리스트.gs`
-
-#### 관련 테스트
-(없음. 대상자를 고르는 기준을 확인하는 테스트가 없다)
 
 ### REQ-REG-001 등록 명단 자동 보정
 
@@ -1540,12 +1536,14 @@ REQ-NOTI-001
 Node.js 18 이상. 메일은 가짜 발송기가 가로채므로 밖으로 나가지 않는다.
 
 #### 절차
-`tests/education-notification.test.js`를 실행한다(`npm test`).
+1. `tests/education-notification.test.js`에서 메일 발송과 수신자를 확인한다.
+2. `tests/notification-selection.test.js`에서 교육 출석 L열이나 수료현황 M열의 한 줄에만 거부를 적고 두 명단을 계산한다. 거부 줄과 후보 줄의 이름, 날짜, 번호 표기를 다르게 넣고 토요일 발송 함수의 메일도 확인한다.
 
 #### Expected Result
 - 문자 명단 메일은 운영 수신자 5명에게 정확히 한 번 가고, 중복이 없다.
 - 제목에 `[TEST]`가 붙지 않는다.
 - 문자 명단 스크립트는 자기만의 수신자 목록을 가지고 있지 않다. 수신자는 `EDUCATION_AUTOMATION.productionRecipients` 한 곳에서만 관리한다(두 곳에서 관리하지 않기 위해서다).
+- 거부 번호는 두 명단과 발송용 목록에서 빠진다. 국가번호나 앞자리 0만 다르게 쓴 같은 번호는 한 번만 나오고, 거부하지 않은 대상자와 임원 번호는 남는다.
 
 ### TEST-REPORT-001
 
@@ -1708,7 +1706,7 @@ REQ-MENU-001, REQ-MENU-002, REQ-MENU-003
 | REQ-EDU-001 | `education-project/교육 출석 현황 업데이트.gs` | `tests/education-recovery.test.js` | verified |
 | REQ-EDU-002 | `education-project/교육 출석 현황 업데이트.gs` | `tests/education-recovery.test.js` | verified |
 | REQ-EDU-003 | `education-project/집중교육 출석 현황 업데이트.gs` | TEST-EDU-003 | implemented |
-| REQ-NOTI-001 | `education-project/문자 명단 리스트.gs` | TEST-NOTI-001, `tests/notification-selection.test.js` | verified |
+| REQ-NOTI-001 | `education-project/문자 명단 리스트.gs` | TEST-NOTI-001, `tests/education-notification.test.js`, `tests/notification-selection.test.js` | verified |
 | REQ-REG-001 | `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-REG-002, `tests/registration-identity.test.js`, `tests/registration-manual-execution.test.js` | implemented |
 | REQ-REG-002 | `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-REG-001, TEST-REG-003, TEST-REG-005 | implemented |
 | REQ-REG-003 | `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-REG-004 | implemented |
