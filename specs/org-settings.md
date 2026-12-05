@@ -140,4 +140,4 @@
 | REQ-ORGSETTINGS-003 | `attendance-webapp/Code.gs`, `education-project/교육 출석 현황 업데이트.gs` | `tests/attendance-org-continuity.test.js`, `tests/org-settings-flow.test.js`, `tests/org-2027.test.js` | verified |
 | REQ-ORGSETTINGS-004 | `education-project/교육 출석 현황 업데이트.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | `tests/org-education-reporting.test.js`, `tests/org-2027.test.js` | verified |
 | REQ-ORGSETTINGS-005 | `attendance-webapp/OrgPreset.gs`, `attendance-webapp/OrgAdmin.gs` | `tests/org-preset.test.js` | verified |
-| REQ-ORGSETTINGS-006 | `education-project/OpsContacts.gs`, `registration-project/OpsContacts.gs`, `attendance-webapp/OrgAdmin.gs` | `tests/ops-contacts.test.js` | draft |
+| REQ-ORGSETTINGS-006 | `education-project/OpsContacts.gs`, `registration-project/OpsContacts.gs`, `attendance-webapp/OrgAdmin.gs` | `tests/ops-contacts.test.js`, `tests/org-settings.test.js` | verified |
