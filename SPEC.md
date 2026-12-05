@@ -567,9 +567,11 @@ TEST-REG-006
 
 #### 하는 일
 - 대상은 `하반기 방문 새가족`이다. 기존 상반기 명단은 보관한다.
-- 시작일은 `2026-10-04`이며 그날 등록한 사람부터 포함한다. 미래 등록일은 오늘까지 기다린다.
+- 시작일은 `2027-01-01`이며 그날 등록한 사람부터 포함한다. 2026년 등록자는 이 명단에 반영하지 않는다. 미래 등록일은 오늘까지 기다린다.
 - 등록일이 시작일 전이거나 마감일 뒤이면 제외한다. 잘못된 날짜는 검토 대상으로 보고한다.
-- 실제 날짜 셀과 `YYYY-MM-DD`를 읽는다. 연도 없는 `M/d`는 이 관리 기간의 시작 연도로 읽는다.
+- 실제 날짜 셀과 `YYYY-MM-DD`를 읽는다. 연도 없는 `M/d`는 이 관리 기간의 시작 연도(2027)로 읽는다.
+
+> **참고** 해가 바뀐 뒤에도 같은 규칙이다. 2028년에 넘어가기 전에 시작일과 마감일을 새로 정한다. 날짜 칸에는 실제 날짜 값이나 `YYYY-MM-DD`로 입력하도록 안내한다(연도 없는 텍스트는 시작 연도로 읽힌다).
 
 #### 순서
 1. 등록 명단과 방문 명단의 이름·전화번호를 비교한다. 이름은 공백만 정리하고 끝의 영문 구분자는 보존한다.
@@ -621,9 +623,16 @@ TEST-REG-006
 
 담당자는 하반기 방문 시트 오른쪽에서 군별 선방문·문화행축·행사 당일 방문 기록 수를 확인한다.
 
+#### 켜고 끄기
+- 행사 집계는 코드의 `VISITOR_CAMPAIGN.enabled`로 켜고 끈다. 2027에는 행사 날짜가 정해지기 전이라 꺼 둔다(2026-12-05 결정).
+- 꺼져 있는 동안 R:T 칸은 비워 둔다. 동기화 실제 실행이 R2:T 아래를 지운다. Q열 군 이름·U열 목표와 1행 머리글은 건드리지 않는다. 꺼져 있으면 Q열 군 목록·머리글 검사도 하지 않는다.
+- 꺼져 있으면 선방문·행사 당일은 0으로 보고하고 문화행축 건수만 센다. 메일과 상태 알림에는 행사 줄 대신 문화행축 건수와 "행사 집계 꺼짐"을 적는다.
+- `updateVisitorCampaignSummaryMenu`는 시트를 바꾸지 않고 "행사 집계가 꺼져 있다"고 알린다.
+- 켜려면 `enabled`를 `true`로 하고 `firstDate`·`secondDate`에 2027 행사 이틀을 `YYYY-MM-DD`로 적는다. 이 사양의 아래 기준이 그때부터 적용된다.
+
 #### 집계 기준
-- 행사 날짜는 `2026-10-31`(토)·`2026-11-01`(일)이다.
-- 선방문은 `2026-10-04`부터 `2026-10-30`까지의 방문 전체다. 문화행축 방문도 포함한다.
+- 켜져 있을 때 행사 날짜는 `firstDate`·`secondDate`다(2026에는 `2026-10-31`(토)·`2026-11-01`(일)이었다).
+- 선방문은 시작일부터 `firstDate` 전날까지의 방문 전체다. 문화행축 방문도 포함한다.
 - 문화행축은 관리 기간 안에서 L열에 `O`가 있는 방문 기록이다.
 - 행사 당일 방문은 B열 방문일이 행사 이틀 가운데 하나인 기록이다.
 - Q열에 있는 군에 속하는 방문 기록만 행사 합계에 넣는다. 군이 비거나 다른 표기이면 메일에서 군 확인 대상 건수로 별도 표시한다.
@@ -632,9 +641,9 @@ TEST-REG-006
 
 #### 지킬 것
 - 동기화 실제 실행이 R:T 수식과 합계만 갱신한다. 편집기 함수 `updateVisitorCampaignSummaryMenu`도 같은 범위만 갱신한다. Q열 군 이름과 U열 목표는 보존한다.
-- 날짜 셀, `YYYY-MM-DD`, `M/d`를 같은 날짜로 읽는다. 연도 없는 표기는 `2026`으로 읽는다.
+- 날짜 셀, `YYYY-MM-DD`, `M/d`를 같은 날짜로 읽는다. 연도 없는 표기는 관리 기간 시작 연도로 읽는다.
 - 시트 머리글·군 목록·합계 행이 예상과 다르면 수식을 쓰지 않고 검토 오류를 보고한다.
-- 메일에는 같은 기준으로 계산한 선방문·문화행축·행사 당일 방문 기록 수를 보여 준다. 방문 기록 수는 같은 사람의 중복을 완전히 판별한 인원 수가 아니다.
+- 켜져 있으면 메일에 같은 기준으로 계산한 선방문·문화행축·행사 당일 방문 기록 수를 보여 준다. 방문 기록 수는 같은 사람의 중복을 완전히 판별한 인원 수가 아니다.
 
 ### REQ-MENU-001 시트 메뉴 3개
 
@@ -1649,7 +1658,7 @@ TEST-RATE-001과 같다.
 REQ-VISITOR-001, REQ-VISITOR-002, REQ-VISITOR-003, REQ-VISITOR-004
 
 #### 절차
-`tests/visitor-sync.test.js`를 Node.js로 시험용 명단을 처리한다. 시작·마감일 경계, 날짜·번호 오류, 중복·불일치, 기존 기록 보존, 수식 보호, 다시 실행, 미리보기, 메뉴·정기 실행과 메일 연결을 확인한다.
+`tests/visitor-sync.test.js`와 `tests/visitor-2027.test.js`를 Node.js로 시험용 명단을 처리한다. 2027 시작일 경계(2026-12-31 제외·2027-01-01 포함)와 행사 집계 끄기·켜기, 시작·마감일 경계, 날짜·번호 오류, 중복·불일치, 기존 기록 보존, 수식 보호, 다시 실행, 미리보기, 메뉴·정기 실행과 메일 연결을 확인한다.
 
 #### Expected Result
 행사 이틀·선방문 기간·중복 제외·문화행축 기준에 맞게 집계된다. 기간 안 등록자만 반영된다. 기존 기록과 집계는 보존되고 다시 실행은 추가·갱신 0건이다. 마감일 저장·해제가 유효성 검사와 확인을 거친다. 텍스트·HTML 결과가 기존 수신자에게 한 번 전달된다.
@@ -1697,9 +1706,9 @@ REQ-MENU-001, REQ-MENU-002, REQ-MENU-003
 | REQ-REG-003 | `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-REG-004 | implemented |
 | REQ-REG-004 | `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-REG-006 | implemented |
 | REQ-REG-005 | `registration-project/등록새가족-군현황 자동 배치.gs` | `tests/registration-triggers.test.js` | verified |
-| REQ-VISITOR-001 | `registration-project/하반기 방문 관리.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-VISITOR-001 | implemented |
+| REQ-VISITOR-001 | `registration-project/하반기 방문 관리.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-VISITOR-001, `tests/visitor-2027.test.js` | implemented |
 | REQ-VISITOR-002 | `registration-project/하반기 방문 관리.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-VISITOR-001 | implemented |
-| REQ-VISITOR-004 | `registration-project/하반기 방문 관리.gs` | TEST-VISITOR-001 | implemented |
+| REQ-VISITOR-004 | `registration-project/하반기 방문 관리.gs` | TEST-VISITOR-001, `tests/visitor-2027.test.js` | implemented |
 | REQ-VISITOR-003 | `registration-project/하반기 방문 관리.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-VISITOR-001 | implemented |
 | REQ-MENU-001 | `registration-project/메뉴·검토·사용법.gs`, `registration-project/하반기 방문 관리.gs` | TEST-MENU-001, `tests/registration-menu.test.js` | implemented |
 | REQ-MENU-002 | `registration-project/메뉴·검토·사용법.gs`, `registration-project/하반기 방문 관리.gs` | TEST-MENU-001, `tests/registration-menu.test.js` | implemented |

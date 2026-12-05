@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { load, spreadsheet } = require('./helpers/fake-sheets');
+const { legacy2026 } = require('./helpers/visitor-2026');
 
 const educationFile = 'education-project/교육 출석 현황 업데이트.gs';
 const maintenanceFile = 'registration-project/등록새가족-군현황 자동 배치.gs';
@@ -146,7 +147,7 @@ function education(rows, priorRows = []) {
 function registration() {
   const app = load(maintenanceFile);
   for (const file of ['등록 새가족 새가족교육 수료현황 자동화.gs', '하반기 방문 관리.gs', '제목 없음.gs']) {
-    vm.runInContext(fs.readFileSync(path.resolve(__dirname, '..', 'registration-project', file), 'utf8'), app.context);
+    vm.runInContext(legacy2026(fs.readFileSync(path.resolve(__dirname, '..', 'registration-project', file), 'utf8')), app.context);
   }
   app.context.Utilities.formatDate = (date, tz, format) => {
     const [year, month, day] = new Intl.DateTimeFormat('sv-SE', {timeZone: tz}).format(new Date(date)).split('-');
