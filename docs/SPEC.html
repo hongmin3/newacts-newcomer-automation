@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="a389673b6432e58fc66699e07f84520c7b111a817ab4bde0459ca191f447e369">
+<meta name="spec-source-sha256" content="70c3abf4010c12e408b01ed5db9dfce7df56fb721e80b055d7112fcfd5b99b94">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -1445,8 +1445,9 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="card kind-req" id="REQ-SETTLE-001">
 <h3><span class="idtag">REQ-SETTLE-001</span> 상반기 새가족 결산</h3>
 <div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/제목 없음.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-SETTLE-001">TEST-SETTLE-001</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-SETTLE-001">TEST-SETTLE-001</a></span></div>
-<details class="history"><summary>변경 이력 2</summary>
+<details class="history"><summary>변경 이력 3</summary>
 <ul>
+<li><span class="hist">2026-12-05 2027 등록 스프레드시트 전환</span> <a class="idref" href="#REQ-SETTLE-001">REQ-SETTLE-001</a>: <span class="term" title="최근 3개월에 1회 이상 출석한 새가족 수 ÷ 전체 새가족 수" tabindex="0">정착률</span> 자동화의 기본 결과 탭 이름(<code>config.example.py</code>의 <code>RESULT_SHEET_NAME</code>)을 새 등록 파일의 <code>정착률 2027</code>로 바꿨다.</li>
 <li><span class="hist">[Unreleased] · Added</span> <a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a> · <a class="idref" href="#REQ-EDU-001">REQ-EDU-001</a> · <a class="idref" href="#REQ-REG-001">REQ-REG-001</a> · <a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a> · <a class="idref" href="#REQ-SETTLE-001">REQ-SETTLE-001</a> · <a class="idref" href="#REQ-INTENSIVE-001">REQ-INTENSIVE-001</a>:
 <code>SPEC.md</code> 3·4절에 기능 연결도와 정기·수동 실행 흐름도를 더했다. <span class="term" title="일반 교육과 따로 진행하는 교육이다. 참석 결과를 교육 출석 현황에 합친다" tabindex="0">집중교육</span> 신청 접수와
 참석 반영이 별개 경로임을 그림으로 구분했다. 실행 동작은 바꾸지 않았다.</li>

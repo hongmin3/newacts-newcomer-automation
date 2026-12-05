@@ -17,6 +17,7 @@ Semantic Versioning은 강제하지 않는다. 프로젝트에 Versioning 정책
 
 ## 2026-12-05 2027 등록 스프레드시트 전환
 
+- REQ-SETTLE-001: 정착률 자동화의 기본 결과 탭 이름(`config.example.py`의 `RESULT_SHEET_NAME`)을 새 등록 파일의 `정착률 2027`로 바꿨다.
 - REQ-REG-005: `installRegistrationTriggers`가 옛 별칭 `runAllAutomationTrigger`·`runSystem`의 시계 트리거도 함께 지워 이중 실행을 막는다. 새 쪽을 확인한 뒤 옛 트리거를 지우는 전환 순서와 2026 날짜 기준 한계를 문서에 적었다.
 - REQ-REG-005: 등록 스프레드시트를 2027용 새 파일로 옮겼다. 등록 프로젝트와 교육 프로젝트의 `registrationSpreadsheetId`를 새 파일로 바꾸고, 새 파일에 묶인 Apps Script 프로젝트가 정기 실행 두 개(월요일 08시, 금요일 11시)를 한 번에 만드는 `installRegistrationTriggers`를 더했다.
 - REQ-MENU-003: 사용법 시트의 탭별 역할 표에서 지운 2026 보관용 탭(상반기 결산·정착률·상반기 방문 새가족) 안내 줄을 뺐다.
