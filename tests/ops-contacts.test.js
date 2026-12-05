@@ -25,17 +25,31 @@ for (const project of ['registration-project', 'attendance-webapp']) {
   assert.equal(read(project, 'OpsContacts.gs'), contactsSource, `${project}의 OpsContacts.gs가 교육과 다릅니다.`);
 }
 
-function harness(project, {property = null, rows = null, openFails = false, extraBooks = {}} = {}) {
+function harness(project, {property = null, rows = null, openFails = false, mailFails = false, extraBooks = {}} = {}) {
   const sent = [];
   const logs = [];
   const opened = [];
   const alerts = [];
   const books = Object.assign({}, extraBooks);
+  const reads = {values: 0};
   if (property) books[SETTINGS_ID] = spreadsheet(SETTINGS_ID, rows ? {[TAB]: rows} : {});
+  const contactsTab = property && rows ? books[SETTINGS_ID].getSheetByName(TAB) : null;
+  if (contactsTab) {
+    const getRange = contactsTab.getRange;
+    contactsTab.getRange = (...args) => {
+      const range = getRange(...args);
+      const getValues = range.getValues;
+      range.getValues = () => { reads.values++; return getValues(); };
+      return range;
+    };
+  }
   const record = (...args) => logs.push(args.map(String).join(' '));
   const context = vm.createContext({
     console: {log: record, warn: record, error: record, info: record},
-    MailApp: {sendEmail: message => sent.push(message)},
+    MailApp: {sendEmail(message) {
+      if (mailFails) throw new Error('Invalid email: ' + message.to);
+      sent.push(message);
+    }},
     PropertiesService: {getScriptProperties: () => ({
       getProperty: key => (key === 'ORG_SETTINGS_SPREADSHEET_ID' ? property : null),
       setProperty() {}, deleteProperty() {}
@@ -60,7 +74,7 @@ function harness(project, {property = null, rows = null, openFails = false, extr
   const source = files.map(parts => read(...parts)).join('\n') + '\n' + contactsSource;
   vm.runInContext(source, context);
   const call = code => vm.runInContext(code, context);
-  return {sent, logs, opened, alerts, call, books};
+  return {sent, logs, opened, alerts, call, books, reads};
 }
 
 const row = (label, value, enabled = true, memo = '') => [label, value, enabled, memo];
@@ -108,6 +122,7 @@ const dashed = phone => String(phone).replace(/\D/g, '').replace(/^(\d{3})(\d{4}
   for (const phone of defaultPhones) assert.ok(!html.includes(dashed(phone)), '설정 탭이 있으면 코드의 임원 번호를 쓰지 않습니다.');
   assert.match(h.call('describeEducationRecipients_(false)'), /2명/);
   assert.deepEqual(h.opened, [SETTINGS_ID], '한 실행 안에서는 설정 파일을 한 번만 엽니다.');
+  assert.equal(h.reads.values, 1, '한 실행 안에서는 탭 값을 한 번만 읽습니다.');
   for (const line of h.logs) assert.doesNotMatch(line, /@example\.org|010-0000/);
 }
 
@@ -130,10 +145,16 @@ const failures = [
   ['메일 형식 오류', {rows: [HEADER, row('교육 관리자 메일', 'secret-y@example'), row('테스트 수신자', 't@example.org')]}, /2행/],
   ['메일 두 개를 한 칸에', {rows: [HEADER, row('교육 관리자 메일', 'a@example.org, secret-z@example.org')]}, /2행/],
   ['번호 형식 오류', {rows: [HEADER, row('테스트 수신자', 't@example.org'), row('문자 임원 번호', '02-1234-5678')]}, /3행/],
-  ['테스트 수신자 둘', {rows: [HEADER, row('테스트 수신자', 'secret-a@example.org'), row('테스트 수신자', 'secret-b@example.org')]}, /테스트 수신자/]
+  ['테스트 수신자 둘', {rows: [HEADER, row('테스트 수신자', 'secret-a@example.org'), row('테스트 수신자', 'secret-b@example.org')]}, /테스트 수신자/],
+  ['연속된 점', {rows: [HEADER, row('교육 관리자 메일', 'secret..c@example.org')]}, /2행/],
+  ['점으로 시작', {rows: [HEADER, row('교육 관리자 메일', '.secret@example.org')]}, /2행/],
+  ['도메인 밑줄', {rows: [HEADER, row('교육 관리자 메일', 'secret@exa_mple.org')]}, /2행/],
+  ['도메인 하이픈 시작', {rows: [HEADER, row('교육 관리자 메일', 'secret@-example.org')]}, /2행/],
+  ['빈 연결 값', {property: '  ', rows: fullRows()}, /ORG_SETTINGS_SPREADSHEET_ID/]
 ];
 for (const [name, options, pattern] of failures) {
   const h = harness('education', Object.assign({property: SETTINGS_ID}, options));
+  if (options.property !== undefined) assert.deepEqual(h.opened, [], `${name}: 파일을 열지 않습니다.`);
   let message = '';
   try {
     h.call(`sendEducationEmail_({subject: 's', body: 'b'})`);
@@ -154,6 +175,20 @@ for (const [name, options, pattern] of failures) {
   const n = harness('education', {property: SETTINGS_ID, rows: [HEADER, row('문자 임원 번호', '12')]});
   assert.throws(() => n.call('sendNewcomerNotifications_({})'), /운영 연락처/);
   assert.deepEqual(n.opened, [SETTINGS_ID], '문자공지도 명단을 읽기 전에 멈춥니다.');
+  const t = harness('education', {property: SETTINGS_ID, rows: [HEADER, row('교육 관리자 메일', 'bad-address')]});
+  assert.throws(() => t.call('processAttendanceForLastSunday_({dryRun: true, sendEmail: true, forceTestRecipient: true})'), /운영 연락처/);
+  assert.deepEqual(t.opened, [SETTINGS_ID], '승인 테스트 실행도 교육 파일을 읽기 전에 멈춥니다.');
+}
+
+// 5-1. 메일 서비스 오류 문구에 주소가 있어도 밖으로 내보내지 않는다.
+for (const project of ['education', 'registration']) {
+  const h = harness(project, {property: SETTINGS_ID, rows: fullRows(), mailFails: true});
+  const send = project === 'education' ? 'sendEducationEmail_' : 'sendRegistrationEmail_';
+  let message = '';
+  try { h.call(`${send}({recipients: ['edu-a@example.org'], subject: 's', body: 'b'})`); }
+  catch (error) { message = String(error.message || error); }
+  assert.match(message, /메일 발송/, `${project}: 발송 실패를 알립니다.`);
+  assert.doesNotMatch(message, /@example/, `${project}: 오류 문구에 주소를 쓰지 않습니다.`);
 }
 
 // 6. 등록: 유지관리 결과 메일과 수료 보고 전체 메일, 시트 변경 전 멈춤.
@@ -188,6 +223,10 @@ for (const [name, options, pattern] of failures) {
   const bad = harness('registration', {property: SETTINGS_ID, rows: [HEADER, row('등록 관리자 메일', 'nope')]});
   assert.throws(() => bad.call(`runRegistrationMaintenance_({dryRun: false, sendEmail: true, label: 'x'})`), /운영 연락처/);
   assert.deepEqual(bad.opened, [SETTINGS_ID], '등록 파일을 바꾸기 전에 멈춥니다.');
+  const badWeekly = harness('registration', {property: SETTINGS_ID, rows: [HEADER, row('등록 관리자 메일', 'nope')]});
+  assert.throws(() => badWeekly.call(`buildAndSendWeeklyReports_({sendEmail: true, forceTestRecipient: false,
+    syncResult: {discrepancies: [], ambiguous: [], unmatched: []}, label: 'x'})`), /운영 연락처/);
+  assert.deepEqual(badWeekly.opened, [SETTINGS_ID], '수동 보고도 수료현황을 읽기 전에 연락처를 확인합니다.');
   const badReport = harness('registration', {property: SETTINGS_ID, rows: [HEADER, row('등록 관리자 메일', 'nope')]});
   assert.throws(() => badReport.call(`runRegistrationReporting_({dryRun: false, sendEmail: true, label: 'x'})`), /운영 연락처/);
   assert.deepEqual(badReport.opened, [SETTINGS_ID], '수료현황을 바꾸기 전에 멈춥니다.');

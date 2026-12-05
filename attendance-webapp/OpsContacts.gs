@@ -14,10 +14,15 @@ let opsContactsCache_;
 
 function readOpsContactsSheet_() {
   if (opsContactsCache_) return opsContactsCache_.entries;
-  const id = PropertiesService.getScriptProperties().getProperty('ORG_SETTINGS_SPREADSHEET_ID');
-  if (!id) {
+  const property = PropertiesService.getScriptProperties().getProperty('ORG_SETTINGS_SPREADSHEET_ID');
+  if (property === null || property === undefined) {
     opsContactsCache_ = {entries: null};
     return null;
+  }
+  // 속성은 있는데 값이 비었으면 연결 실수로 보고 멈춘다. 코드 값으로 돌아가 옛 수신자에게 보내지 않는다.
+  const id = String(property).trim();
+  if (!id) {
+    throw new Error('운영 연락처: ORG_SETTINGS_SPREADSHEET_ID 값이 비어 있습니다. 설정 파일 ID를 넣거나 속성을 지워 주세요.');
   }
   let book;
   try {
@@ -67,7 +72,9 @@ function isOpsContactEnabled_(value) {
 
 function normalizeOpsContact_(kind, value) {
   if (kind.type === 'email') {
-    return /^[^\s,@;]+@[^\s,@;]+\.[^\s,@;]+$/.test(value) ? value.toLowerCase() : '';
+    // 메일 서비스가 받아들이는 일반 주소 한 개만 허용한다(점 연속·앞뒤 점, 밑줄 도메인, 하이픈으로 시작·끝나는 도메인 거절).
+    const pattern = /^[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
+    return pattern.test(value) ? value.toLowerCase() : '';
   }
   if (!/^[\d\s-]+$/.test(value)) return '';
   const digits = value.replace(/\D/g, '');

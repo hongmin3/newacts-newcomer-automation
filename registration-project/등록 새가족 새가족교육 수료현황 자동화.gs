@@ -262,6 +262,7 @@ function syncCompletionData_(options) {
 }
 
 function buildAndSendWeeklyReports_(options) {
+  if (options.sendEmail) registrationContacts_();
   const ss = getRegistrationSpreadsheet_();
   const sheet = ss.getSheetByName(
     REGISTRATION_AUTOMATION.completionSheetName

@@ -1070,12 +1070,18 @@ function sendEducationEmail_(message) {
     }
   }
 
-  MailApp.sendEmail({
-    to: uniqueRecipients.join(','),
-    subject: (testOnly ? '[TEST] ' : '') + message.subject,
-    body: message.body || 'HTML 메일입니다.',
-    htmlBody: message.htmlBody || undefined
-  });
+  try {
+    MailApp.sendEmail({
+      to: uniqueRecipients.join(','),
+      subject: (testOnly ? '[TEST] ' : '') + message.subject,
+      body: message.body || 'HTML 메일입니다.',
+      htmlBody: message.htmlBody || undefined
+    });
+  } catch (error) {
+    // 메일 서비스 오류 문구에 주소가 들어갈 수 있어 지우고 다시 알린다(REQ-ORGSETTINGS-006).
+    throw new Error('메일 발송에 실패했습니다(수신자 ' + uniqueRecipients.length + '명): ' +
+      String(error && error.message || error).replace(/[^\s,;:<>"']+@[^\s,;:<>"']+/g, '<메일 주소>'));
+  }
 }
 
 /**

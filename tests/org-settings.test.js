@@ -221,6 +221,12 @@ properties.delete('ORG_ADMIN_EMAILS');
 call('setupOrgSettings()');
 assert.deepEqual(draftTab.getProtections()[0].getEditors().map(user => user.getEmail()), [actor]);
 
+// 머리글이 다른 기존 운영 연락처 탭은 보호 설정을 바꾸기 전에 멈춘다.
+const otherContacts = tab('운영 연락처', [['이름', '메일', '사용', '메모']]);
+assert.throws(() => call('setupOrgSettings()'), /운영 연락처/);
+assert.equal(otherContacts.getProtections().length, 0, '머리글 확인 전에는 보호를 건드리지 않습니다.');
+tabs.set('운영 연락처', contactsTab);
+
 const history = tabs.get('_군팀_적용이력');
 history.getRange(2, 1, 1, 4).setValues([['v1', '2025-11-20T00:00:00.000Z', 2026, JSON.stringify(v1)]]);
 tabs.get('_군팀_적용작업').getRange('A1').setValue(JSON.stringify({phase: 'done', configuration: v1}));
