@@ -150,8 +150,8 @@ function requireOrgAdminJobTab_(context) {
 }
 
 // 설정 탭 8행부터 쓸 값(군 표 6칸 + 팀 표 4칸 + 숨은 식별 코드 1칸)을 만든다. 시트를 바꾸지 않는다.
-// id가 정해지지 않은(undefined) 군은 약칭을 식별 코드로 쓰고, 빈 문자열이면 비워 두어 적용 때 이력으로 정한다.
-function orgDraftRows_(config) {
+// 식별 코드가 비어 있으면 약칭을 쓴다. 코드를 비워 둘 때(적용 때 이력으로 정하게 할 때)만 keepBlankIds를 켠다.
+function orgDraftRows_(config, keepBlankIds) {
   const groupRows = config.groups.map(function (group, index) {
     return [group.key, group.label, index + 1, group.recipient, true, ''];
   });
@@ -162,13 +162,13 @@ function orgDraftRows_(config) {
   const values = Array.from({length: rowCount}, function (_, i) {
     const group = config.groups[i];
     return (groupRows[i] || ['', '', '', '', '', '']).concat(
-      teamRows[i] || ['', '', '', ''], group ? (group.id === undefined ? group.key : group.id) : '');
+      teamRows[i] || ['', '', '', ''], group ? (keepBlankIds ? group.id || '' : group.id || group.key) : '');
   });
   return {values: values, rowCount: rowCount};
 }
 
-function writeOrgDraft_(sheet, config) {
-  const draftRows = orgDraftRows_(config);
+function writeOrgDraft_(sheet, config, keepBlankIds) {
+  const draftRows = orgDraftRows_(config, keepBlankIds);
   const rowCount = draftRows.rowCount;
   const minRows = ORG_DRAFT_START - 1 + rowCount + 12;
   if (sheet.getMaxRows() < minRows) {

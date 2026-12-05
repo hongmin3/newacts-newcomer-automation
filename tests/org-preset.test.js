@@ -302,6 +302,15 @@ const oldDraft = [
   assert.equal(t.alerts.length, 0);
 }
 
+// 공용 초안 쓰기(다음 회기 복사·이전 배치 복원이 쓴다)는 식별 코드가 비면 약칭을 쓰고, 채우기 메뉴만 비워 둔다.
+{
+  const t = setup();
+  const config = '{term: 2027, groups: [{key: "신", label: "신군", recipient: "", teams: ["가예"], id: ""}, {key: "조", label: "조군", recipient: "", teams: ["보배"], id: "g-jo"}]}';
+  const ids = flag => JSON.parse(t.call('JSON.stringify(orgDraftRows_(' + config + (flag ? ', true' : '') + ').values.map(row => row[10]))'));
+  assert.deepEqual(ids(false), ['신', 'g-jo']);
+  assert.deepEqual(ids(true), ['', 'g-jo']);
+}
+
 // 메뉴에 항목이 있다.
 assert.match(fs.readFileSync(path.join(dir, 'OrgAdmin.gs'), 'utf8'),
   /addItem\('2027 편성으로 초안 채우기', 'fillOrgSettingsWith2027'\)/);

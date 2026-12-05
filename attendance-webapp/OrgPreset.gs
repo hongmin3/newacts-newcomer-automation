@@ -84,9 +84,9 @@ function fillOrgSettingsWith2027() {
     const snapshot = snapshotOrgDraft_(sheet);
     const config = orgPresetDraft_(ORG_PRESET_2027, snapshot.values);
     // 시트를 바꾸기 전에 적용 때와 같은 규칙으로 검증한다.
-    reconcileOrgGroupIds_(parseOrgDraft_(config.term, orgDraftRows_(config).values), versions);
+    reconcileOrgGroupIds_(parseOrgDraft_(config.term, orgDraftRows_(config, true).values), versions);
     try {
-      writeOrgDraft_(sheet, config);
+      writeOrgDraft_(sheet, config, true);
       sheet.getRange('B3').setValue('2027 편성 초안');
       SpreadsheetApp.flush();
       const draft = readOrgDraft_(context);
