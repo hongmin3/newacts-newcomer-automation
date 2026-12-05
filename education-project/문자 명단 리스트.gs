@@ -3,7 +3,7 @@
  * 메일 발송은 교육 출석 파일의 sendEducationEmail_ 안전 관문을 사용합니다.
  */
 const NOTIFICATION_CONFIG = Object.freeze({
-  registrationSpreadsheetId: '1dBO4rhCCadxO-KVBX_Jmg4aDcV9zim_sqM95JKd4Snk',
+  registrationSpreadsheetId: '1jm0e72ydcHKK0vmDJcwu40ImX5DW5fQ634mCz508ZP8',
   registrationSheetName: '새가족교육 수료현황',
   fixedStartDate: '2025-11-02',
   weeksLimit: 15,

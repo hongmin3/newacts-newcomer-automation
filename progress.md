@@ -1,3 +1,12 @@
+## 2026-12-05 2027 등록 스프레드시트 전환
+
+- 새 파일 `2027년 뉴액츠 청년부 등록 새가족 현황`을 폴더 `2027년`에 만들고 데이터를 비웠다. 원본과 탭별로 값·수식을 대조해 다른 칸이 없음을 확인했다(의도한 `검토 필요` I1 갱신 날짜 제외, 목표 표 군 이름은 이후 2027 군으로 교체).
+- 코드: 등록·교육 프로젝트의 시트 ID 교체, 새 묶음 프로젝트 scriptId 등록, `installRegistrationTriggers` 추가, 사용법 안내 줄 삭제.
+- Codex 읽기 전용 검토를 받아 반영했다. `installRegistrationTriggers`가 옛 별칭(`runAllAutomationTrigger`, `runSystem`)의 시계 트리거도 지우도록 넓혔고, 전환 순서(새 쪽 확인 후 옛 트리거 삭제)와 2026 날짜 기준 한계를 SPEC·`docs/org-2027.md`에 적었다.
+- 새 묶음 프로젝트(등록)에 코드 7개 파일을 올리고 원격과 대조해 일치함을 확인했다(백업 `~/.config/newacts-apps-script/backups/…-registration-initial`). 아직 실행 조건은 없어 새 프로젝트는 아무것도 실행하지 않는다.
+- 교육 프로젝트는 로컬만 바뀌었고 운영에는 올리지 않았다(`diff`에서 시트 ID 한 줄만 다름). 새 파일 수료현황을 확인한 뒤 올린다.
+- 남은 일(담당자 승인·권한 필요): 새 편집기에서 `previewRegistrationMaintenance`·`previewRegistrationReporting` 실행과 권한 승인, `ORG_SETTINGS_SPREADSHEET_ID` 설정, `installRegistrationTriggers` 실행, 옛 프로젝트 실행 조건 두 개 삭제, 교육 프로젝트 반영, 정착률 `RESULT_SHEET_NAME` 결정, 2027 방문 반영·행사 기간 확정.
+
 ## 2026-12-05 설정 탭 2027 편성 자동 채우기 메뉴
 
 - REQ-ORGSETTINGS-005: `군·팀 관리 → 2027 편성으로 초안 채우기`를 추가했다(`attendance-webapp/OrgPreset.gs`). 실제 시트 API 제약(쓰기 범위·크기 일치, 행 부족)을 따르는 모형 `tests/org-preset.test.js`로 시험했고, 방어 로직을 하나씩 끄면 실패하는 것을 확인했다.

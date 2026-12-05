@@ -149,4 +149,22 @@ function education(rows) {
   assert.equal(column('조', '').assigned, false, '팀이 없고 없어진 군이면 미배정');
 }
 
+// 6. 2027 등록 스프레드시트: 등록 프로젝트와 교육 프로젝트가 같은 새 파일을 본다.
+//    2026 파일을 보면 새 회기 작업이 지난 회기 시트를 고친다.
+{
+  const OLD_2026_REGISTRATION_ID = '1dBO4rhCCadxO-KVBX_Jmg4aDcV9zim_sqM95JKd4Snk';
+  const idIn = (dir, file) => {
+    const found = /registrationSpreadsheetId: '([^']+)'/.exec(readFile(dir, file));
+    assert.ok(found, dir + '/' + file + '에서 등록 스프레드시트 ID를 찾지 못했다');
+    return found[1];
+  };
+  const registrationId = idIn('registration-project', '등록새가족-군현황 자동 배치.gs');
+  const educationId = idIn('education-project', '문자 명단 리스트.gs');
+  assert.equal(educationId, registrationId, '교육 프로젝트도 등록 프로젝트와 같은 파일을 읽어야 한다');
+  assert.notEqual(registrationId, OLD_2026_REGISTRATION_ID, '2026 등록 파일을 가리키면 안 된다');
+  const manifest = JSON.parse(readFile('scripts', 'apps-script-projects.json'));
+  const entry = manifest.projects.find(project => project.name === 'registration');
+  assert.ok(entry && entry.scriptId, '등록 프로젝트의 scriptId가 있어야 한다');
+}
+
 console.log('2027 군·팀 편성 검증 통과');

@@ -15,6 +15,13 @@
 
 Semantic Versioning은 강제하지 않는다. 프로젝트에 Versioning 정책이 있으면 그것을 따른다.
 
+## 2026-12-05 2027 등록 스프레드시트 전환
+
+- REQ-REG-005: `installRegistrationTriggers`가 옛 별칭 `runAllAutomationTrigger`·`runSystem`의 시계 트리거도 함께 지워 이중 실행을 막는다. 새 쪽을 확인한 뒤 옛 트리거를 지우는 전환 순서와 2026 날짜 기준 한계를 문서에 적었다.
+- REQ-REG-005: 등록 스프레드시트를 2027용 새 파일로 옮겼다. 등록 프로젝트와 교육 프로젝트의 `registrationSpreadsheetId`를 새 파일로 바꾸고, 새 파일에 묶인 Apps Script 프로젝트가 정기 실행 두 개(월요일 08시, 금요일 11시)를 한 번에 만드는 `installRegistrationTriggers`를 더했다.
+- REQ-MENU-003: 사용법 시트의 탭별 역할 표에서 지운 2026 보관용 탭(상반기 결산·정착률·상반기 방문 새가족) 안내 줄을 뺐다.
+- REQ-ORGSETTINGS-003: 등록·교육 프로젝트가 같은 새 파일을 보는지, 2026 파일을 가리키지 않는지 `tests/org-2027.test.js`가 확인한다.
+
 ## 2026-12-05 2027 군·팀 편성 적용 준비
 
 - REQ-ORGSETTINGS-004: 집중교육 출석 반영이 군·팀 설정에 있는 군 약칭(예·남·운·비·지 등)도 확인된 군으로 받는다. 기존 2026 군 글자는 그대로 받으므로 과거 값은 지워지지 않는다.
