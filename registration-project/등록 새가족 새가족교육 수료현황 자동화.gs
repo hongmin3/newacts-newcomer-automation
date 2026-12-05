@@ -125,6 +125,22 @@ function syncCompletionData_(options) {
       .getValues()
     : [];
 
+  // REQ-CARRY-001: 최근 2026 등록자. 읽지 못하면 여기서 멈춰 아래 쓰기를 하지 않는다.
+  const carryOver = readCarryOverRegistrations_(
+    registrationRows, readRegistrationOrg_(), options.today
+  );
+  const sources = carryOver.rows.map(function (item) {
+    return {
+      row: item.row,
+      label: REGISTRATION_CARRY_OVER.year + ' 파일 ' + item.sourceRow + '행',
+      carried: true,
+      originalGroup: item.originalGroup,
+      originalTeam: item.originalTeam
+    };
+  }).concat(registrationRows.map(function (row, index) {
+    return { row: row, label: index + 2, carried: false };
+  }));
+
   const educationByPhone = new Map();
   const oldManualByPhone = new Map();
 
@@ -155,10 +171,17 @@ function syncCompletionData_(options) {
     ambiguous: [],
     discrepancies: [],
     preservedManualRows: 0,
-    outputRows: 0
+    outputRows: 0,
+    carryOver: {
+      carried: carryOver.carried,
+      unmapped: carryOver.unmapped,
+      undated: carryOver.undated,
+      skipped: carryOver.skipped
+    }
   };
 
-  registrationRows.forEach(function (row, index) {
+  sources.forEach(function (source) {
+    const row = source.row;
     const name = String(row[5] || '').trim();
     const phoneKey = normalizeRegistrationPhone_(row[9]);
     if (!name && !phoneKey) return;
@@ -172,13 +195,13 @@ function syncCompletionData_(options) {
       result.matched += 1;
     } else if (matches.length > 1) {
       result.ambiguous.push({
-        registrationRow: index + 2,
+        registrationRow: source.label,
         name: name,
         reason: '교육 시트에 같은 전화번호가 여러 행 존재'
       });
     } else {
       result.unmatched.push({
-        registrationRow: index + 2,
+        registrationRow: source.label,
         name: name,
         reason: phoneKey ? '교육 시트에서 전화번호를 찾지 못함' : '전화번호 없음'
       });
@@ -187,12 +210,13 @@ function syncCompletionData_(options) {
     if (educationRow) {
       const educationGroup = String(educationRow[2] || '').trim();
       const educationTeam = String(educationRow[3] || '').trim();
-      const registrationGroup = String(row[3] || '').trim();
-      const registrationTeam = String(row[4] || '').trim();
+      // 이어받은 줄은 2027 군으로 바뀌었으므로 2026 원래 값으로 교육 시트와 비교한다.
+      const registrationGroup = source.carried ? source.originalGroup : String(row[3] || '').trim();
+      const registrationTeam = source.carried ? source.originalTeam : String(row[4] || '').trim();
 
       if (educationGroup && educationGroup !== registrationGroup) {
         result.discrepancies.push({
-          registrationRow: index + 2,
+          registrationRow: source.label,
           name: name,
           field: '군',
           registrationValue: registrationGroup,
@@ -201,7 +225,7 @@ function syncCompletionData_(options) {
       }
       if (educationTeam && educationTeam !== registrationTeam) {
         result.discrepancies.push({
-          registrationRow: index + 2,
+          registrationRow: source.label,
           name: name,
           field: '팀',
           registrationValue: registrationTeam,
@@ -215,9 +239,18 @@ function syncCompletionData_(options) {
       unidentified: '',
       note: ''
     };
-    const manualMatches = phoneKey
+    let manualMatches = phoneKey
       ? (oldManualByPhone.get(phoneKey) || [])
       : [];
+    // REQ-CARRY-003: 2027에 적은 값이 없을 때만 2026 수료현황의 수동 입력을 잇는다.
+    // 첫 동기화 뒤에는 이어받은 줄이 2027 수료현황에 빈 수동 칸으로 남으므로 빈 줄도 '값 없음'으로 본다.
+    const hasCurrentManual = manualMatches.some(function (item) {
+      return String(item.messageOptOut || '').trim() || String(item.unidentified || '').trim() ||
+        String(item.note || '').trim();
+    });
+    if (source.carried && phoneKey && !hasCurrentManual) {
+      manualMatches = carryOver.manualByPhone.get(phoneKey) || [];
+    }
     if (manualMatches.length === 1) {
       manual = manualMatches[0];
       if (manual.messageOptOut || manual.unidentified || manual.note) {
@@ -433,6 +466,7 @@ function createCompletionReportText_(title, stats, syncResult) {
     text += '실제 소속을 확인하여 잘못된 시트 값을 직접 수정해 주세요.\n';
     text += '중복 전화번호: ' + syncResult.ambiguous.length + '건\n';
     text += '교육 미매칭: ' + syncResult.unmatched.length + '건\n';
+    text += createCarryOverReportText_(syncResult);
   }
   return text;
 }
@@ -471,6 +505,8 @@ function createCompletionReportHtml_(title, stats, syncResult, groupStats, group
     html += createCompletionMemberTable_('진행 중', '마지막 교육일', stats.members.inProgress, '#92400e', '#fffbeb');
     html += createCompletionMemberTable_('미시작', '등록일', stats.members.notStarted, '#991b1b', '#fef2f2');
   }
+
+  if (syncResult) html += createCarryOverReportHtml_(syncResult);
 
   if (syncResult && syncResult.discrepancies.length) {
     html += '<div style="margin-top:28px;padding:16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;text-align:center">';

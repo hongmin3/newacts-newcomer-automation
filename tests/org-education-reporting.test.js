@@ -146,7 +146,7 @@ function education(rows, priorRows = []) {
 
 function registration() {
   const app = load(maintenanceFile);
-  for (const file of ['등록 새가족 새가족교육 수료현황 자동화.gs', '하반기 방문 관리.gs', '제목 없음.gs']) {
+  for (const file of ['이전 회기 이어받기.gs', '등록 새가족 새가족교육 수료현황 자동화.gs', '하반기 방문 관리.gs', '제목 없음.gs']) {
     vm.runInContext(legacy2026(fs.readFileSync(path.resolve(__dirname, '..', 'registration-project', file), 'utf8')), app.context);
   }
   app.context.Utilities.formatDate = (date, tz, format) => {
