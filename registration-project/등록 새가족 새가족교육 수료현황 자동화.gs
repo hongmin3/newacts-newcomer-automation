@@ -140,7 +140,6 @@ function syncCompletionData_(options) {
   }));
 
   const educationByPhone = new Map();
-  const oldManualByPhone = new Map();
 
   educationRows.forEach(function (row, index) {
     addRegistrationIndex_(
@@ -150,18 +149,8 @@ function syncCompletionData_(options) {
     );
   });
 
-  oldCompletionRows.forEach(function (row) {
-    const phone = normalizeRegistrationPhone_(row[6]);
-    if (!phone) return;
-    if (!oldManualByPhone.has(phone)) oldManualByPhone.set(phone, []);
-    oldManualByPhone.get(phone).push({
-      messageOptOut: row[12],
-      unidentified: row[13],
-      note: row[14]
-    });
-  });
-
   const output = [];
+  const pending = [];
   const result = {
     registrations: 0,
     matched: 0,
@@ -174,6 +163,8 @@ function syncCompletionData_(options) {
       carried: carryOver.carried,
       unmapped: carryOver.unmapped,
       undated: carryOver.undated,
+      future: carryOver.future,
+      sharedPhone: carryOver.sharedPhone,
       skipped: carryOver.skipped
     }
   };
@@ -232,29 +223,12 @@ function syncCompletionData_(options) {
       }
     }
 
-    let manual = {
-      messageOptOut: '',
-      unidentified: '',
-      note: ''
-    };
-    let manualMatches = phoneKey
-      ? (oldManualByPhone.get(phoneKey) || [])
-      : [];
-    // REQ-CARRY-003: 2027에 적은 값이 없을 때만 2026 수료현황의 수동 입력을 잇는다.
-    // 첫 동기화 뒤에는 이어받은 줄이 2027 수료현황에 빈 수동 칸으로 남으므로 빈 줄도 '값 없음'으로 본다.
-    const hasCurrentManual = manualMatches.some(function (item) {
-      return String(item.messageOptOut || '').trim() || String(item.unidentified || '').trim() ||
-        String(item.note || '').trim();
+    // 수동 입력(M~O)은 쓰기 직전에 다시 읽은 2027 수료현황으로 채운다(아래 fillManual).
+    const phoneKeyCarry = carryOverPhoneKey_(row[9]);
+    pending.push({
+      key: phoneKeyCarry,
+      windowed: Boolean(phoneKeyCarry && carryOver.windowPhones.has(phoneKeyCarry))
     });
-    if (source.carried && phoneKey && !hasCurrentManual) {
-      manualMatches = carryOver.manualByPhone.get(phoneKey) || [];
-    }
-    if (manualMatches.length === 1) {
-      manual = manualMatches[0];
-      if (manual.messageOptOut || manual.unidentified || manual.note) {
-        result.preservedManualRows += 1;
-      }
-    }
 
     output.push([
       output.length + 1,
@@ -269,17 +243,44 @@ function syncCompletionData_(options) {
       educationRow ? educationRow[8] : '',
       educationRow ? educationRow[9] : '',
       educationRow ? educationRow[10] : '',
-      manual.messageOptOut,
-      manual.unidentified,
-      manual.note
+      '',
+      '',
+      ''
     ]);
   });
 
   result.outputRows = output.length;
 
+  // 수동 입력(M~O)은 쓰기 직전의 2027 수료현황에서 다시 읽는다. 처음 읽은 뒤 담당자가
+  // 적은 문자 거부가 이번 쓰기로 덮이지 않게 하기 위해서다. 미리보기는 처음 읽은 값을 쓴다.
+  const manualRows = options.dryRun || !completionSheet.getLastRow || completionSheet.getLastRow() <= 1
+    ? oldCompletionRows
+    : completionSheet.getRange(2, 1, completionSheet.getLastRow() - 1, 15).getValues();
+  const manualByPhone = new Map();
+  manualRows.forEach(function (row) {
+    const phone = carryOverPhoneKey_(row[6]);
+    if (!phone) return;
+    if (!manualByPhone.has(phone)) manualByPhone.set(phone, []);
+    manualByPhone.get(phone).push({ messageOptOut: row[12], unidentified: row[13], note: row[14] });
+  });
+  output.forEach(function (outRow, index) {
+    const meta = pending[index];
+    if (!meta.key) return;
+    const merged = mergeCarryOverManual_(
+      manualByPhone.get(meta.key) || [],
+      meta.windowed ? (carryOver.manualByPhone.get(meta.key) || []) : []
+    );
+    outRow[12] = merged.messageOptOut;
+    outRow[13] = merged.unidentified;
+    outRow[14] = merged.note;
+    if (!carryOverBlank_(merged.messageOptOut) || !carryOverBlank_(merged.unidentified) || !carryOverBlank_(merged.note)) {
+      result.preservedManualRows += 1;
+    }
+  });
+
   if (!options.dryRun) {
     // 기존 수동값을 지운 뒤 쓰지 않는다. 결과와 남는 빈 행을 한 요청으로 교체한다.
-    const writeCount = Math.max(oldCompletionRows.length, output.length);
+    const writeCount = Math.max(manualRows.length, output.length);
     ensureRegistrationRows_(completionSheet, writeCount + 1);
     if (writeCount > 0) {
       const replacement = output.concat(Array.from(

@@ -71,16 +71,16 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
       reg(new Date(2026, 7, 1), '조', '보배', '기간밖', '010-1111-0001'),     // 15주 전(8/28)보다 이르다
       reg('9/20', '조', '보배', '연도없음', '010-1111-0002'),                // 2026-09-20
       reg('', '조', '보배', '날짜없음', '010-1111-0003'),
-      reg(new Date(2026, 10, 29), '조', '보배', '겹침2026', '010-1111-0004'),
+      reg(new Date(2026, 10, 29), '조', '보배', '겹침', '010-1111-0004'),
       reg(new Date(2026, 7, 28), '조', '보배', '경계', '010-1111-0005')      // 기간 시작일 당일
     ],
-    current: [reg('12/6', '남', '보배', '겹침2027', '01011110004')],
+    current: [reg('12/6', '남', '보배', '겹침', '01011110004')],
     education: [edu('조', '보배', '연도없음', '010-1111-0002', [new Date(2026, 8, 27), '', '', ''])]
   });
   const result = t.c.syncCompletionData_({ dryRun: false, today: TODAY });
   const rows = t.completion();
   const names = rows.map(row => row[4]);
-  assert.deepEqual(names, ['연도없음', '날짜없음', '경계', '겹침2027'], '기간 안·날짜 없음만 이어받고 2027 줄이 뒤에 온다');
+  assert.deepEqual(names, ['연도없음', '날짜없음', '경계', '겹침'], '기간 안·날짜 없음만 이어받고 2027 줄이 뒤에 온다');
   assert.equal(rows[0][0], 1); assert.equal(rows[3][0], 4, '번호는 이어서 매긴다');
   const anchored = rows[0][7];
   assert.equal(Object.prototype.toString.call(anchored), '[object Date]');
@@ -88,7 +88,7 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
   assert.equal(anchored.getMonth(), 8); assert.equal(anchored.getDate(), 20);
   assert.ok(rows[0][8], '교육 출석이 전화번호로 붙는다');
   assert.equal(rows[1][7], '', '날짜 없는 줄은 날짜 칸을 비운 채 넣는다');
-  assert.deepEqual({ ...result.carryOver }, { carried: 3, unmapped: 0, undated: 1, skipped: false });
+  assert.deepEqual({ ...result.carryOver }, { carried: 3, unmapped: 0, undated: 1, future: 0, sharedPhone: 0, skipped: false });
   assert.equal(result.registrations, 4);
   assert.equal(t.prevBook.writes, 0, '2026 파일에는 쓰지 않는다');
 
@@ -168,8 +168,8 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
   t.c.syncCompletionData_({ dryRun: false, today: TODAY });
   const byName = Object.fromEntries(t.completion().filter(row => row[4]).map(row => [row[4], row.slice(12)]));
   assert.deepEqual(byName['거부'], ['O', '', '2026 메모'], '2026 문자 거부를 이어받는다');
-  assert.deepEqual(byName['새값'], ['', '', '2027 값'], '2027에 적은 값이 먼저다');
-  assert.deepEqual(byName['중복'], ['', '', ''], '같은 번호가 여러 줄이면 비워 둔다');
+  assert.deepEqual(byName['새값'], ['O', '', '2027 값'], '비고는 2027 값이 먼저이고, 문자 거부는 2026 값을 따로 잇는다');
+  assert.deepEqual(byName['중복'], ['O', '', ''], '같은 번호가 여러 줄이어도 한 줄이라도 문자 거부면 거부를 남긴다');
 
   // 첫 동기화 뒤 2026 수료현황에 문자 거부를 새로 적으면 다음 동기화에서 이어진다
   const later = t.prevBook.getSheetByName(t.carry.completionSheetName);
@@ -182,6 +182,116 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
   t.c.syncCompletionData_({ dryRun: false, today: TODAY });
   const lateRow = t.completion().find(row => row[4] === '늦은거부');
   assert.equal(lateRow[12], 'O', '2027 수동 칸이 비어 있으면 나중에 적은 2026 거부도 잇는다');
+}
+
+// TEST-CARRY-004 문자 거부는 어떤 경우에도 빠지지 않는다 (Codex 3차 검토 지적 1~4)
+{
+  // 지적 1: 2026·2027 양쪽에 등록된 사람도 2026 거부를 잇는다
+  const both = setup({
+    previous: [reg(new Date(2026, 10, 1), '조', '보배', '양쪽', '010-6666-0001')],
+    previousDone: [done('양쪽', '010-6666-0001', 'O', '')],
+    current: [reg('12/6', '조', '보배', '양쪽', '010-6666-0001')]
+  });
+  both.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(both.completion().map(row => [row[4], row[12]]), [['양쪽', 'O']], '양쪽 등록자의 2026 거부를 잇는다');
+
+  // 지적 2: 2027에 비고만 있어도 2026 거부는 칸마다 따로 잇는다
+  const noteOnly = setup({
+    previous: [reg(new Date(2026, 10, 1), '조', '보배', '비고만', '010-6666-0002')],
+    previousDone: [done('비고만', '010-6666-0002', 'O', '2026 메모')],
+    currentDone: [done('비고만', '010-6666-0002', '', '2027 메모')]
+  });
+  noteOnly.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(noteOnly.completion().filter(row => row[4]).map(row => row.slice(12)), [['O', '', '2027 메모']],
+    '비고만 있어도 문자 거부는 2026 값을 잇고 비고는 2027이 먼저다');
+
+  // 지적 3: 2026 등록이 같은 번호로 두 줄이어도 두 번째 실행에서 거부가 지워지지 않는다
+  const dup = setup({
+    previous: [
+      reg(new Date(2026, 10, 1), '조', '보배', '두줄', '010-6666-0003'),
+      reg(new Date(2026, 10, 2), '조', '보배', '두줄', '010-6666-0003')
+    ],
+    previousDone: [done('두줄', '010-6666-0003', 'O', '')]
+  });
+  dup.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  dup.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(dup.completion().filter(row => row[4]).map(row => row[12]), ['O', 'O'], '두 번 실행해도 거부가 남는다');
+
+  // 지적 4: 2026 파일을 읽는 사이 2027 수료현황에 적은 문자 거부가 덮이지 않는다
+  const race = setup({
+    previous: [reg(new Date(2026, 10, 1), '조', '보배', '동시입력', '010-6666-0004')],
+    current: [reg('12/6', '조', '보배', '새줄', '010-6666-0005')],
+    currentDone: [done('새줄', '010-6666-0005', '', '')]
+  });
+  const realOpen = race.c.SpreadsheetApp.openById;
+  race.c.SpreadsheetApp.openById = id => {
+    if (id === race.carry.spreadsheetId) race.books[race.cfg.registrationSpreadsheetId]
+      .getSheetByName(race.cfg.completionSheetName).rows[1][12] = 'O';
+    return realOpen(id);
+  };
+  race.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.equal(race.completion().find(row => row[4] === '새줄')[12], 'O', '읽는 도중 적은 거부가 남는다');
+
+  // 지적 5: 번호 표기가 달라도 같은 사람이고, 이름이 다르면 다른 사람이다
+  const phone = setup({
+    previous: [
+      reg(new Date(2026, 10, 1), '조', '보배', '국가번호', '+82 10-6666-0006'),
+      reg(new Date(2026, 10, 1), '조', '보배', '가족', '010-6666-0007')
+    ],
+    previousDone: [done('국가번호', '+821066660006', 'O', '')],
+    current: [reg('12/6', '조', '보배', '국가번호', '010-6666-0006'), reg('12/6', '조', '보배', '다른사람', '010-6666-0007')]
+  });
+  const phoneResult = phone.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(phone.completion().map(row => [row[4], row[12]]),
+    [['가족', ''], ['국가번호', 'O'], ['다른사람', '']], '표기가 달라도 한 사람으로 세고 거부를 잇는다. 번호만 같은 다른 이름은 둘 다 센다');
+  assert.equal(phoneResult.carryOver.sharedPhone, 1);
+
+  // 지적 6: 2026 탭의 열이 밀렸으면 쓰기 전에 멈춘다
+  const shifted = setup({
+    previous: [reg(new Date(2026, 10, 1), '조', '보배', '밀림', '010-6666-0008').map((v, i, a) => a[i + 1] ?? '')],
+    currentDone: [done('보존', '010-6666-0009', 'O', '')]
+  });
+  const shiftedBefore = JSON.stringify(shifted.completion());
+  assert.throws(() => shifted.c.syncCompletionData_({ dryRun: false, today: TODAY }), /전화번호 열을 읽을 수 없어/);
+  assert.equal(JSON.stringify(shifted.completion()), shiftedBefore, '열이 밀려도 2027 수료현황은 그대로다');
+
+  // 지적 7: 오늘보다 늦은 등록일은 넣지 않고, 오늘은 넣는다
+  const future = setup({
+    previous: [
+      reg(new Date(2026, 11, 12), '조', '보배', '내일', '010-6666-0010'),
+      reg(new Date(2026, 11, 11), '조', '보배', '오늘', '010-6666-0011')
+    ]
+  });
+  const futureResult = future.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  assert.deepEqual(future.completion().map(row => row[4]), ['오늘']);
+  assert.equal(futureResult.carryOver.future, 1);
+
+  // 미리보기는 2027 수료현황에 쓰지 않는다
+  const preview = setup({ previous: [reg(new Date(2026, 10, 1), '조', '보배', '미리', '010-6666-0012')] });
+  preview.c.syncCompletionData_({ dryRun: true, today: TODAY });
+  assert.deepEqual(preview.completion(), [], '미리보기는 쓰지 않는다');
+}
+
+// TEST-CARRY-005 다시 만든 수료현황을 토요일 문자공지 거르개에 통과시킨다 (사용자가 걱정한 경로)
+{
+  const refused = setup({
+    previous: [
+      reg(new Date(2026, 10, 20), '조', '보배', '거부자', '010-7777-0001'),
+      reg(new Date(2026, 10, 20), '조', '보배', '대상자', '010-7777-0002'),
+      reg(new Date(2026, 10, 20), '조', '보배', '양쪽거부', '010-7777-0003')
+    ],
+    previousDone: [done('거부자', '010-7777-0001', 'O', ''), done('양쪽거부', '010-7777-0003', 'O', '')],
+    current: [reg('12/6', '조', '보배', '양쪽거부', '010-7777-0003')]
+  });
+  refused.c.syncCompletionData_({ dryRun: false, today: TODAY });
+  const notice = vm.createContext({ console: { log() {}, error() {} } });
+  ['교육 출석 현황 업데이트.gs', '문자 명단 리스트.gs'].forEach(file =>
+    vm.runInContext(fs.readFileSync(path.join(root, 'education-project', file), 'utf8'), notice));
+  const cfg = vm.runInContext('NOTIFICATION_CONFIG', notice);
+  const completionSheet = refused.books[refused.cfg.registrationSpreadsheetId].getSheetByName(refused.cfg.completionSheetName);
+  notice.SpreadsheetApp = { openById: id => { assert.equal(id, cfg.registrationSpreadsheetId); return { getSheetByName: () => completionSheet }; } };
+  const list = vm.runInContext('getNotStartedList_(new Date(2025, 10, 2))', notice);
+  assert.deepEqual(Array.from(list, person => person.name), ['대상자'], '2026에 문자를 거부한 사람은 토요일 문자 명단에 들어가지 않는다');
 }
 
 console.log('2026 등록자 이어받기 기간·중복·군 매핑·수동 입력 통과');
