@@ -70,6 +70,7 @@ function setupOrgSettings() {
     });
     const draft = ensureOrgSheet_(context, ORG_ADMIN_TAB);
     prepareOrgDraftTab_(draft);
+    prepareOpsContactsTab_(ensureOrgSheet_(context, OPS_CONTACTS_TAB));
     SpreadsheetApp.flush();
     if (needsResponseId) context.props.setProperty(responseProperty, context.book.getId());
     if (!context.props.getProperty(ORG_SETTINGS_PROPERTY)) {
@@ -84,6 +85,20 @@ function ensureOrgSheet_(context, name) {
   const sheet = context.book.getSheetByName(name) || context.book.insertSheet(name);
   protectOrgSheet_(sheet, context.admins);
   return sheet;
+}
+
+// 운영 연락처 탭(REQ-ORGSETTINGS-006). 처음에만 머리글과 사용 체크박스를 만들고 입력한 값은 건드리지 않는다.
+function prepareOpsContactsTab_(sheet) {
+  const header = sheet.getRange(1, 1, 1, OPS_CONTACTS_HEADER.length);
+  if (!sheet.getLastRow()) {
+    header.setValues([OPS_CONTACTS_HEADER]);
+    sheet.getRange(2, 3, 100, 1).insertCheckboxes();
+    return;
+  }
+  const current = header.getValues()[0].map(function (value) { return String(value).trim(); });
+  if (current.join('|') !== OPS_CONTACTS_HEADER.join('|')) {
+    throw new Error('운영 연락처 탭의 첫 행을 ' + OPS_CONTACTS_HEADER.join(', ') + ' 순서로 맞춰 주세요.');
+  }
 }
 
 function prepareOrgDraftTab_(sheet) {

@@ -232,6 +232,8 @@ function runRegistrationMaintenanceTest() {
 }
 
 function runRegistrationMaintenance_(options) {
+  // 메일을 보낼 실행은 시트를 바꾸기 전에 운영 연락처부터 확인한다(REQ-ORGSETTINGS-006).
+  if (options.sendEmail) registrationContacts_();
   const reconciliation = reconcileRegistrationWithLatestAttendance_({
     dryRun: options.dryRun ||
       !REGISTRATION_AUTOMATION.autoCorrectionEnabled
@@ -267,7 +269,7 @@ function runRegistrationMaintenance_(options) {
       !result.autoCorrectionEnabled ? '변경 예정' : '자동 수정';
 
     sendRegistrationEmail_({
-      recipients: [REGISTRATION_AUTOMATION.testRecipient],
+      recipients: [registrationTestRecipient_()],
       subject: '[새가족 자동화] ' + options.label + ' | ' +
         changeLabel + ' ' + reconciliation.changes.length +
         '건 · 스스로/미배정 ' +
@@ -1402,12 +1404,48 @@ function createRegistrationTableCell_(value) {
     escapeRegistrationHtml_(value) + '</td>';
 }
 
+/**
+ * 등록 메일의 관리자 수신자·테스트 수신자(REQ-ORGSETTINGS-006).
+ * 설정 파일의 운영 연락처 탭을 실행마다 한 번 읽고, 없으면 위 설정 객체 값을 쓴다.
+ */
+function registrationContacts_() {
+  const defaults = {
+    registrationAdmins: REGISTRATION_AUTOMATION.productionAdminRecipients,
+    testRecipient: [REGISTRATION_AUTOMATION.testRecipient]
+  };
+  const details = typeof readOperationalContacts_ === 'function' ? readOperationalContacts_(defaults) : null;
+  return {
+    admins: (details ? details.registrationAdmins.values : defaults.registrationAdmins).slice(),
+    testRecipient: details ? details.testRecipient.values[0] : REGISTRATION_AUTOMATION.testRecipient,
+    details: details
+  };
+}
+
+function registrationAdminRecipients_() {
+  return registrationContacts_().admins;
+}
+
+function registrationTestRecipient_() {
+  return registrationContacts_().testRecipient;
+}
+
+/** 편집기에서 실행한다. 운영 연락처의 출처와 개수만 실행 로그에 남기고 메일은 보내지 않는다. */
+function showRegistrationContacts() {
+  const contacts = registrationContacts_();
+  const text = contacts.details
+    ? describeOperationalContacts_(contacts.details, ['registrationAdmins', 'testRecipient'])
+    : '운영 연락처 읽기 코드가 없어 설정 객체 값을 씁니다.';
+  console.log('운영 연락처 확인\n' + text);
+  return text;
+}
+
 function sendRegistrationEmail_(message) {
   // run*Test 계열은 현재 모드와 무관하게 테스트 수신자 한 명으로 고정합니다.
+  const testRecipient = registrationTestRecipient_();
   const testOnly = Boolean(message.forceTestRecipient) ||
     REGISTRATION_AUTOMATION.mode !== 'PRODUCTION';
   const recipients = testOnly
-    ? [REGISTRATION_AUTOMATION.testRecipient]
+    ? [testRecipient]
     : (message.recipients || []);
 
   const unique = Array.from(new Set(recipients.map(String).map(function (value) {
@@ -1422,7 +1460,7 @@ function sendRegistrationEmail_(message) {
 
   if (testOnly) {
     if (unique.length !== 1 ||
-        unique[0] !== REGISTRATION_AUTOMATION.testRecipient) {
+        unique[0].toLowerCase() !== String(testRecipient || '').trim().toLowerCase()) {
       throw new Error('테스트 메일 수신자 안전장치 위반');
     }
   }

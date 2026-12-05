@@ -1,0 +1,106 @@
+// Keep this reader identical in the education, registration and attendance projects.
+// 운영 연락처 탭(REQ-ORGSETTINGS-006): 관리자 메일, 테스트 수신자, 문자공지 임원 번호.
+// 설정 파일 연결 속성이 없으면 각 프로젝트 설정 객체의 값을 그대로 쓴다.
+const OPS_CONTACTS_TAB = '운영 연락처';
+const OPS_CONTACTS_HEADER = ['항목', '값', '사용', '메모'];
+const OPS_CONTACT_KINDS = [
+  {key: 'educationAdmins', label: '교육 관리자 메일', type: 'email'},
+  {key: 'registrationAdmins', label: '등록 관리자 메일', type: 'email'},
+  {key: 'testRecipient', label: '테스트 수신자', type: 'email', single: true},
+  {key: 'executivePhones', label: '문자 임원 번호', type: 'phone'}
+];
+// Apps Script는 실행마다 전역 값을 새로 만든다. 그래서 이 값은 실행 한 번 동안만 유지된다.
+let opsContactsCache_;
+
+function readOpsContactsSheet_() {
+  if (opsContactsCache_) return opsContactsCache_.entries;
+  const id = PropertiesService.getScriptProperties().getProperty('ORG_SETTINGS_SPREADSHEET_ID');
+  if (!id) {
+    opsContactsCache_ = {entries: null};
+    return null;
+  }
+  let book;
+  try {
+    book = SpreadsheetApp.openById(id);
+  } catch (_) {
+    throw new Error('운영 연락처: 설정 파일을 열 수 없습니다. 실행 계정의 읽기 권한과 ORG_SETTINGS_SPREADSHEET_ID를 확인해 주세요.');
+  }
+  const sheet = book.getSheetByName(OPS_CONTACTS_TAB);
+  if (!sheet) {
+    throw new Error('운영 연락처 탭이 없습니다. 출석 응답 파일의 군·팀 관리 → 설정 탭 준비로 탭을 만들어 주세요.');
+  }
+  const last = sheet.getLastRow();
+  const rows = last ? sheet.getRange(1, 1, last, OPS_CONTACTS_HEADER.length).getValues() : [];
+  const header = (rows[0] || []).map(function (value) { return String(value).trim(); });
+  if (header.join('|') !== OPS_CONTACTS_HEADER.join('|')) {
+    throw new Error('운영 연락처 탭의 머리글(1행)을 ' + OPS_CONTACTS_HEADER.join(', ') + ' 순서로 맞춰 주세요.');
+  }
+
+  const entries = {};
+  OPS_CONTACT_KINDS.forEach(function (kind) { entries[kind.key] = []; });
+  for (let index = 1; index < rows.length; index++) {
+    const rowNumber = index + 1;
+    const label = String(rows[index][0]).trim();
+    const value = String(rows[index][1]).trim();
+    if (!label && !value) continue;
+    const kind = OPS_CONTACT_KINDS.find(function (item) { return item.label === label; });
+    if (!kind) throw new Error('운영 연락처 탭 ' + rowNumber + '행 A열의 항목 이름을 확인해 주세요.');
+    if (!isOpsContactEnabled_(rows[index][2]) || !value) continue;
+    const normalized = normalizeOpsContact_(kind, value);
+    if (!normalized) {
+      throw new Error('운영 연락처 탭 ' + rowNumber + '행 B열의 ' + kind.label + ' 형식을 확인해 주세요.');
+    }
+    if (!entries[kind.key].includes(normalized)) entries[kind.key].push(normalized);
+  }
+  OPS_CONTACT_KINDS.forEach(function (kind) {
+    if (kind.single && entries[kind.key].length > 1) {
+      throw new Error('운영 연락처 탭의 ' + kind.label + '는 한 명만 사용으로 둘 수 있습니다.');
+    }
+  });
+  opsContactsCache_ = {entries: entries};
+  return entries;
+}
+
+function isOpsContactEnabled_(value) {
+  return value === true || String(value).trim().toUpperCase() === 'TRUE';
+}
+
+function normalizeOpsContact_(kind, value) {
+  if (kind.type === 'email') {
+    return /^[^\s,@;]+@[^\s,@;]+\.[^\s,@;]+$/.test(value) ? value.toLowerCase() : '';
+  }
+  if (!/^[\d\s-]+$/.test(value)) return '';
+  const digits = value.replace(/\D/g, '');
+  if (!/^01[016789]\d{7,8}$/.test(digits)) return '';
+  return digits.length === 11
+    ? digits.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3')
+    : digits.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+}
+
+/**
+ * 항목마다 설정 탭 값(사용 중인 값이 있을 때) 또는 넘겨받은 코드 값을 돌려준다.
+ * 설정 파일·탭·형식에 문제가 있으면 예외를 낸다. 오류 문구에는 값을 넣지 않는다.
+ */
+function readOperationalContacts_(defaults) {
+  const entries = readOpsContactsSheet_();
+  const contacts = {};
+  OPS_CONTACT_KINDS.forEach(function (kind) {
+    const fromSheet = entries && entries[kind.key].length ? entries[kind.key] : null;
+    contacts[kind.key] = {
+      label: kind.label,
+      type: kind.type,
+      source: fromSheet ? 'sheet' : 'code',
+      values: (fromSheet || (defaults && defaults[kind.key]) || []).slice()
+    };
+  });
+  return contacts;
+}
+
+/** 연락처 확인 창에 쓰는 요약. 값은 넣지 않고 출처와 개수만 적는다. */
+function describeOperationalContacts_(contacts, keys) {
+  return keys.map(function (key) {
+    const item = contacts[key];
+    return item.label + ': ' + (item.source === 'sheet' ? '설정 탭' : '코드 값') + ' ' +
+      item.values.length + (item.type === 'phone' ? '개' : '명');
+  }).join('\n');
+}
