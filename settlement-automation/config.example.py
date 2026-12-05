@@ -1,4 +1,4 @@
-SHEET_URL = "https://docs.google.com/spreadsheets/d/1dBO4rhCCadxO-KVBX_Jmg4aDcV9zim_sqM95JKd4Snk/edit?gid=0"
+SHEET_URL = "https://docs.google.com/spreadsheets/d/1jm0e72ydcHKK0vmDJcwu40ImX5DW5fQ634mCz508ZP8/edit?gid=0"
 SOURCE_SHEET_NAME = "등록 새가족"
 RESULT_SHEET_NAME = "정착률"
 

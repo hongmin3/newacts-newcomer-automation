@@ -70,3 +70,8 @@
 - 화요일 `main`: 287.786초, 완료
 - 금요일 `main`: 6.653초, 완료
 - `sendNewcomerNotifications`: 14.49초, 완료
+
+## 2026-12-05 등록 프로젝트 이전
+
+2027 등록 스프레드시트에 묶인 새 프로젝트에서 `installRegistrationTriggers`로 월요일 08:00~09:00 `runRegistrationMaintenanceTrigger`와 금요일 11:00~12:00 `runRegistrationReportingTrigger`를 만든다(REQ-REG-005). 옛 등록 프로젝트(2026 파일에 묶인 것)의 같은 두 트리거는 삭제한다. 실패 알림 설정은 Apps Script 화면에서 새 트리거마다 직접 확인한다.
+

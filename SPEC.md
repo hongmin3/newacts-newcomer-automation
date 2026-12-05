@@ -529,6 +529,38 @@ TEST-REG-004
 #### 관련 테스트
 TEST-REG-006
 
+### REQ-REG-005 예약 실행 설치
+
+#### 목적
+등록 스프레드시트를 새로 만들어 옮길 때, 그 파일에 묶인 Apps Script 프로젝트에서 정기 실행 두 개를 빠뜨리지 않고 만든다.
+
+> **참고** 등록 자동화는 스프레드시트에 묶인 프로젝트다. 파일을 복사해도 실행 조건(트리거)은 따라오지 않는다. 이번 이전에서는 사본에 스크립트도 붙지 않아 새 프로젝트를 만들어 코드를 올렸다. 사본에 어떤 스크립트가 붙었는지는 새 파일의 편집기에서 scriptId로 확인한다.
+
+#### 동작
+1. 담당자가 새 파일에 묶인 프로젝트에서 `installRegistrationTriggers`를 한 번 실행한다.
+2. 같은 작업을 실행하는 함수(`runRegistrationMaintenanceTrigger`, `runRegistrationReportingTrigger`, 옛 별칭 `runAllAutomationTrigger`, `runSystem`)의 기존 시계 트리거를 먼저 지운다.
+3. 두 실행을 새로 만든다.
+
+| 함수 | 시각 | 하는 일 |
+|---|---|---|
+| `runRegistrationMaintenanceTrigger` | 매주 월요일 08:00~09:00 (Asia/Seoul) | 등록 보정, 군 현황판, 방문 명단 반영과 결과 메일 |
+| `runRegistrationReportingTrigger` | 매주 금요일 11:00~12:00 (Asia/Seoul) | 수료현황 갱신과 주간 보고 메일 |
+
+- 여러 번 실행해도 두 개만 남는다.
+- 시트 편집 트리거처럼 시계가 아닌 트리거와 다른 함수의 트리거는 지우지 않는다.
+- 시트, 메일, 스크립트 속성은 바꾸지 않는다.
+
+> **주의** 옛 프로젝트의 실행 조건은 이 함수가 지우지 않는다. 옛 파일에서 같은 메일이 계속 나가지 않게 담당자가 옛 프로젝트의 트리거 화면에서 두 개를 직접 지운다. 순서는 새 프로젝트에서 두 미리보기를 확인하고 이 함수를 실행한 다음, 옛 트리거를 지우는 것이다. 두 프로젝트가 같은 예약 시간대에 함께 켜져 있지 않도록 월요일 08시·금요일 11시를 피해 전환한다.
+
+#### 예외 처리
+실행 조건을 만들 권한이 없으면 Apps Script가 오류를 낸다. 이때는 이미 지운 트리거가 있을 수 있으므로 같은 함수를 다시 실행한다.
+
+#### 관련 구현
+`registration-project/등록새가족-군현황 자동 배치.gs`
+
+#### 관련 테스트
+`tests/registration-triggers.test.js`
+
 ### REQ-VISITOR-001 하반기 방문 명단에 등록자 반영
 
 담당자가 월요일 정기 실행이나 `지금 반영하기` 메뉴(REQ-MENU-001)를 쓰면, 관리 기간 안에 등록한 새가족이 하반기 방문 명단에 반영된다.
@@ -707,6 +739,8 @@ TEST-REG-006
 - 군이나 날짜/구분 열을 찾지 못한 줄은 세지 않고 검토 내역으로 보고한다.
 - `previewSettlementReport`는 시트를 바꾸지 않는다. 시트에 반영하는 함수는 `generateSettlementReport`다. 운영 모드에서 등록 자동화가 꺼져 있으면 이 함수는 멈춘다.
 - 예약 실행은 없다. 필요할 때 손으로 실행한다.
+
+> **주의** 2027 등록 스프레드시트에는 `상반기 결산` 시트가 없다. 이 함수는 그 파일에서 시트를 찾지 못해 예외를 내고 멈춘다. 의도한 상태이며 2026 파일에서만 쓴다.
 
 #### 예외 처리
 필요한 시트를 찾지 못하면 예외를 내고 멈춘다. 검토 내역은 실패로 보지 않는다. 집계에서 뺀 항목이다.
@@ -1053,6 +1087,8 @@ TEST-PERF-001
 2. 각 프로젝트 설정의 스프레드시트 ID(`registrationSpreadsheetId`, `educationSpreadsheetId`, `attendanceSpreadsheetId`)를 복사본 ID로 바꾼다. 이 값을 바꾸지 않으면 새 회기 작업이 이전 회기 시트를 고친다.
 3. 복사본의 `등록 새가족` 시트에서 이전 회기 명단을 비운다.
 4. `등록 새가족 군 현황`의 3행부터 아래를 비운다. **1~2행 머리글은 손대지 않는다.** 첫 실행이 새 군 구성에 맞춰 다시 쓴다(REQ-REG-002).
+5. 등록·보고 프로젝트는 파일에 묶인 스크립트라 복사본에 실행 조건이 따라오지 않는다. 새 파일에 묶인 프로젝트를 만들어 코드를 올리고, 새 편집기에서 두 미리보기를 확인한 뒤 `installRegistrationTriggers`를 한 번 실행한다(REQ-REG-005). 그 다음 옛 프로젝트의 실행 조건을 직접 지운다.
+6. 교육 관리 프로젝트도 `문자 명단 리스트.gs`의 `registrationSpreadsheetId`를 같은 새 ID로 바꾼다. 수료현황을 읽는 곳이기 때문이다.
 
 #### 확인
 
@@ -1660,6 +1696,7 @@ REQ-MENU-001, REQ-MENU-002, REQ-MENU-003
 | REQ-REG-002 | `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-REG-001, TEST-REG-003, TEST-REG-005 | implemented |
 | REQ-REG-003 | `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-REG-004 | implemented |
 | REQ-REG-004 | `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-REG-006 | implemented |
+| REQ-REG-005 | `registration-project/등록새가족-군현황 자동 배치.gs` | `tests/registration-triggers.test.js` | verified |
 | REQ-VISITOR-001 | `registration-project/하반기 방문 관리.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-VISITOR-001 | implemented |
 | REQ-VISITOR-002 | `registration-project/하반기 방문 관리.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-VISITOR-001 | implemented |
 | REQ-VISITOR-004 | `registration-project/하반기 방문 관리.gs` | TEST-VISITOR-001 | implemented |

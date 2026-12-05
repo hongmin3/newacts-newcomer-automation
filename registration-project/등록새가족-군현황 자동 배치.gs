@@ -28,7 +28,7 @@ const REGISTRATION_AUTOMATION = Object.freeze({
     '슬': 'l__seul@naver.com',
     '영': ''
   },
-  registrationSpreadsheetId: '1dBO4rhCCadxO-KVBX_Jmg4aDcV9zim_sqM95JKd4Snk',
+  registrationSpreadsheetId: '1jm0e72ydcHKK0vmDJcwu40ImX5DW5fQ634mCz508ZP8',
   educationSpreadsheetId: '1EEIAL39SgRtO1JTe8zpZ4qDMCf_qF-bfrtxn6jfpLgg',
   attendanceSpreadsheetId: '1PKQY3wVgSpk6SqJa9dCyCAV54CIzZF03d-ePReFGwxs',
   attendanceSheetName: '설문지 응답 시트1',
@@ -142,6 +142,42 @@ function runRegistrationMaintenanceTrigger() {
  */
 function runAllAutomationTrigger() {
   return runRegistrationMaintenanceTrigger();
+}
+
+/**
+ * 이 프로젝트의 예약 실행 두 개를 한 번에 만든다(REQ-REG-005).
+ * - 매주 월요일 08:00~09:00 runRegistrationMaintenanceTrigger
+ * - 매주 금요일 11:00~12:00 runRegistrationReportingTrigger
+ * 같은 함수의 기존 시계 트리거는 먼저 지우고 다시 만들어, 여러 번 실행해도 두 개만 남는다.
+ * 다른 함수의 트리거는 건드리지 않는다. 시트·메일·속성은 바꾸지 않는다.
+ */
+function installRegistrationTriggers() {
+  const wanted = [
+    { handler: 'runRegistrationMaintenanceTrigger', day: ScriptApp.WeekDay.MONDAY, hour: 8 },
+    { handler: 'runRegistrationReportingTrigger', day: ScriptApp.WeekDay.FRIDAY, hour: 11 }
+  ];
+  // 같은 작업을 실행하는 옛 별칭(runAllAutomationTrigger·runSystem)의 시계 트리거도 함께 지워 이중 실행을 막는다.
+  const handlers = wanted.map(function (item) { return item.handler; })
+    .concat(['runAllAutomationTrigger', 'runSystem']);
+  const removed = [];
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (handlers.indexOf(trigger.getHandlerFunction()) < 0) return;
+    if (trigger.getTriggerSource() !== ScriptApp.TriggerSource.CLOCK) return;
+    removed.push(trigger.getHandlerFunction());
+    ScriptApp.deleteTrigger(trigger);
+  });
+  const created = wanted.map(function (item) {
+    ScriptApp.newTrigger(item.handler)
+      .timeBased()
+      .onWeekDay(item.day)
+      .atHour(item.hour)
+      .inTimezone('Asia/Seoul')
+      .create();
+    return item.handler;
+  });
+  const result = { removed: removed, created: created };
+  console.log(JSON.stringify(result));
+  return result;
 }
 
 function previewRegistrationMaintenance() {
