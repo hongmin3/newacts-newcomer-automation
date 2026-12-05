@@ -73,8 +73,12 @@ function isOpsContactEnabled_(value) {
 function normalizeOpsContact_(kind, value) {
   if (kind.type === 'email') {
     // 메일 서비스가 받아들이는 일반 주소 한 개만 허용한다(점 연속·앞뒤 점, 밑줄 도메인, 하이픈으로 시작·끝나는 도메인 거절).
-    const pattern = /^[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
-    return pattern.test(value) ? value.toLowerCase() : '';
+    const pattern = /^[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+\/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,}|xn--[A-Za-z0-9-]*[A-Za-z0-9])$/;
+    // 길이 한도: 주소 전체 254자, @ 앞 64자, 도메인 각 부분 63자.
+    const parts = value.split('@');
+    const fits = value.length <= 254 && parts[0].length <= 64 &&
+      String(parts[1] || '').split('.').every(function (label) { return label.length <= 63; });
+    return pattern.test(value) && fits ? value.toLowerCase() : '';
   }
   if (!/^[\d\s-]+$/.test(value)) return '';
   const digits = value.replace(/\D/g, '');

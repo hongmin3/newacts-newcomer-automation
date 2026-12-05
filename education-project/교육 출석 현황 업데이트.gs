@@ -1079,8 +1079,9 @@ function sendEducationEmail_(message) {
     });
   } catch (error) {
     // 메일 서비스 오류 문구에 주소가 들어갈 수 있어 지우고 다시 알린다(REQ-ORGSETTINGS-006).
-    throw new Error('메일 발송에 실패했습니다(수신자 ' + uniqueRecipients.length + '명): ' +
-      String(error && error.message || error).replace(/[^\s,;:<>"']+@[^\s,;:<>"']+/g, '<메일 주소>'));
+    const detail = String(error && error.message || error);
+    throw new Error('메일 발송에 실패했습니다(수신자 ' + uniqueRecipients.length + '명)' +
+      (detail.indexOf('@') === -1 ? ': ' + detail : '. 서비스 오류 문구에 주소가 있어 생략했습니다.'));
   }
 }
 

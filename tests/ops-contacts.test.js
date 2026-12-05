@@ -126,6 +126,15 @@ const dashed = phone => String(phone).replace(/\D/g, '').replace(/^(\d{3})(\d{4}
   for (const line of h.logs) assert.doesNotMatch(line, /@example\.org|010-0000/);
 }
 
+// 2-1. 국제 도메인의 영문 표기(xn--)와 길이 한도 안의 주소는 받는다.
+{
+  const h = harness('education', {property: SETTINGS_ID, rows: [HEADER,
+    row('교육 관리자 메일', 'idn@example.xn--3e0b707e'),
+    row('교육 관리자 메일', 'a'.repeat(64) + '@' + 'c'.repeat(63) + '.org')]});
+  h.call(`sendEducationEmail_({subject: 's', body: 'b'})`);
+  assert.equal(h.sent[0].to.split(',').length, 2);
+}
+
 // 3. 한 항목에 사용 중인 값이 없으면 그 항목만 코드 값을 쓴다.
 {
   const h = harness('education', {property: SETTINGS_ID, rows: [HEADER, row('테스트 수신자', 'tester@example.org'), row('교육 관리자 메일', 'x@example.org', false)]});
@@ -150,6 +159,8 @@ const failures = [
   ['점으로 시작', {rows: [HEADER, row('교육 관리자 메일', '.secret@example.org')]}, /2행/],
   ['도메인 밑줄', {rows: [HEADER, row('교육 관리자 메일', 'secret@exa_mple.org')]}, /2행/],
   ['도메인 하이픈 시작', {rows: [HEADER, row('교육 관리자 메일', 'secret@-example.org')]}, /2행/],
+  ['로컬 부분 65자', {rows: [HEADER, row('교육 관리자 메일', 'secret' + 'a'.repeat(59) + '@example.org')]}, /2행/],
+  ['도메인 라벨 64자', {rows: [HEADER, row('교육 관리자 메일', 'secret@' + 'b'.repeat(64) + '.org')]}, /2행/],
   ['빈 연결 값', {property: '  ', rows: fullRows()}, /ORG_SETTINGS_SPREADSHEET_ID/]
 ];
 for (const [name, options, pattern] of failures) {
@@ -182,13 +193,15 @@ for (const [name, options, pattern] of failures) {
 
 // 5-1. 메일 서비스 오류 문구에 주소가 있어도 밖으로 내보내지 않는다.
 for (const project of ['education', 'registration']) {
-  const h = harness(project, {property: SETTINGS_ID, rows: fullRows(), mailFails: true});
-  const send = project === 'education' ? 'sendEducationEmail_' : 'sendRegistrationEmail_';
-  let message = '';
-  try { h.call(`${send}({recipients: ['edu-a@example.org'], subject: 's', body: 'b'})`); }
-  catch (error) { message = String(error.message || error); }
-  assert.match(message, /메일 발송/, `${project}: 발송 실패를 알립니다.`);
-  assert.doesNotMatch(message, /@example/, `${project}: 오류 문구에 주소를 쓰지 않습니다.`);
+  for (const address of ['edu-a@example.org', "o'secret'@example.org"]) {
+    const h = harness(project, {property: SETTINGS_ID, rows: fullRows(), mailFails: true});
+    const send = project === 'education' ? 'sendEducationEmail_' : 'sendRegistrationEmail_';
+    let message = '';
+    try { h.call(`${send}({recipients: [${JSON.stringify(address)}], subject: 's', body: 'b'})`); }
+    catch (error) { message = String(error.message || error); }
+    assert.match(message, /메일 발송/, `${project}: 발송 실패를 알립니다.`);
+    assert.doesNotMatch(message, /@example|secret/, `${project}: 오류 문구에 주소를 쓰지 않습니다.`);
+  }
 }
 
 // 6. 등록: 유지관리 결과 메일과 수료 보고 전체 메일, 시트 변경 전 멈춤.
