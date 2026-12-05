@@ -245,6 +245,7 @@ const oldDraft = [
   t.call('fillOrgSettingsWith2027()');
   const draft = JSON.parse(t.call('JSON.stringify(readOrgDraft_(orgAdminContext_()))'));
   assert.equal(draft.groups.find(g => g.key === '신').recipient, '');
+  assert.equal(t.draft.getRange(10, 11).getValue(), '', '사용을 끈 행의 식별 코드도 이어받지 않는다');
   assert.equal(draft.groups.find(g => g.key === '예').recipient, 'ye-typed@example.test');
 }
 

@@ -59,6 +59,7 @@ function restoreOrgDraft_(sheet, snapshot) {
   }
   sheet.getRange('B2').setValue(snapshot.term);
   sheet.getRange('B3').setValue(snapshot.status);
+  SpreadsheetApp.flush();
 }
 
 function fillOrgSettingsWith2027() {
@@ -97,7 +98,7 @@ function fillOrgSettingsWith2027() {
       try {
         restoreOrgDraft_(sheet, snapshot);
       } catch (restoreError) {
-        throw new Error('초안을 채우다 실패했고 원래 초안을 되돌리지도 못했습니다. docs/org-2027.md의 표로 다시 채워 주세요. (' +
+        throw new Error('초안을 채우다 실패했고 원래 초안을 되돌리지도 못했습니다. 첫 적용이면 docs/org-2027.md의 표로 다시 채우고, 적용한 이력이 있으면 이전 적용을 초안으로 복원을 사용해 주세요. (' +
           error.message + ')');
       }
       throw new Error('초안을 채우다 실패해 원래 초안으로 되돌렸습니다. (' + error.message + ')');
