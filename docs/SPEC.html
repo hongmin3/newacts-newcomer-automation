@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="5543512d5c704e4a8f0e2fe521b312a2b6312a7469ee2af42565c9955208ae91">
+<meta name="spec-source-sha256" content="293b9ede7b3fafadfdd33ec8311abb2acd01376849022fc51e8049de08f7971d">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -1280,8 +1280,9 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="card kind-req" id="REQ-VISITOR-004">
 <h3><span class="idtag">REQ-VISITOR-004</span> 하반기 행사 집계</h3>
 <div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/하반기 방문 관리.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-VISITOR-001">TEST-VISITOR-001</a>, <code>tests/visitor-2027.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MENU-002">REQ-MENU-002</a>, <a class="idref" href="#REQ-VISITOR-001">REQ-VISITOR-001</a>, <a class="idref" href="#REQ-VISITOR-003">REQ-VISITOR-003</a>, <a class="idref" href="#TEST-VISITOR-001">TEST-VISITOR-001</a></span></div>
-<details class="history"><summary>변경 이력 3</summary>
+<details class="history"><summary>변경 이력 4</summary>
 <ul>
+<li><span class="hist">2026-12-05 2027 등록 스프레드시트 전환</span> <a class="idref" href="#REQ-VISITOR-004">REQ-VISITOR-004</a>: 시트 메뉴(<code>지금 반영하기</code>, <code>미리보기·검토 목록</code>) 결과 알림에도 행사 집계가 꺼져 있으면 &quot;행사 집계: 꺼짐&quot;을 적는다.</li>
 <li><span class="hist">2026-12-05 2027 등록 스프레드시트 전환</span> <a class="idref" href="#REQ-VISITOR-004">REQ-VISITOR-004</a>: 2027 행사 날짜가 정해지기 전이라 행사 집계(선방문·행사 당일)를 꺼 두었다(<code>VISITOR_CAMPAIGN.enabled</code>). 꺼져 있으면 R:T를 비우고, 설정 탭 연결 전에 Q열 군 이름이 달라 월요일 실행이 멈추던 검사도 하지 않는다. 메일과 알림에는 &quot;행사 집계 꺼짐&quot;과 문화행축 건수만 적는다.</li>
 <li><span class="hist">2026-11-02 시트 메뉴 정리와 검토 목록·사용법 시트</span> <a class="idref" href="#REQ-VISITOR-004">REQ-VISITOR-004</a>: 행사 군별 집계에서 빠진 방문 기록의 행 번호를 함께 계산한다. 건수와 메일 내용은 그대로다.</li>
 <li><span class="hist">[Unreleased] · Added — 2026-10-04</span> <a class="idref" href="#REQ-VISITOR-004">REQ-VISITOR-004</a>: 행사 10월 31일·11월 1일, 선방문 10월 4일~10월 30일로 군별 수식을 통일한다. 문화행축도 선방문에 포함하고 세 집계에서 중복 표시를 제외한다. 기존 목표는 보존한다.</li>
