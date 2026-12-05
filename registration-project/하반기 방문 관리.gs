@@ -331,6 +331,11 @@ function summarizeVisitorCampaign_(rows, period, configuration = readRegistratio
     if (!visitorNameKey_(row[5]) || String(row[12] || '').trim().toUpperCase() === 'O') return;
     const date = visitorDateKey_(row[1], Number(period.start.slice(0, 4)));
     if (!date || date < period.start || (period.end && date > period.end)) return;
+    // 행사 집계가 꺼져 있으면 군 검사 없이 문화행축만 센다. 설정 탭 연결 전 2027 군도 빠뜨리지 않는다.
+    if (!VISITOR_CAMPAIGN.enabled) {
+      if (String(row[11] || '').trim().toUpperCase() === 'O') result.culture++;
+      return;
+    }
     const group = configuration ? registrationGroupKey_(row[3], configuration) :
       String(row[3] || '').trim();
     if (!group || (!configuration && !REGISTRATION_AUTOMATION.groups.includes(group))) {

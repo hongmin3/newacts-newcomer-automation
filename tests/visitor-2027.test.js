@@ -76,12 +76,13 @@ function setup(regs, visitors = [], { now = '2027-01-05T03:00:00Z', labels = ['�
 
 // 2. 행사 집계는 꺼져 있다. 설정 탭이 없어 2027 군 이름이 Q열에 있어도 멈추지 않고, R:T 옛 수식은 지운다.
 {
-  const f = setup([reg('첫날', '01011110002', '2027-01-01')], [visit('문화', '01011110009', '2027-01-02', '신', 'O')]);
+  const f = setup([reg('첫날', '01011110002', '2027-01-01')], [visit('문화', '01011110009', '2027-01-02', '예', 'O')]);
   assert.equal(f.run('VISITOR_CAMPAIGN.enabled'), false);
   const result = f.run('syncRegisteredToVisited_({dryRun:false})');
   assert.equal(result.added, 1);
   assert.equal(result.campaign.previsit, 0); assert.equal(result.campaign.event, 0);
-  assert.equal(result.campaign.culture, 1, '문화행축 건수는 센다');
+  assert.equal(result.campaign.culture, 1, '설정 탭 연결 전 2027 군(예)의 문화행축도 센다');
+  assert.equal(result.campaign.unassigned, 0, '꺼져 있으면 군 확인 대상으로 보내지 않는다');
   assert.ok(f.target.clears.some(c => c.c === 18 && c.w === 3 && c.r === 2), 'R2:T 아래를 지운다');
   [1, 2, 10].forEach(i => [17, 18, 19].forEach(col => assert.equal(f.target.data[i][col], '', 'R:T는 비어 있다')));
   assert.equal(f.target.data[1][16], '예', 'Q열 군 이름은 보존한다');

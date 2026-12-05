@@ -340,7 +340,7 @@ function buildUsageGuideRows_() {
   ]);
   section('탭별 역할', [
     [settings.registrationSheetName, '직접 입력합니다. 모든 자동화의 원본입니다.'],
-    [settings.visitedSheetName, 'A:O는 직접 입력하고, 등록자는 자동으로 추가되거나 등록여부(N열)에 O가 적힙니다. R:T 행사 집계는 2027 행사 날짜가 정해지기 전이라 꺼져 있어 비어 있습니다.'],
+    [settings.visitedSheetName, 'A:O는 직접 입력하고, 등록자는 자동으로 추가되거나 등록여부(N열)에 O가 적힙니다. ' + (VISITOR_CAMPAIGN.enabled ? 'R:T 행사 집계는 자동입니다.' : 'R:T 행사 집계는 행사 날짜가 정해지기 전이라 꺼져 있어 비어 있습니다.')],
     [settings.dashboardSheetName, '자동으로 다시 만듭니다. 직접 고치지 않습니다.'],
     [settings.completionSheetName, '매주 금요일 자동으로 갱신합니다. 문자 제외·비고 칸만 직접 씁니다.'],
     [REGISTRATION_REVIEW_SHEET.name, '메뉴를 실행할 때마다 다시 씁니다. 사람이 확인할 줄을 모아 둡니다.'],
