@@ -41,9 +41,9 @@ function runNewcomerNotificationTest() {
 }
 
 function sendNewcomerNotifications_(options) {
-  // 명단을 읽기 전에 운영 연락처(수신자·임원 번호)를 확인한다(REQ-ORGSETTINGS-006).
-  educationContacts_();
   const forceTestRecipient = Boolean(options && options.forceTestRecipient);
+  const settings = educationMailSnapshot_(forceTestRecipient);
+  const recipients = educationMailRecipients_('SMS_LIST', forceTestRecipient, settings);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -72,6 +72,8 @@ function sendNewcomerNotifications_(options) {
       formatNotificationDate_(today) + ')',
     body: 'HTML 형식의 문자공지 대상자 명단입니다.',
     htmlBody: html,
+    recipients: recipients,
+    delivery: settings && mailRoutingDelivery_(settings, 'SMS_LIST', '', formatNotificationDate_(today)),
     forceTestRecipient: forceTestRecipient
   });
 

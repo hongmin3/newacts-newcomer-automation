@@ -147,6 +147,12 @@ class ProductionAdapter:
     def send(self,report):
         from settlement_email import _send
         return _send(self.gmail,report.recipients,report.subject,report.text,report.html)
+    def load_mail_routes(self, settings, paths):
+        from googleapiclient.discovery import build
+        from mail_routing import read_mail_routes
+        from settlement_automation import get_google_credentials
+        google = self.google or build('sheets', 'v4', credentials=get_google_credentials(paths=paths, settings=settings))
+        return read_mail_routes(google, settings.mail_routing_spreadsheet_id)
     def close(self):
         try:
             if self.browser: self.browser.close()

@@ -49,12 +49,12 @@ function runRegistrationReportingTest() {
 }
 
 function runRegistrationReporting_(options) {
-  // 메일을 보낼 실행은 수료현황을 바꾸기 전에 운영 연락처부터 확인한다(REQ-ORGSETTINGS-006).
-  if (options.sendEmail) registrationContacts_();
+  const recipients = options.sendEmail ? registrationReportingRecipients_(options) : null;
   const syncResult = syncCompletionData_({ dryRun: options.dryRun });
   const reportResult = buildAndSendWeeklyReports_({
     sendEmail: options.sendEmail,
     forceTestRecipient: Boolean(options.forceTestRecipient),
+    recipients: recipients,
     syncResult: syncResult,
     label: options.label
   });
@@ -352,10 +352,12 @@ function buildAndSendWeeklyReports_(options) {
     unmatched: options.syncResult.unmatched.length
   };
 
+  const recipients = options.sendEmail ? options.recipients || registrationReportingRecipients_(options) : null;
   // 군별 담당자 메일이 없어 보고를 받지 못할 군. 미리보기에서도 보이도록 발송 전에 계산한다.
   report.noRecipient = groups.filter(function (group) {
     const stats = byGroup[group.key];
-    return stats && stats.registered > 0 && !String(group.recipient || '').trim();
+    return stats && stats.registered > 0 && (recipients && recipients.groups
+      ? !recipients.groups.get(group.key).length : !String(group.recipient || '').trim());
   }).map(function (group) { return group.label; });
   if (!options.sendEmail) return report;
 
@@ -367,7 +369,8 @@ function buildAndSendWeeklyReports_(options) {
     configuration ? groups.concat([{ key: '미배정', label: '미배정' }]) : groups
   );
   sendRegistrationEmail_({
-    recipients: registrationAdminRecipients_(),
+    recipients: recipients.admins,
+    delivery: recipients.settings && mailRoutingDelivery_(recipients.settings, 'COMPLETION_ADMIN', '', recipients.day),
     subject: '[새가족부] 전체 새가족교육 현황 - ' + options.label,
     body: createCompletionReportText_('전체', total, options.syncResult),
     htmlBody: adminHtml,
@@ -379,9 +382,12 @@ function buildAndSendWeeklyReports_(options) {
     const stats = byGroup[group.key];
     if (!stats || stats.registered === 0) return;
     // 군 담당자 메일이 비어 있으면 그 군의 보고만 보내지 않는다(report.noRecipient에 이미 담겼다).
-    if (!String(group.recipient || '').trim()) return;
+    const targets = recipients.groups.get(group.key);
+    if (!targets.length) return;
     sendRegistrationEmail_({
-      recipients: [group.recipient],
+      recipients: targets,
+      delivery: recipients.settings &&
+        mailRoutingDelivery_(recipients.settings, 'COMPLETION_ARMY', mailRouteGroupId_(group), recipients.day),
       subject: '[새가족부] ' + group.label + ' 새가족교육 수료 통계',
       body: createCompletionReportText_(group.label, stats, null),
       htmlBody: createCompletionReportHtml_(group.label, stats, null, null),
@@ -390,6 +396,26 @@ function buildAndSendWeeklyReports_(options) {
   });
 
   return report;
+}
+
+function registrationReportingRecipients_(options) {
+  const test = options.forceTestRecipient || REGISTRATION_AUTOMATION.mode !== 'PRODUCTION';
+  if (test) return { admins: registrationMailRecipients_('COMPLETION_ADMIN', true), groups: null };
+  const settings = registrationMailSnapshot_(false);
+  const organization = readRegistrationOrg_();
+  const configured = settings && Object.values(settings.routes.COMPLETION_ARMY)
+    .some(function (entry) { return entry.state !== '기존 방식'; });
+  if (configured) checkMailRouteOrganization_(settings, organization);
+  const groups = new Map();
+  registrationGroups_(organization).forEach(function (group) {
+    const address = String(group.recipient || '').trim();
+    const existing = address ? [address] : [];
+    groups.set(group.key, configured
+      ? resolveMailRecipients_(settings, 'COMPLETION_ARMY', mailRouteGroupId_(group), existing)
+      : existing);
+  });
+  return { admins: registrationMailRecipients_('COMPLETION_ADMIN', false, settings), groups: groups,
+    settings: settings, day: settings ? registrationMailDate_() : '' };
 }
 
 /**

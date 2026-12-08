@@ -402,7 +402,7 @@ TEST-EDU-003
   - 건수: 등록자, 매칭, 미매칭, 자동수정, 수동수정 보호, 검토
   - 자동수정 상세: 행 / 이름 / 항목 / 기존값→교육 최신값 / 판단 근거
 - 미리보기와 수동 보정 로그에는 명단 대신 집계만 출력한다.
-- 결과 메일은 **정기 실행 때도 테스트 수신자 한 명**에게만 간다. 관리자 전체에게 보내도록 바꾸려면 그 자체를 사양 변경으로 다룬다. 테스트 수신자는 `운영 연락처` 탭에서 바꿀 수 있다(REQ-ORGSETTINGS-006).
+- 결과 메일은 정기 실행 때도 한 명에게만 간다. 기존 방식에서는 `운영 연락처`의 테스트 수신자를 사용한다(REQ-ORGSETTINGS-006). 메일 수신 설정에서 유지관리 수신자를 지정하면 그 한 명에게 보낸다(REQ-MAILROUTING-003).
 - 미리보기와 테스트 실행은 시트를 바꾸지 않는다.
 - 담당자가 요청하면 `applyRegistrationCorrectionsNow`로 등록 보정만 메일 없이 실행한다.
 
@@ -904,6 +904,7 @@ TEST-RATE-003
 | 디모데 자동 로그인 조회 | [specs/dimode-lookup.md](specs/dimode-lookup.md) | verified |
 | 회기별 군·팀 설정 | [specs/org-settings.md](specs/org-settings.md) | implemented |
 | 이전 회기 등록자 이어받기 | [specs/registration-carry-over.md](specs/registration-carry-over.md) | verified |
+| 메일 수신 설정 | [specs/mail-routing.md](specs/mail-routing.md) | implemented |
 
 <!-- spec-index: end -->
 
@@ -1542,7 +1543,7 @@ Node.js 18 이상. 메일은 가짜 발송기가 가로채므로 밖으로 나�
 2. `tests/notification-selection.test.js`에서 교육 출석 L열이나 수료현황 M열의 한 줄에만 거부를 적고 두 명단을 계산한다. 거부 줄과 후보 줄의 이름, 날짜, 번호 표기를 다르게 넣고 토요일 발송 함수의 메일도 확인한다.
 
 #### Expected Result
-- 문자 명단 메일은 운영 수신자 5명에게 정확히 한 번 가고, 중복이 없다.
+- 기존 방식의 문자 명단 메일은 교육 운영 수신자 5명에게 정확히 한 번 가고, 중복이 없다. 메일 수신 설정을 적용한 경우는 REQ-MAILROUTING-003으로 검증한다.
 - 제목에 `[TEST]`가 붙지 않는다.
 - 문자 명단 스크립트는 자기만의 수신자 목록을 가지고 있지 않다. 수신자는 `EDUCATION_AUTOMATION.productionRecipients` 한 곳에서만 관리한다(두 곳에서 관리하지 않기 위해서다).
 - 거부 번호는 두 명단과 발송용 목록에서 빠진다. 국가번호나 앞자리 0만 다르게 쓴 같은 번호는 한 번만 나오고, 거부하지 않은 대상자와 임원 번호는 남는다.

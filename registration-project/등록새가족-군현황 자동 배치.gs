@@ -232,8 +232,9 @@ function runRegistrationMaintenanceTest() {
 }
 
 function runRegistrationMaintenance_(options) {
-  // 메일을 보낼 실행은 시트를 바꾸기 전에 운영 연락처부터 확인한다(REQ-ORGSETTINGS-006).
-  if (options.sendEmail) registrationContacts_();
+  const settings = options.sendEmail ? registrationMailSnapshot_(options.forceTestRecipient) : null;
+  const recipients = options.sendEmail
+    ? registrationMailRecipients_('REG_MAINTENANCE', options.forceTestRecipient, settings) : [];
   const reconciliation = reconcileRegistrationWithLatestAttendance_({
     dryRun: options.dryRun ||
       !REGISTRATION_AUTOMATION.autoCorrectionEnabled
@@ -269,7 +270,8 @@ function runRegistrationMaintenance_(options) {
       !result.autoCorrectionEnabled ? '변경 예정' : '자동 수정';
 
     sendRegistrationEmail_({
-      recipients: [registrationTestRecipient_()],
+      recipients: recipients,
+      delivery: settings && mailRoutingDelivery_(settings, 'REG_MAINTENANCE', '', registrationMailDate_()),
       subject: '[새가족 자동화] ' + options.label + ' | ' +
         changeLabel + ' ' + reconciliation.changes.length +
         '건 · 스스로/미배정 ' +
@@ -1429,6 +1431,23 @@ function registrationTestRecipient_() {
   return registrationContacts_().testRecipient;
 }
 
+function registrationMailRecipients_(route, forceTestRecipient, settings, group, legacy) {
+  const contacts = registrationContacts_();
+  if (forceTestRecipient || REGISTRATION_AUTOMATION.mode !== 'PRODUCTION') return [contacts.testRecipient];
+  const existing = legacy || (route === 'REG_MAINTENANCE' ? [contacts.testRecipient] : contacts.admins);
+  const snapshot = settings === undefined ? registrationMailSnapshot_(forceTestRecipient) : settings;
+  return snapshot ? resolveMailRecipients_(snapshot, route, group || '', existing) : existing;
+}
+
+function registrationMailSnapshot_(forceTestRecipient) {
+  return !forceTestRecipient && REGISTRATION_AUTOMATION.mode === 'PRODUCTION' &&
+    typeof readMailRoutes_ === 'function' ? readMailRoutes_() : null;
+}
+
+function registrationMailDate_() {
+  return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+}
+
 /** 편집기에서 실행한다. 운영 연락처의 출처와 개수만 실행 로그에 남기고 메일은 보내지 않는다. */
 function showRegistrationContacts() {
   const contacts = registrationContacts_();
@@ -1466,12 +1485,14 @@ function sendRegistrationEmail_(message) {
   }
 
   try {
-    MailApp.sendEmail({
+    const data = {
       to: unique.join(','),
       subject: (testOnly ? '[TEST] ' : '') + message.subject,
       body: message.body || 'HTML 메일입니다.',
       htmlBody: message.htmlBody || undefined
-    });
+    };
+    if (!testOnly && message.delivery) mailRoutingSendOnce_(message.delivery, function () { MailApp.sendEmail(data); });
+    else MailApp.sendEmail(data);
   } catch (error) {
     // 메일 서비스 오류 문구에 주소가 들어갈 수 있어 지우고 다시 알린다(REQ-ORGSETTINGS-006).
     const detail = String(error && error.message || error);

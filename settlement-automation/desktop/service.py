@@ -89,6 +89,7 @@ class SettlementService:
         self.settings = None
         self.history = None
         self._previewed = set()
+        self._previewed_mail_versions = {}
 
     def _configure(self, settings, paths):
         settings.validate()
@@ -244,14 +245,22 @@ class SettlementService:
             for delivery in state['deliveries'].values():
                 if delivery['status']=='sending': delivery['status']='uncertain'; changed=True
             if changed: self._save(state)
-            previews=self._reports(state)
+            routes = self._mail_routes(state)
+            previews=self._reports(state, routes)
             self._previewed.update((run_id,r.key) for r in previews)
+            self._previewed_mail_versions[run_id] = routes.version if routes else None
             return previews
 
-    def _reports(self,state):
+    def _mail_routes(self,state):
+        if state['test_mode'] or not self.settings.mail_routing_spreadsheet_id:
+            return None
+        return self.adapter.load_mail_routes(self.settings, self.paths)
+
+    def _reports(self,state,routes=None):
         from settlement_email import build_report_previews
         reports=build_report_previews(state['results'],date.fromisoformat(state['as_of']),
-                    self.settings.sheet_url,test_mode=state['test_mode'])
+                    self.settings.sheet_url,test_mode=state['test_mode'],mail_routes=routes,
+                    mail_org_version=self.settings.mail_routing_org_version)
         previews=[]
         for report in reports:
             delivery=state['deliveries'].get(report['key'],{})
@@ -268,6 +277,7 @@ class SettlementService:
         self._save(state)
 
     def send_selected(self,run_id: str,report_keys: list[str],resend: bool=False) -> dict[str,str]:
+        from mail_routing import reserve_delivery, complete_delivery, delivery_status
         if self.paths is None: raise RuntimeError('실행 또는 복구로 서비스를 먼저 연결해 주세요.')
         if not report_keys: return {}
         previewed=set(self._previewed)
@@ -275,7 +285,12 @@ class SettlementService:
         try:
             with ProcessLock(self.paths.data_root/'execution.lock'):
                 state=self._load(run_id)
-                reports={p.key:p for p in self._reports(state)}
+                routes = self._mail_routes(state)
+                if (routes.version if routes else None) != self._previewed_mail_versions.get(run_id):
+                    return {key:'preview_required' for key in report_keys}
+                reports={p.key:p for p in self._reports(state, routes)}
+                delivery_db = self.paths.data_root / 'mail-delivery.sqlite3'
+                delivery_date = state['as_of']
                 for key in dict.fromkeys(report_keys):
                     if key not in reports: statuses[key]='blocked'; continue
                     report=reports[key]
@@ -288,9 +303,21 @@ class SettlementService:
                         self.adapter.authenticate(self.settings,self.paths,self.secret_store)
                     except Exception:
                         statuses[key]='authentication_required'; continue
+                    if routes:
+                        updated = self._mail_routes(state)
+                        if not updated or (updated.version, updated.active_org_version) != (
+                            routes.version, routes.active_org_version
+                        ):
+                            for remaining in report_keys:
+                                statuses.setdefault(remaining,'preview_required')
+                            break
                     try:
+                        if routes and not reserve_delivery(delivery_db, delivery_date, key, routes.version, resend=resend):
+                            statuses[key] = 'sent' if delivery_status(delivery_db, delivery_date, key) == 'sent' else 'uncertain'
+                            continue
                         self._set_delivery(run_id,key,'sending')
                         provider_id=self.adapter.send(report)
+                        if routes: complete_delivery(delivery_db, delivery_date, key)
                         self._set_delivery(run_id,key,'sent',last_sent_at=datetime.now(timezone.utc).isoformat(),provider_id=provider_id)
                         statuses[key]='sent'
                     except DeliveryFailed:

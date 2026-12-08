@@ -17,6 +17,11 @@ function onOpen() {
     .addItem('중단한 적용 이어가기', 'resumeOrgSettings')
     .addItem('이전 적용을 초안으로 복원', 'restorePreviousOrgSettingsDraft')
     .addToUi();
+  SpreadsheetApp.getUi().createMenu('메일 수신 관리')
+    .addItem('설정 탭 준비', 'setupMailRouting')
+    .addItem('미리보기 및 적용', 'previewMailRouting')
+    .addItem('적용 이력에서 복원', 'restoreMailRouting')
+    .addToUi();
 }
 
 function orgAdminContext_() {

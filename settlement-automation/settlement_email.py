@@ -1,6 +1,7 @@
 import base64
 import html
 import json
+import re
 from collections import defaultdict
 from datetime import date, timedelta
 from email.message import EmailMessage
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from desktop.legacy_config import config
 from desktop.metrics import army_metrics, _settlement_is_known
+from mail_routing import reserve_delivery, complete_delivery, delivery_status
 
 
 ARMY_ORDER = ["신", "조", "명", "총", "석", "전", "영", "슬", "임"]
@@ -202,7 +204,25 @@ def _send(gmail_service, recipients, subject, text_body, html_body):
     return response.get("id")
 
 
-def send_reports(gmail_service, results, as_of, sheet_url, test_mode=False, scope="all"):
+def settlement_recipient_plan(routes, mail_org_version, admins, army_recipients, *, include_armies=True):
+    admin_to = list(admins)
+    groups = None
+    if routes:
+        admin_to = routes.recipients('SETTLEMENT_ADMIN', '', admins)
+        if include_armies:
+            groups = routes.configured_armies(mail_org_version)
+    if not include_armies:
+        return admin_to, {}, False
+    if groups is None:
+        return admin_to, {army: [army_recipients[army]] for army in ARMY_ORDER if army_recipients.get(army)}, False
+    return admin_to, {
+        key: routes.recipients('SETTLEMENT_ARMY', group, [army_recipients[key]] if army_recipients.get(key) else [])
+        for key, group in groups.items()
+    }, True
+
+
+def send_reports(gmail_service, results, as_of, sheet_url, test_mode=False, scope="all", *,
+                 mail_routes=None, mail_org_version=None, delivery_path=None):
     test_recipient = getattr(config, "TEST_RECIPIENT", DEFAULT_TEST_RECIPIENT)
     admins = getattr(config, "ADMIN_RECIPIENTS", DEFAULT_ADMIN_RECIPIENTS)
     army_recipients = getattr(config, "ARMY_RECIPIENTS", DEFAULT_ARMY_RECIPIENTS)
@@ -210,12 +230,33 @@ def send_reports(gmail_service, results, as_of, sheet_url, test_mode=False, scop
     for item in results:
         grouped[item["군"]].append(item)
 
+    admin_to, army_targets, custom_armies = settlement_recipient_plan(
+        None if test_mode else mail_routes, mail_org_version, admins, army_recipients, include_armies=scope != "overall"
+    )
+    if test_mode:
+        if not isinstance(test_recipient, str) or not re.fullmatch(r"[^\s,@;]+@[^\s,@;]+\.[^\s,@;]+", test_recipient):
+            raise ValueError('정착률 테스트 메일의 수신자 한 명을 확인해 주세요.')
+        admin_to = [test_recipient]
+
     sent = []
+    day = as_of.isoformat()
+    def deliver(key, recipients, subject, text, html_body):
+        if not recipients:
+            return
+        track = mail_routes and delivery_path and not test_mode
+        if track and not reserve_delivery(delivery_path, day, key, mail_routes.version):
+            if delivery_status(delivery_path, day, key) == 'sent':
+                return
+            raise RuntimeError('이전 정착률 메일의 전달 결과를 발송함에서 확인해 주세요.')
+        _send(gmail_service, recipients, subject, text, html_body)
+        if track:
+            complete_delivery(delivery_path, day, key)
+        sent.append({"report": "전체" if key == 'overall' else key.removeprefix('army:'), "recipients": recipients})
+
     prefix = "[테스트]" if test_mode else ""
-    admin_to = [test_recipient] if test_mode else admins
     title = "전체 새가족 정착률 현황"
-    _send(
-        gmail_service, admin_to,
+    deliver(
+        'overall', admin_to,
         f"{prefix}[새가족부] 전체 새가족 정착률 현황 - {as_of.isoformat()}",
         _plain_text(title, results, as_of, sheet_url),
         build_html(
@@ -223,27 +264,23 @@ def send_reports(gmail_service, results, as_of, sheet_url, test_mode=False, scop
             include_members=False,
         ),
     )
-    sent.append({"report": "전체", "recipients": admin_to})
 
     if scope == "overall":
         return sent
 
-    for army in ARMY_ORDER:
+    for army, targets in army_targets.items():
         items = grouped.get(army, [])
-        if not items:
+        if not items or not targets:
             continue
-        # 담당자 메일이 없는 군은 보고를 만들지도 보내지도 않는다.
-        if not army_recipients.get(army):
-            continue
-        recipients = [test_recipient] if test_mode else [army_recipients[army]]
+        recipients = [test_recipient] if test_mode else targets
         title = f"{army}군 새가족 정착률 현황"
-        _send(
-            gmail_service, recipients,
+        link = '' if custom_armies else sheet_url
+        deliver(
+            'army:' + army, recipients,
             f"{prefix}[새가족부] {army}군 새가족 정착률 현황 - {as_of.isoformat()}",
-            _plain_text(title, items, as_of, sheet_url),
-            build_html(title, items, as_of, sheet_url=sheet_url),
+            _plain_text(title, items, as_of, link),
+            build_html(title, items, as_of, sheet_url=link),
         )
-        sent.append({"report": army, "recipients": recipients})
     return sent
 
 
@@ -281,8 +318,7 @@ def mark_sent(project_dir, as_of, sent):
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def build_report_previews(results, as_of, sheet_url, *, test_mode=False):
-    """Desktop report content uses existing fixed recipient scope, never mutable CLI config."""
+def build_report_previews(results, as_of, sheet_url, *, test_mode=False, mail_routes=None, mail_org_version=None):
     from desktop.metrics import army_metrics
     metrics = army_metrics(results)
     complete = sum(item['completed_count'] for item in metrics)
@@ -290,24 +326,33 @@ def build_report_previews(results, as_of, sheet_url, *, test_mode=False):
     grouped = defaultdict(list)
     for item in results:
         grouped[item['군']].append(item)
-    definitions = [('overall','전체 새가족 정착률 현황',results,tuple(DEFAULT_ADMIN_RECIPIENTS),overall_ok)]
+    admins, armies, custom_armies = settlement_recipient_plan(
+        None if test_mode else mail_routes, mail_org_version, DEFAULT_ADMIN_RECIPIENTS, DEFAULT_ARMY_RECIPIENTS
+    )
+    definitions = [('overall','전체 새가족 정착률 현황',results,tuple(admins),overall_ok)]
     metrics_by_army = {item['army']:item for item in metrics}
-    for army in ARMY_ORDER:
-        if grouped.get(army):
-            definitions.append(('army:'+army,army+'군 새가족 정착률 현황',grouped[army],
-                                tuple(r for r in (DEFAULT_ARMY_RECIPIENTS.get(army),) if r),overall_ok and metrics_by_army[army]['completion_rate']>=.95))
+    report_armies = tuple(armies) if custom_armies else ARMY_ORDER
+    for army in report_armies:
+        items = grouped.get(army)
+        if items:
+            completion_rate = metrics_by_army[army]['completion_rate'] if army in metrics_by_army else (
+                sum(item.get('조회 상태') == '조회완료' for item in items) / len(items)
+            )
+            definitions.append(('army:'+army,army+'군 새가족 정착률 현황',items,
+                                tuple(armies.get(army, [])),overall_ok and completion_rate>=.95))
     # Unassigned/unknown groups have visible exclusion reasons and no recipients.
     for army in ('미배정','군 정보 검토'):
-        items = [p for p in results if (not p.get('군') if army=='미배정' else p.get('군') and p['군'] not in ARMY_ORDER)]
+        items = [p for p in results if (not p.get('군') if army=='미배정' else p.get('군') and p['군'] not in report_armies)]
         if items: definitions.append(('excluded:'+army,army,items,(),False))
     reports=[]
     for key,title,items,recipients,quality in definitions:
         recipients = (DEFAULT_TEST_RECIPIENT,) if test_mode and recipients else recipients
         enabled=quality and bool(recipients)
+        link = '' if custom_armies and key.startswith('army:') else sheet_url
         reports.append(dict(key=key,title=title,recipients=recipients,
             subject=(' [테스트]' if test_mode else '')+'[새가족부] '+title+' - '+as_of.isoformat(),
-            text=_plain_text(title,items,as_of,sheet_url),
+            text=_plain_text(title,items,as_of,link),
             html=build_html(title,items,as_of,grouped=grouped if key=='overall' else None,
-                            sheet_url=sheet_url,include_members=key!='overall'),
+                            sheet_url=link,include_members=key!='overall'),
             enabled=enabled,reason=None if enabled else ('운영 발송 대상 군이 아닙니다.' if key.startswith('excluded:') else '이 군의 담당자 메일이 없어 보내지 않습니다.' if key.startswith('army:') and not recipients else '전체와 해당 군의 조회 완료율이 95% 이상이어야 합니다.')))
     return reports

@@ -166,8 +166,13 @@ function migrateEducationCursorAndProcessPending() {
 }
 
 function processPendingAttendance_(options) {
-  // 메일을 보낼 실행은 시트를 바꾸기 전에 운영 연락처부터 확인한다(REQ-ORGSETTINGS-006).
-  if (options.sendEmail) educationContacts_();
+  if (options.sendEmail) {
+    const settings = educationMailSnapshot_(options.forceTestRecipient);
+    options = Object.assign({}, options, {
+      mailSettings: settings,
+      mailRecipients: educationMailRecipients_('EDUCATION_UPDATE', options.forceTestRecipient, settings)
+    });
+  }
   if (!options.dryRun) recoverEducationBatches_(options);
   const sourceSheet = getEducationSourceSheet_();
   const properties = PropertiesService.getScriptProperties();
@@ -225,7 +230,7 @@ function readEducationBatches_() {
   const groups = new Map();
   sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues().forEach(function (row, i) {
     if (!row[0]) return;
-    if (!groups.has(row[0])) groups.set(row[0], { row: i + 2, status: row[1], chunks: [] });
+    if (!groups.has(row[0])) groups.set(row[0], { id: row[0], row: i + 2, status: row[1], chunks: [] });
     groups.get(row[0]).chunks[Number(row[2])] = row[3];
   });
   const records = Array.from(groups.values()).map(function (item) {
@@ -263,7 +268,7 @@ function appendEducationRecord_(data, status) {
   const row = sheet.getLastRow() + 1;
   ensureEducationRows_(sheet, row + chunks.length - 1);
   sheet.getRange(row, 1, chunks.length, 4).setValues(chunks);
-  return {sheet: sheet, row: row, status: status, data: data};
+  return {id: id, sheet: sheet, row: row, status: status, data: data};
 }
 
 function resumeEducationBatch_(batch, options) {
@@ -309,7 +314,9 @@ function resumeEducationBatch_(batch, options) {
   if (batch.status === 'READY') {
     if (!shouldSendEducationReport_(batch.data.result)) stage('SENT');
     else if (options.sendEmail) {
-      sendEducationReport_(batch.data.result, '새 응답·복구 처리', options);
+      sendEducationReport_(batch.data.result, '새 응답·복구 처리', Object.assign({}, options, {
+        mailSlot: batch.id
+      }));
       stage('SENT');
     }
   }
@@ -792,7 +799,12 @@ function shouldSendEducationReport_(result) {
 }
 
 function sendEducationReport_(result, label, options) {
-  sendEducationEmail_(createEducationReportMessage_(result, label, options));
+  const settings = options.mailSettings === undefined ? educationMailSnapshot_(options.forceTestRecipient) : options.mailSettings;
+  const recipients = options.mailRecipients ||
+    educationMailRecipients_('EDUCATION_UPDATE', options.forceTestRecipient, settings);
+  const message = createEducationReportMessage_(result, label, Object.assign({}, options, { mailRecipients: recipients }));
+  if (settings && options.mailSlot) message.delivery = mailRoutingDelivery_(settings, 'EDUCATION_UPDATE', '', options.mailSlot);
+  sendEducationEmail_(message);
 }
 
 function createEducationReportMessage_(result, label, options) {
@@ -853,14 +865,15 @@ function createEducationReportMessage_(result, label, options) {
     EDUCATION_AUTOMATION.sourceSpreadsheetId +
     '/edit#gid=679249123">원본 출석 응답 열기</a></p>';
   html += '<p style="color:#6b7280;font-size:12px">' +
-    escapeEducationHtml_(describeEducationRecipients_(forceTestRecipient)) +
+    escapeEducationHtml_(describeEducationRecipients_(forceTestRecipient, options && options.mailRecipients)) +
     '</p></div>';
 
   return {
     subject: subject,
     body: body,
     htmlBody: html,
-    forceTestRecipient: forceTestRecipient
+    forceTestRecipient: forceTestRecipient,
+    recipients: options && options.mailRecipients
   };
 }
 
@@ -868,13 +881,25 @@ function createEducationReportMessage_(result, label, options) {
  * 메일 하단에 실제 수신 대상을 그대로 적습니다.
  * 운영 모드에서 '한 명에게만 발송'이라고 잘못 안내하던 문구를 대체합니다.
  */
-function describeEducationRecipients_(forceTestRecipient) {
+function describeEducationRecipients_(forceTestRecipient, recipients) {
   const contacts = educationContacts_();
   if (forceTestRecipient || EDUCATION_AUTOMATION.mode !== 'PRODUCTION') {
     return '이 메일은 테스트 발송이라 ' +
       contacts.testRecipient + ' 한 명에게만 전달됩니다.';
   }
-  return '이 메일은 운영 수신자 ' + contacts.admins.length + '명에게 발송됩니다.';
+  return '이 메일은 운영 수신자 ' + (recipients || contacts.admins).length + '명에게 발송됩니다.';
+}
+
+function educationMailSnapshot_(forceTestRecipient) {
+  return !forceTestRecipient && EDUCATION_AUTOMATION.mode === 'PRODUCTION' &&
+    typeof readMailRoutes_ === 'function' ? readMailRoutes_() : null;
+}
+
+function educationMailRecipients_(route, forceTestRecipient, settings) {
+  const contacts = educationContacts_();
+  if (forceTestRecipient || EDUCATION_AUTOMATION.mode !== 'PRODUCTION') return [contacts.testRecipient];
+  const snapshot = settings === undefined ? educationMailSnapshot_(forceTestRecipient) : settings;
+  return snapshot ? resolveMailRecipients_(snapshot, route, '', contacts.admins) : contacts.admins;
 }
 
 /**
@@ -1063,6 +1088,7 @@ function sendEducationEmail_(message) {
     return v.trim();
   }).filter(Boolean)));
 
+  if (!testOnly && !uniqueRecipients.length) return;
   if (testOnly) {
     if (uniqueRecipients.length !== 1 ||
         uniqueRecipients[0].toLowerCase() !== String(contacts.testRecipient || '').trim().toLowerCase()) {
@@ -1071,12 +1097,14 @@ function sendEducationEmail_(message) {
   }
 
   try {
-    MailApp.sendEmail({
+    const data = {
       to: uniqueRecipients.join(','),
       subject: (testOnly ? '[TEST] ' : '') + message.subject,
       body: message.body || 'HTML 메일입니다.',
       htmlBody: message.htmlBody || undefined
-    });
+    };
+    if (!testOnly && message.delivery) mailRoutingSendOnce_(message.delivery, function () { MailApp.sendEmail(data); });
+    else MailApp.sendEmail(data);
   } catch (error) {
     // 메일 서비스 오류 문구에 주소가 들어갈 수 있어 지우고 다시 알린다(REQ-ORGSETTINGS-006).
     const detail = String(error && error.message || error);

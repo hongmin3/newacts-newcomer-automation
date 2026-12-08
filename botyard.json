@@ -57,6 +57,8 @@
     "tests/registration-menu.test.js",
     "tests/visitor-2027.test.js",
     "tests/visitor-sync.test.js",
-    "tests/ops-contacts.test.js"
+    "tests/ops-contacts.test.js",
+    "tests/mail-routing.test.js",
+    "settlement-automation/tests/test_mail_routing.py"
   ]
 }

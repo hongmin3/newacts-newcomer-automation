@@ -22,6 +22,8 @@ class AppSettings:
     roster_end: str | None = None
     army_order: tuple[str, ...] = ('신', '조', '명', '총', '석', '전', '영', '슬', '임')
     min_query_completion_rate: float = 0.95
+    mail_routing_spreadsheet_id: str = ''
+    mail_routing_org_version: str = ''
 
     def validate(self):
         for name in ('sheet_url', 'source_sheet_name', 'result_sheet_name',
@@ -29,6 +31,9 @@ class AppSettings:
             value = getattr(self, name)
             if not isinstance(value, str) or (name != 'dimode_account' and not value.strip()):
                 raise ValueError('설정의 문자 항목 형식이 올바르지 않습니다.')
+        for name in ('mail_routing_spreadsheet_id', 'mail_routing_org_version'):
+            if not isinstance(getattr(self, name), str):
+                raise ValueError('메일 설정 연결 값은 문자로 입력해 주세요.')
         for name in ('roster_start', 'roster_end'):
             value = getattr(self, name)
             if value is not None:

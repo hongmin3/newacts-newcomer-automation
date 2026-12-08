@@ -20,6 +20,7 @@ from settlement_email import (
     mark_sent,
     send_reports,
 )
+from mail_routing import read_mail_routes
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -835,6 +836,17 @@ def main():
         return
     options = RunOptions(as_of=as_of, limit=args.limit)
     service, gmail_service = get_google_services()
+    mail_options = {}
+    if not args.test_email and (args.send_email or args.email_from_csv):
+        from desktop.runtime import RuntimePaths
+        book_id = getattr(config, "MAIL_ROUTING_SPREADSHEET_ID", "")
+        routes = read_mail_routes(service, book_id)
+        if routes:
+            mail_options = {
+                'mail_routes': routes,
+                'mail_org_version': getattr(config, "MAIL_ROUTING_ORG_VERSION", ""),
+                'delivery_path': RuntimePaths.for_user(Path.home()).data_root / 'mail-delivery.sqlite3',
+            }
     if args.email_from_csv:
         results = load_previous_results()
         if not results:
@@ -851,7 +863,7 @@ def main():
         )
         sent = send_reports(
             gmail_service, results, as_of, sheet_url,
-            test_mode=args.test_email, scope=args.email_scope,
+            test_mode=args.test_email, scope=args.email_scope, **mail_options,
         )
         print(
             f"기존 CSV 메일 발송 완료: {len(sent)}통 / 조회 완료율 {completion_rate:.1%} / "
@@ -924,7 +936,7 @@ def main():
         completion_rate = ensure_safe_to_email(results)
         sent = send_reports(
             gmail_service, results, as_of, sheet_url,
-            test_mode=args.test_email, scope=args.email_scope,
+            test_mode=args.test_email, scope=args.email_scope, **mail_options,
         )
         print(
             f"메일 발송 완료: {len(sent)}통 / 조회 완료율 {completion_rate:.1%} / "

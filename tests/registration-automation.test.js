@@ -166,10 +166,10 @@ assert.match(
   maintenanceSource,
   /normalizeRegistrationName_\(currentName\) !==\s*\n\s*normalizeRegistrationName_\(match\.name\)/
 );
-// 정기 실행 메일도 테스트 수신자 한 명에게만 갑니다(운영 연락처 탭이 있으면 그 값, REQ-ORGSETTINGS-006).
+// 정기 실행 메일은 유지관리 경로에서 한 명을 확인합니다.
 assert.match(
   maintenanceSource,
-  /recipients: \[registrationTestRecipient_\(\)\]/
+  /registrationMailRecipients_\('REG_MAINTENANCE', options\.forceTestRecipient, settings\)/
 );
 
 // --- 군 현황판 열 배치 (TEST-REG-003) -------------------------------------
@@ -658,10 +658,10 @@ Array.from(attention).forEach((item) => {
   assert.ok(mailHtml.includes(item.name),
     `HTML 메일에 빠진 사람이 있습니다: ${item.name}`);
 });
-// 이 메일은 테스트 수신자 한 명에게만 갑니다(주소 자체는 위 수신자 안전장치 검사에서 고정).
+// 기존 방식의 유지관리 메일은 운영 연락처의 테스트 주소 한 명을 사용합니다.
 assert.match(
   maintenanceSource,
-  /recipients: \[registrationTestRecipient_\(\)\]/,
+  /route === 'REG_MAINTENANCE' \? \[contacts\.testRecipient\]/,
   '정기 실행 메일은 테스트 수신자 한 명에게만 가야 합니다'
 );
 
