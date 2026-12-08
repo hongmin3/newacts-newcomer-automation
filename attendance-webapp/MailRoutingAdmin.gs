@@ -8,6 +8,10 @@ function mailRoutingAdminContext_() {
   if (explicit != null && !mailRouteText_(explicit)) throw new Error('메일 설정 파일 연결을 확인해 주세요.');
   const dedicated = explicit || context.props.getProperty('OPS_CONTACTS_SPREADSHEET_ID');
   if (dedicated && dedicated !== context.book.getId()) context.book = SpreadsheetApp.openById(dedicated);
+  const writer = context.book.getSheetByName('_알림_관리전환');
+  if (writer && writer.getRange(1,1).getValue() === 'CONTACT_ADMIN') {
+    throw new Error('군·팀 설정 파일의 새가족 알림 관리 화면에서 변경해 주세요.');
+  }
   const members = new Set(context.admins);
   let pageToken;
   do {

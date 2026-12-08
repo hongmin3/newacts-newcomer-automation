@@ -106,10 +106,11 @@ function readMailRouteVersion_(sheet, version) {
   let settings;
   try { settings = JSON.parse(json); }
   catch (_) { throw new Error('메일 적용본의 형식을 확인해 주세요.'); }
-  if (!settings || settings.format !== 1 || !settings.orgVersion ||
+  if (!settings || ![1, 2].includes(settings.format) || !settings.orgVersion ||
       !Array.isArray(settings.groups) || !settings.routes || mailRouteDigest_(json) !== digest) {
     throw new Error('메일 적용본을 다시 적용해 주세요.');
   }
+  if (settings.format === 2) validateAppliedOpsContacts_(settings.contacts);
   return Object.assign(settings, { version: version });
 }
 
@@ -136,6 +137,12 @@ function readMailRoutes_() {
   const settings = readMailRouteBook_(book, explicit != null || Boolean(activated));
   if (settings && activated !== id) props.setProperty('MAIL_ROUTING_ACTIVE_SOURCE', id);
   return settings;
+}
+
+let runtimeMailRoutes_;
+function readRuntimeMailRoutes_() {
+  if (runtimeMailRoutes_ === undefined) runtimeMailRoutes_ = readMailRoutes_();
+  return runtimeMailRoutes_;
 }
 
 function checkMailRouteOrganization_(settings, organization) {

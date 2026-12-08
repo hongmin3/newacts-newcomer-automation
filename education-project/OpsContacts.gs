@@ -91,15 +91,28 @@ function normalizeOpsContact_(kind, value) {
     : digits.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
 }
 
+function validateAppliedOpsContacts_(contacts) {
+  if (!contacts || typeof contacts !== 'object') throw new Error('적용판의 운영 연락처를 확인해 주세요.');
+  OPS_CONTACT_KINDS.forEach(function (kind) {
+    const values = contacts[kind.key];
+    if (!Array.isArray(values) || values.length > 50 || new Set(values).size !== values.length ||
+        (kind.key === 'testRecipient' ? values.length !== 1 : kind.type === 'email' && !values.length) ||
+        values.some(function (value) { return typeof value !== 'string' || normalizeOpsContact_(kind, value) !== value; })) {
+      throw new Error('적용판의 ' + kind.label + '를 확인해 주세요.');
+    }
+  });
+}
+
 /**
  * 항목마다 설정 탭 값(사용 중인 값이 있을 때) 또는 넘겨받은 코드 값을 돌려준다.
  * 설정 파일·탭·형식에 문제가 있으면 예외를 낸다. 오류 문구에는 값을 넣지 않는다.
  */
 function readOperationalContacts_(defaults) {
-  const entries = readOpsContactsSheet_();
+  const approved = typeof readRuntimeMailRoutes_ === 'function' ? readRuntimeMailRoutes_() : null;
+  const entries = approved && approved.format === 2 ? approved.contacts : readOpsContactsSheet_();
   const contacts = {};
   OPS_CONTACT_KINDS.forEach(function (kind) {
-    const fromSheet = entries && entries[kind.key].length ? entries[kind.key] : null;
+    const fromSheet = entries && (approved && approved.format === 2 || entries[kind.key].length) ? entries[kind.key] : null;
     contacts[kind.key] = {
       label: kind.label,
       type: kind.type,

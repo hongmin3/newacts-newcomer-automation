@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>새가족 알림 관리</title>
+  <style>
+    :root { color-scheme:light; --ink:#182635; --sub:#4a5a69; --line:#d6dfe7; --accent:#155782; --paper:#fff; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; padding:20px; color:var(--ink); background:var(--paper); font:15px/1.5 "Apple SD Gothic Neo","맑은 고딕",sans-serif; }
+    h1, h2, p { margin:0 0 8px; } h1 { font-size:25px; } h2 { font-size:18px; }
+    section { border-top:1px solid var(--line); padding:16px 0; }
+    .sub { color:var(--sub); } .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+    .field { min-width:0; } label { font-weight:600; display:block; margin-bottom:4px; }
+    textarea, input:not([type=checkbox]), select { display:block; width:100%; padding:8px; border:1px solid #9eafbd; border-radius:4px; font:inherit; color:inherit; background:white; }
+    textarea { min-height:74px; resize:vertical; } select { margin:8px 0; }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+    button { font:inherit; border:1px solid var(--accent); color:var(--accent); background:white; border-radius:4px; padding:8px 14px; cursor:pointer; }
+    button.primary { background:var(--accent); color:white; }
+    button:disabled { opacity:.55; cursor:default; } button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid #6cace2; outline-offset:2px; }
+    details { border-bottom:1px solid var(--line); padding:8px 0; } summary { cursor:pointer; font-weight:600; }
+    ul { margin:6px 0; padding-left:22px; }
+    #status { white-space:pre-wrap; color:var(--sub); margin-top:8px; } #status.error { color:#a52c25; }
+    #review li { overflow-wrap:anywhere; margin:4px 0; }
+    @media (max-width:620px) { body { padding:14px; } .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <h1>새가족 알림 관리</h1>
+  <p id="term" class="sub"></p>
+  <p id="status" role="status" aria-live="polite">현재 설정을 읽는 중입니다.</p>
+  <form id="editor" hidden>
+    <section aria-labelledby="contacts-title">
+      <h2 id="contacts-title">공통 연락처</h2>
+      <p class="sub">주소나 번호는 한 줄에 하나씩 적습니다. 담당자에는 해당 목록의 이름이나 역할을 적습니다.</p>
+      <div id="contacts" class="grid"></div>
+      <label id="no-phones" hidden><input id="confirm-no-phones" type="checkbox">문자공지에서 임원 번호를 모두 뺍니다.</label>
+    </section>
+    <section aria-labelledby="routes-title">
+      <h2 id="routes-title">메일별 수신자</h2>
+      <div id="routes"></div>
+    </section>
+    <section aria-labelledby="year-title">
+      <h2 id="year-title">군 개편 확인</h2>
+      <ul id="year"></ul>
+      <label id="year-check" hidden><input id="confirm-year" type="checkbox">유지·신설·종료 군을 확인했으며 이번에 군별 수료 수신처도 적용합니다.</label>
+      <div id="next-year" hidden>
+        <p id="next-description" class="sub"></p>
+        <button id="prepare-year" type="button">다음 회기 준비 초안 저장</button>
+      </div>
+      <div id="prepared" hidden>
+        <p id="prepared-description" class="sub"></p>
+        <button id="load-year" type="button">보관한 회기 초안에서 수신처 불러오기</button>
+      </div>
+    </section>
+    <section id="history" hidden>
+      <h2>이전 설정 복원</h2>
+      <label for="past-version">보존한 판</label>
+      <select id="past-version"></select>
+      <button id="restore" type="button">선택한 판을 초안으로 불러오기</button>
+    </section>
+    <div class="controls">
+      <button id="preview" type="submit">변경 미리보기</button>
+      <button id="apply" class="primary" type="button" disabled>확인한 설정 적용</button>
+    </div>
+    <section id="review" aria-labelledby="review-title" hidden>
+      <h2 id="review-title">적용할 변경</h2>
+      <ul id="changes"></ul>
+    </section>
+  </form>
+  <script>
+    'use strict';
+    const find = id => document.getElementById(id);
+    const labels = {
+      educationAdmins:'교육 공통 수신자', registrationAdmins:'등록 공통 수신자',
+      testRecipient:'시험 수신자', executivePhones:'문자공지 임원 번호'
+    };
+    let state, approved, busy = false;
+    const fields = new Map();
+    let routeFields = [];
+    function element(tag, text) {
+      const el = document.createElement(tag);
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+    function field(parent, name, tag, id, value) {
+      const title = element('label', name);
+      title.htmlFor = id;
+      const input = element(tag);
+      input.id = id; input.value = value || '';
+      parent.append(title, input);
+      return input;
+    }
+    function status(message, error) {
+      find('status').textContent = message;
+      find('status').classList.toggle('error', Boolean(error));
+    }
+    function buttons(active) {
+      busy = active;
+      find('editor').inert = active;
+      find('preview').disabled = active;
+      find('apply').disabled = active || !approved;
+    }
+    function resetApproval() {
+      approved = undefined;
+      find('review').hidden = true;
+      buttons(busy);
+    }
+    function render(next) {
+      state = next; fields.clear(); routeFields = [];
+      find('term').textContent = '활성 ' + next.term + '년 · 수신 설정 ' + (next.priorTerm || '회기 미기록') +
+        (next.priorTerm ? '년' : '') + ' · 판 ' + next.version;
+      const contacts = find('contacts');
+      const routes = find('routes');
+      contacts.replaceChildren(); routes.replaceChildren(); find('year').replaceChildren();
+      Object.entries(labels).forEach(([key,label]) => {
+        const pane = element('div'); pane.className = 'field'; contacts.append(pane);
+        const values = field(pane,label,'textarea','contact-'+key,(next.contacts[key] || []).join('\n'));
+        const note = field(pane,'담당자 또는 역할','input','note-'+key,next.notes[key]);
+        fields.set(key,{values,note});
+      });
+      const phones = fields.get('executivePhones').values;
+      const confirmNoPhones = find('confirm-no-phones');
+      confirmNoPhones.checked = false;
+      function showPhoneConfirmation() {
+        const empty = !phones.value.split(/[\n,]+/).some(value => value.trim());
+        find('no-phones').hidden = !next.hasExecutivePhones || !empty;
+        if (!empty) confirmNoPhones.checked = false;
+      }
+      phones.addEventListener('input',showPhoneConfirmation); showPhoneConfirmation();
+      next.editors.forEach((item,i) => {
+        const name = item.label + (item.scope === '전체' ? '' : ' · '+item.scope);
+        const pane = element('details'); pane.append(element('summary',name)); routes.append(pane);
+        if (!item.connected) {
+          pane.append(element('p',item.key==='ONLINE_REGISTRATION'?'발송 프로젝트를 확인한 뒤 연결할 수 있습니다.':
+            '현재 발송기 또는 군 편성의 연결 확인이 필요합니다.'));
+          return;
+        }
+        const select = field(pane,'발송 상태','select','route-'+i,'');
+        const choices = ['적용','발송 중지'].concat(item.group ? ['수신자 없음'] : ['기존 방식']);
+        choices.forEach(choice => select.append(element('option',choice)));
+        select.value = item.state;
+        const values = field(pane,'받는 사람 주소','textarea','address-'+i,item.values);
+        const note = field(pane,'담당자 또는 역할','input','route-note-'+i,item.note);
+        function sync() { values.disabled = select.value !== '적용'; }
+        select.addEventListener('change',sync); sync();
+        routeFields.push({item,select,values,note});
+      });
+      [['carried','유지 후보'],['added','신설'],['retired','종료']].forEach(([key,label]) => {
+        if (next.year[key].length) find('year').append(element('li',label+' · '+next.year[key].map(item=>
+          item.previousLabel && item.previousLabel !== item.label ? item.previousLabel+' → '+item.label : item.label).join(', ')));
+      });
+      find('year-check').hidden = next.orgVersion === next.priorOrgVersion || !routeFields.some(row=>row.item.group);
+      find('confirm-year').checked = false;
+      find('next-year').hidden = !next.nextYear;
+      if (next.nextYear) {
+        const comparison = next.nextYear.comparison;
+        find('next-description').textContent = next.nextYear.term+'년 편성 초안 · 유지 후보 '+
+          comparison.carried.map(x=>x.label).join(', ')+' · 신설 '+comparison.added.map(x=>x.label).join(', ')+
+          ' · 종료 '+comparison.retired.map(x=>x.label).join(', ');
+      }
+      find('prepared').hidden = !next.prepared;
+      if (next.prepared) {
+        find('load-year').hidden = !next.prepared.valid;
+        find('prepared-description').textContent = next.prepared.valid
+          ? '보관한 회기 초안의 유지 후보만 불러올 수 있습니다. 새 군은 별도로 확인합니다.'
+          : '보관한 회기 초안과 현재 설정의 기준이 다릅니다. 새 편성을 다시 확인해 주세요.';
+      }
+      find('history').hidden = !next.archived.length;
+      const past = find('past-version');
+      past.replaceChildren();
+      next.archived.forEach(row => {
+        const option = element('option',row.at+' · '+row.version);
+        option.value = row.version; past.append(option);
+      });
+      find('editor').hidden = false;
+      status('현재 설정을 불러왔습니다.');
+      resetApproval(); buttons(false);
+    }
+    function payload() {
+      const contacts = {}, notes = {};
+      fields.forEach((row,key) => { contacts[key] = row.values.value; notes[key] = row.note.value; });
+      const confirmYear = find('confirm-year').checked;
+      const groupChanged = row => row.item.restoredGroup || row.select.value !== row.item.state ||
+        row.values.value !== row.item.values || row.note.value !== row.item.note;
+      const annual = state.orgVersion !== state.priorOrgVersion;
+      return {version:state.version,orgVersion:state.orgVersion,contacts,notes,
+        restored:state.restored || '',
+        confirmYear, confirmNoPhones:find('confirm-no-phones').checked,
+        editors:routeFields.filter(row=>!row.item.group || annual && confirmYear || groupChanged(row))
+          .map(row=>({key:row.item.key,group:row.item.group,state:row.select.value,
+          values:row.values.value,note:row.note.value}))};
+    }
+    function fail(error) {
+      resetApproval(); buttons(false); status(error && error.message || '설정을 확인하지 못했습니다.',true);
+    }
+    find('editor').addEventListener('input',resetApproval);
+    find('prepare-year').addEventListener('click',() => {
+      if (!state.nextYear || busy) return;
+      resetApproval(); buttons(true);
+      google.script.run.withFailureHandler(fail).withSuccessHandler(result => {
+        buttons(false); status(result.term+'년 준비 초안을 저장했습니다. 현재 발송에는 영향이 없습니다.');
+      }).contactAdminPrepareNextYear(state.version,state.orgVersion,state.nextYear.revision);
+    });
+    find('restore').addEventListener('click',() => {
+      if (busy || !find('past-version').value) return;
+      resetApproval(); buttons(true);
+      google.script.run.withFailureHandler(fail).withSuccessHandler(view => {
+        render(view); status('이전 판을 초안으로 불러왔습니다. 미리보기를 거쳐 적용해 주세요.');
+      }).contactAdminRestoreDraft(find('past-version').value);
+    });
+    find('load-year').addEventListener('click',() => {
+      if (busy || !state.prepared?.valid) return;
+      const byId = new Map(state.prepared.candidates.map(entry=>[entry.id,entry.candidate]));
+      routeFields.filter(row=>row.item.key==='COMPLETION_ARMY').forEach(row=>{
+        const candidate = byId.get(row.item.group);
+        if (!candidate) return;
+        row.select.value = candidate.state;
+        row.values.value = candidate.to.join('\n');
+        row.note.value = candidate.note || '';
+        row.select.dispatchEvent(new Event('change'));
+      });
+      resetApproval(); status('승계 후보를 불러왔습니다. 새 회기 수신자를 검토해 주세요.');
+    });
+    find('editor').addEventListener('submit',event => {
+      event.preventDefault();
+      if (busy) return;
+      resetApproval(); buttons(true); status('변경 내용을 확인하는 중입니다.');
+      const input = payload();
+      google.script.run.withFailureHandler(fail).withSuccessHandler(result => {
+        if (JSON.stringify(payload()) !== JSON.stringify(input)) {
+          resetApproval(); buttons(false); status('입력값이 바뀌었습니다. 다시 미리봐 주세요.'); return;
+        }
+        const changes = find('changes'); changes.replaceChildren();
+        result.changes.forEach(change => {
+          const before = [change.beforeState, change.before.join(', ')].filter(Boolean).join(' · ') || '없음';
+          const after = [change.afterState, change.after.join(', ')].filter(Boolean).join(' · ') || '없음';
+          changes.append(element('li',change.label+' · '+before+(change.noteBefore?' ('+change.noteBefore+')':'')+
+            ' → '+after+(change.noteAfter?' ('+change.noteAfter+')':'')));
+        });
+        find('review').hidden = false;
+        if (!result.changes.length) { changes.append(element('li','바뀌는 값이 없습니다.')); }
+        approved = result.changes.length ? {input, token:result.token} : undefined;
+        status(result.changes.length?'수신처를 확인한 뒤 적용해 주세요.':'현재 값과 같습니다.');
+        buttons(false);
+      }).contactAdminPreview(input);
+    });
+    find('apply').addEventListener('click',() => {
+      if (!approved || busy) return;
+      const request = approved;
+      buttons(true); status('확인한 설정을 적용하는 중입니다.');
+      google.script.run.withFailureHandler(fail).withSuccessHandler(result => {
+        resetApproval(); buttons(true); status('설정을 적용했습니다. 판 '+result.version);
+        google.script.run.withSuccessHandler(render).withFailureHandler(fail).contactAdminLoad();
+      }).contactAdminApply(request.input,request.token);
+    });
+    google.script.run.withSuccessHandler(render).withFailureHandler(fail).contactAdminLoad();
+  </script>
+</body>
+</html>

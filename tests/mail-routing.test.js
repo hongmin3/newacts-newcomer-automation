@@ -99,7 +99,7 @@ assert.throws(() => context.mailRoutingSendOnce_(uncertain, () => { attempted++;
 assert.equal(attempted, 2);
 
 const source = fs.readFileSync(path.join(__dirname, '../attendance-webapp/MailRouting.gs'), 'utf8');
-for (const project of ['education-project', 'registration-project']) {
+for (const project of ['education-project', 'registration-project', 'contact-admin']) {
   const copy = fs.readFileSync(path.join(__dirname, '..', project, 'MailRouting.gs'), 'utf8');
   assert.equal(copy, source);
   new vm.Script(copy);
@@ -124,4 +124,24 @@ for (const [file, helper, sender, route] of [
   gateway.context[sender]({ subject: 'fixture', recipients: [], forceTestRecipient: false });
   assert.equal(gateway.sent.length, 2);
 }
+
+const completion = load('registration-project/등록 새가족 새가족교육 수료현황 자동화.gs');
+const registrations = completion.context;
+let active = org;
+const current = Object.assign({},approved,{managedCompletion:true});
+registrations.REGISTRATION_AUTOMATION = {mode:'PRODUCTION'};
+registrations.registrationMailSnapshot_ = () => current;
+registrations.registrationMailDate_ = () => '2027-01-01';
+registrations.registrationMailRecipients_ = (_route,test) => test ? ['test@example.com'] : ['overall@example.com'];
+registrations.readRegistrationOrg_ = () => active;
+registrations.registrationGroups_ = config => config.groups;
+registrations.mailRouteGroupId_ = group => group.id;
+registrations.resolveMailRecipients_ = (settings,key,id,legacy) => resolve(key,id,legacy,settings);
+assert.deepEqual(values(registrations.registrationReportingRecipients_({}).groups.get('예')),['army@example.com']);
+active = Object.assign({},org,{id:'term-2'});
+const held = registrations.registrationReportingRecipients_({});
+assert.deepEqual(values(held.groups.get('예')),[]);
+assert.deepEqual(values(held.admins),['overall@example.com']);
+assert.equal(registrations.registrationReportingRecipients_({forceTestRecipient:true}).groups,null);
+assert.equal(completion.sent.length,0);
 console.log('메일 수신 설정의 범위·적용본·프로젝트 공통 코드 검증 통과');

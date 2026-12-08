@@ -62,10 +62,11 @@ for (const parts of GS_FILES) {
     `${parts.join('/')}: 스크립트 속성을 통째로 지우는 경로가 있다`);
 }
 
-// ── NFR-SYNC-001: 매니페스트 한 곳에서 네 프로젝트를 관리한다 ───────────────
+// ── NFR-SYNC-001: 매니페스트 한 곳에서 운영 프로젝트를 관리한다 ───────────────
 const manifest = JSON.parse(read('scripts', 'apps-script-projects.json'));
 assert.ok(Array.isArray(manifest.projects), 'projects 배열이 없다');
-assert.equal(manifest.projects.length, 4, `프로젝트가 4개가 아니다: ${manifest.projects.length}`);
+assert.deepEqual(manifest.projects.map(project => project.name).sort(),
+  ['attendance-webapp', 'contact-admin', 'education', 'intensive-training', 'registration']);
 
 const dirs = new Set();
 for (const project of manifest.projects) {

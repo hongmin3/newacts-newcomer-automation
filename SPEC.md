@@ -78,7 +78,7 @@
 | Apps Script 트리거 | Apps Script 화면의 트리거 메뉴에 등록한 예약 실행이다. 정해진 요일·시간대가 되거나 제출 같은 일이 생기면 함수를 실행한다 |
 | 집중교육 | 일반 교육과 따로 진행하는 교육이다. 참석 결과를 교육 출석 현황에 합친다 |
 | 동기화 도구(`scripts/apps-script.mjs`) | 저장소 코드와 운영 중인 Apps Script 코드를 비교하고, 가져오고, 올리고, 배포하는 도구다 |
-| 매니페스트(`scripts/apps-script-projects.json`) | 네 Apps Script 프로젝트의 script ID를 모아 둔 파일이다 |
+| 매니페스트(`scripts/apps-script-projects.json`) | 운영 Apps Script 프로젝트의 script ID를 모아 둔 파일이다 |
 | clasp refresh token | clasp(Apps Script 명령줄 도구)가 사용자 홈에 저장한 로그인 정보다. 동기화 도구가 다시 쓴다 |
 | 이스케이프 | 사용자가 넣은 글자가 HTML 코드로 해석되지 않게 특수 문자를 바꿔 넣는 것이다 |
 | 마스킹 | 전화번호 일부를 가려서 보여 주는 것이다 |
@@ -109,7 +109,7 @@
 
 ## 3. 시스템 구성
 
-네 개의 서로 독립된 Apps Script 프로젝트와, 이 컴퓨터에서 도는 Python 정착률 자동화 하나로 이루어진다. Apps Script는 디렉터리 하나가 프로젝트 하나다.
+서로 독립된 Apps Script 프로젝트 다섯 개와 이 컴퓨터에서 도는 Python 정착률 자동화로 이루어진다. Apps Script는 디렉터리 하나가 프로젝트 하나다.
 
 같은 디렉터리의 `.gs` 파일은 전역 설정과 공통 함수를 함께 쓴다. 그래서 따로 떼어 독립 스크립트로 나누지 않는다.
 
@@ -119,6 +119,7 @@
 | 교육 관리 | 새 응답 반영, 집중교육 합치기, 문자공지 명단, 교육 메일 발송 관문 | `education-project/` |
 | 등록·보고 | 등록 정보 자동 보정, 군 현황판, 수료현황, 주간 보고 메일, 결산 | `registration-project/` |
 | 집중교육 신청 | Form과 관리자·공개 Spreadsheet 설치, 제출 때 즉시 동기화 | `intensive-training-application/` |
+| 알림 관리 | 군·팀 설정 파일에서 메일 수신자와 문자공지 임원 번호를 미리보고 적용 | `contact-admin/` |
 | 동기화 도구 | 저장소와 운영 코드 비교·가져오기·올리기·배포(`diff`/`pull`/`push`/`deploy`) | `scripts/apps-script.mjs` |
 | 정적 검증 | Apps Script API를 부르지 않고 이 컴퓨터에서 돌리는 함수·소스 검사 | `tests/` |
 | 정착률 | 디모데 출결로 새가족 정착률을 계산해 `정착률` 탭을 갱신하고, 마지막 화요일에 월간 메일을 보낸다 | `settlement-automation/` |
@@ -1017,7 +1018,7 @@ TEST-PERF-001
 
 저장소 코드가 운영 중인 Apps Script 코드와 같아야 한다. 다르면 그 차이가 드러나야 한다.
 
-- 네 프로젝트의 script ID는 매니페스트 한 곳(`scripts/apps-script-projects.json`)에서 관리한다.
+- 운영 프로젝트의 script ID는 매니페스트 한 곳(`scripts/apps-script-projects.json`)에서 관리한다.
 - `diff`로 운영 파일과 로컬 파일이 같은지, 다른지, 한쪽에만 있는지 확인한다.
 - `push`는 그 프로젝트의 파일 전체를 바꾼 뒤 **다시 읽어서 같은지 확인**한다. 여전히 다르면 실패로 보고한다.
 - 웹앱은 버전을 고정해 배포한다. 그래서 코드를 올리는 것만으로는 사용자 화면이 바뀌지 않는다. 새 버전을 만들어 기존 배포에 연결해야 한다.
@@ -1066,7 +1067,7 @@ TEST-PERF-001
 | 예배 구분 기준 시각 | 교육 설정 객체 | 13:30 | 이전은 4부, 이후는 5부 |
 | 조회 기간·고정 시작일 | 문자공지 설정 객체 | 15주 / 고정일 | 문자공지 대상을 찾는 범위 |
 | 허용 주차·군·성별 | 웹앱 설정 객체 | 1~4주차 / 군 목록 | 서버에서 확인하는 기준 |
-| script ID 매니페스트 | `scripts/apps-script-projects.json` | 필수 | 동기화 대상 네 프로젝트 |
+| script ID 매니페스트 | `scripts/apps-script-projects.json` | 필수 | 동기화 대상인 운영 프로젝트 |
 | clasp refresh token | 사용자 홈의 clasp 설정 파일 | 필수 | 저장소에 두지 않는다 |
 
 웹앱·교육·등록의 공통 설정과 문자공지 설정은 `Object.freeze`로 바꿀 수 없게 막는다. 집중교육 신청 설정은 일반 객체다.

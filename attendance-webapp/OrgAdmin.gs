@@ -18,10 +18,12 @@ function onOpen() {
     .addItem('이전 적용을 초안으로 복원', 'restorePreviousOrgSettingsDraft')
     .addToUi();
   SpreadsheetApp.getUi().createMenu('메일 수신 관리')
-    .addItem('설정 탭 준비', 'setupMailRouting')
-    .addItem('미리보기 및 적용', 'previewMailRouting')
-    .addItem('적용 이력에서 복원', 'restoreMailRouting')
+    .addItem('새 관리 화면 안내', 'showContactAdminLocation')
     .addToUi();
+}
+
+function showContactAdminLocation() {
+  SpreadsheetApp.getUi().alert('뉴액츠 군·팀 설정 파일에서 새가족 알림 관리 메뉴를 열어 주세요.');
 }
 
 function orgAdminContext_() {

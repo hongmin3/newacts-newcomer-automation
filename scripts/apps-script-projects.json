@@ -19,6 +19,12 @@
       "webApp": false
     },
     {
+      "name": "contact-admin",
+      "dir": "contact-admin",
+      "scriptId": "1DV0_s_RO9736DEvj7YCajANTNZCkwS586O6rjZHor8GS1bjh3wTsXuav",
+      "webApp": false
+    },
+    {
       "name": "intensive-training",
       "dir": "intensive-training-application",
       "scriptId": "1CRE913FQ73aVI2D2ol03-7vUAMJLIiD2-f64L2YL0fqHayAmSG_3ceZy",

@@ -403,14 +403,15 @@ function registrationReportingRecipients_(options) {
   if (test) return { admins: registrationMailRecipients_('COMPLETION_ADMIN', true), groups: null };
   const settings = registrationMailSnapshot_(false);
   const organization = readRegistrationOrg_();
-  const configured = settings && Object.values(settings.routes.COMPLETION_ARMY)
-    .some(function (entry) { return entry.state !== '기존 방식'; });
-  if (configured) checkMailRouteOrganization_(settings, organization);
+  const configured = settings && (settings.managedCompletion === true ||
+    Object.values(settings.routes.COMPLETION_ARMY).some(function (entry) { return entry.state !== '기존 방식'; }));
+  const held = configured && settings.orgVersion !== String(organization && organization.id || 'legacy');
+  if (held) console.log('수신자 적용판과 군 편성이 달라 군별 수료 메일을 보류합니다.');
   const groups = new Map();
   registrationGroups_(organization).forEach(function (group) {
     const address = String(group.recipient || '').trim();
     const existing = address ? [address] : [];
-    groups.set(group.key, configured
+    groups.set(group.key, held ? [] : configured
       ? resolveMailRecipients_(settings, 'COMPLETION_ARMY', mailRouteGroupId_(group), existing)
       : existing);
   });

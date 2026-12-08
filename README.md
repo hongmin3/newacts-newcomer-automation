@@ -1,6 +1,6 @@
 # 뉴액츠 새가족·교육 통합 자동화
 
-뉴액츠 새가족 등록, 교육 출석, 집중교육 신청, 수료 현황, 문자공지 명단을 관리하는 Google Apps Script 소스 저장소입니다. 네 개의 Apps Script 프로젝트가 서로 다른 Google Workspace 파일을 연결해 사용합니다.
+뉴액츠 새가족 등록, 교육 출석, 집중교육 신청, 수료 현황, 문자공지 명단과 알림 설정을 관리하는 Google Apps Script 소스 저장소입니다.
 
 저장소와 운영 Apps Script는 `scripts/apps-script.mjs`로 직접 비교·반영합니다. `npm run diff`가 "모든 프로젝트가 운영과 동일합니다"를 출력하면 저장소 코드가 곧 운영 코드입니다.
 
@@ -11,7 +11,7 @@ npm run push      # 저장소 코드를 운영에 반영
 ```
 
 군·팀 개편은 [군·팀 설정 운영 안내](docs/org-settings.md)에서 최초 연결과 회기 전환 순서를 확인하세요.
-교육, 문자공지, 수료, 등록 유지관리 메일을 받을 사람은 [메일 수신 설정](docs/mail-routing.md)에서 확인하고 바꿀 수 있습니다.
+교육, 문자공지, 수료, 등록 유지관리 메일 수신자와 문자공지 임원 번호는 **뉴액츠 군·팀 설정**의 [새가족 알림 관리](docs/mail-routing.md)에서 바꿀 수 있습니다.
 
 ## NEWACTS 기본 문서
 
@@ -162,7 +162,7 @@ node scripts/apps-script.mjs deploy attendance-webapp --deployment-id <확인한
 ### `scripts/`, `docs/`, `tests/`
 
 - `scripts/apps-script.mjs`: 운영 ↔ 저장소 `diff` / `pull` / `push` / `deploy`
-- `scripts/apps-script-projects.json`: 네 프로젝트의 script ID 매니페스트
+- `scripts/apps-script-projects.json`에는 운영 Apps Script 프로젝트 다섯 곳의 script ID를 모아 둡니다.
 - `scripts/run-tests.mjs`: `tests/*.test.js` 일괄 실행
 - `docs/current-triggers.md`: 운영 트리거와 수동 함수
 - `docs/current-architecture.md`: 시트 간 데이터 흐름
@@ -316,7 +316,7 @@ npm test
 
 1. 개인정보가 포함된 실제 명단이나 실행 결과를 저장소에 커밋하지 않습니다.
 2. 시트 ID, 시트 이름, 열 위치를 바꾸면 이를 참조하는 모든 프로젝트를 함께 확인합니다.
-3. 메일 종류별 운영 수신자는 [메일 수신 설정](docs/mail-routing.md)에서 바꿉니다. 기존 방식의 공통 수신자와 테스트 주소는 `운영 연락처` 탭에서 관리합니다.
+3. 메일 종류별 수신자, 공통 수신자, 시험 주소와 임원 번호는 [새가족 알림 관리](docs/mail-routing.md)에서 미리보고 적용합니다.
 4. 미리보기 → 테스트 함수 → 운영 실행 순서로 검증합니다.
 5. `npm test` → `npm run diff` → `npm run push` 순서로 반영하고, 웹앱은 새 버전까지 배포합니다.
 

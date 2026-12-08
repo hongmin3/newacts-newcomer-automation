@@ -16,15 +16,21 @@ from test_army_recipients import person
 
 
 class MailRoutingTests(unittest.TestCase):
-    def read_settings(self, corrupt=False, active_org='term-1'):
-        payload = json.dumps({
-            'format': 1, 'orgVersion': 'term-1',
+    def read_settings(self, corrupt=False, active_org='term-1', schema=1):
+        settings = {
+            'format': schema, 'orgVersion': 'term-1',
             'groups': [{'id': 'group-a', 'key': '신', 'label': '신군'}],
             'routes': {
                 'SETTLEMENT_ADMIN': {'': {'state': '적용', 'to': ['manager@example.com']}},
                 'SETTLEMENT_ARMY': {'group-a': {'state': '적용', 'to': ['army@example.com']}},
             },
-        }, ensure_ascii=False)
+        }
+        if schema == 2:
+            settings['contacts'] = {
+                'educationAdmins': ['education@example.com'], 'registrationAdmins': ['registration@example.com'],
+                'testRecipient': ['test@example.com'], 'executivePhones': [],
+            }
+        payload = json.dumps(settings, ensure_ascii=False)
         digest = hashlib.sha256(payload.encode()).hexdigest()
         service = mock.Mock()
         service.spreadsheets().values().get().execute.side_effect = [
@@ -35,16 +41,18 @@ class MailRoutingTests(unittest.TestCase):
         return read_mail_routes(service, 'settings')
 
     def test_group_and_overall_use_same_snapshot_in_both_entry_points(self):
-        routes = self.read_settings()
         rows = [person('신')]
         run = date(2026, 12, 8)
-        previews = build_report_previews(rows, run, '', mail_routes=routes, mail_org_version='term-1')
-        recipients = [list(p['recipients']) for p in previews]
-        with mock.patch('settlement_email._send', return_value='test-id') as send:
-            send_reports(None, rows, run, '', mail_routes=routes, mail_org_version='term-1')
-        self.assertEqual(recipients, [['manager@example.com'], ['army@example.com']])
-        self.assertEqual([call.args[1] for call in send.call_args_list], recipients)
-        self.assertTrue(all(preview['enabled'] for preview in previews))
+        for schema in (1, 2):
+            with self.subTest(schema=schema):
+                routes = self.read_settings(schema=schema)
+                previews = build_report_previews(rows, run, '', mail_routes=routes, mail_org_version='term-1')
+                recipients = [list(p['recipients']) for p in previews]
+                with mock.patch('settlement_email._send', return_value='test-id') as send:
+                    send_reports(None, rows, run, '', mail_routes=routes, mail_org_version='term-1')
+                self.assertEqual(recipients, [['manager@example.com'], ['army@example.com']])
+                self.assertEqual([call.args[1] for call in send.call_args_list], recipients)
+                self.assertTrue(all(preview['enabled'] for preview in previews))
 
     def test_tampered_configuration_and_org_change_block_mail(self):
         with self.assertRaisesRegex(ValueError, '적용본'):

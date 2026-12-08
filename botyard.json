@@ -25,6 +25,7 @@
     "tests/attendance-org-continuity.test.js",
     "tests/attendance-webapp.test.js",
     "tests/completion-write-safety.test.js",
+    "tests/contact-admin.test.js",
     "tests/data-retention-and-sync.test.js",
     "tests/education-automation.test.js",
     "tests/education-notification.test.js",

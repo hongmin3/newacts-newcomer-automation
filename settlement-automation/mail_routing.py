@@ -60,7 +60,7 @@ def read_mail_routes(sheets, spreadsheet_id):
         if hashlib.sha256(source.encode('utf-8')).hexdigest() != digest:
             raise ValueError('digest')
         settings = json.loads(source)
-        if settings['format'] != 1 or not settings['orgVersion']:
+        if settings['format'] not in (1, 2) or not settings['orgVersion']:
             raise ValueError('format')
         groups = settings['groups']
         routes = settings['routes']

@@ -892,7 +892,8 @@ function describeEducationRecipients_(forceTestRecipient, recipients) {
 
 function educationMailSnapshot_(forceTestRecipient) {
   return !forceTestRecipient && EDUCATION_AUTOMATION.mode === 'PRODUCTION' &&
-    typeof readMailRoutes_ === 'function' ? readMailRoutes_() : null;
+    typeof readMailRoutes_ === 'function' ?
+      (typeof readRuntimeMailRoutes_ === 'function' ? readRuntimeMailRoutes_() : readMailRoutes_()) : null;
 }
 
 function educationMailRecipients_(route, forceTestRecipient, settings) {

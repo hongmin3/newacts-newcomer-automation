@@ -1441,7 +1441,8 @@ function registrationMailRecipients_(route, forceTestRecipient, settings, group,
 
 function registrationMailSnapshot_(forceTestRecipient) {
   return !forceTestRecipient && REGISTRATION_AUTOMATION.mode === 'PRODUCTION' &&
-    typeof readMailRoutes_ === 'function' ? readMailRoutes_() : null;
+    typeof readMailRoutes_ === 'function' ?
+      (typeof readRuntimeMailRoutes_ === 'function' ? readRuntimeMailRoutes_() : readMailRoutes_()) : null;
 }
 
 function registrationMailDate_() {
