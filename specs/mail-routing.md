@@ -16,9 +16,9 @@
 
 ## 2. 범위
 
-교육 반영 보고, 주말 문자공지 명단, 수료 전체·군별 보고, 등록 유지관리 결과, 정착률 전체·군별 보고를 다룬다. 군 배정 필요와 방문 관리 결과는 등록 유지관리 메일의 본문을 이룬다. 별도 수신자를 입력할 수 없다.
+군·팀 설정의 알림 관리 화면은 교육 반영 보고, 주말 문자공지 명단, 수료 전체·군별 보고, 등록 유지관리 결과와 온라인 등록 명단을 다룬다. 군 배정 필요와 방문 관리 결과는 등록 유지관리 메일의 본문을 이룬다. Mac 정착률 보고는 별도 운영 경로를 사용한다(REQ-MAILROUTING-004).
 
-온라인 등록 명단은 원본과 발송기를 대조할 때까지 `미연결`로 표시한다. 기존 발송은 계속된다. 문자 대상·임원 번호, 메일 본문, 발송 시간, Google 트리거 실패 알림은 각 기능의 사양을 따른다.
+온라인 등록 명단은 확인한 기존 발송기에서 계속 처리한다. 문자 대상·임원 번호, 메일 본문, 발송 시간, Google 트리거 실패 알림은 각 기능의 사양을 따른다.
 
 ## 5. 기능 요구사항
 
@@ -32,6 +32,7 @@
 - 적용과 다시 적용은 REQ-MAILROUTING-002를 따른다.
 - 실제 발송과 이관은 REQ-MAILROUTING-003~005를 따른다.
 - 운영 화면과 매년 군 개편은 REQ-MAILROUTING-006~008을 따른다.
+- 기존 온라인 발송기 연결, 수료 범위 확인과 시트 안 안내는 REQ-MAILROUTING-009~011을 따른다.
 
 ### REQ-MAILROUTING-001 메일 종류와 군별 수신자 설정
 
@@ -98,6 +99,22 @@ CLI·데스크톱이 같은 설정 파일에 연결되면 같은 승인판을 �
 
 발송기에서 현재 군 판과 수신자 설정의 군 판이 다르면 새 수신자 설정을 군별 메일에 쓰지 않는다. 설정이 적용됐던 군별 수료는 새 편성 승인까지 보류하고 전체 수료 보고를 유지한다. 서로 다른 편성에 있는 군을 이름만으로 연결하지 않는다.
 
+### REQ-MAILROUTING-009 기존 온라인 등록 발송기 연결
+
+설정 화면에서 온라인 등록 명단의 기존 방식, 적용, 발송 중지를 선택한다. 기존 방식은 원래 발송 프로젝트의 수신처를 사용한다. 새 주소를 미리보고 승인하면 기존 예약 실행의 다음 회차부터 적용한다. 발송기, 시간, 원본 응답 범위, 날짜 기준과 본문은 유지한다. 사용할 수 있는 적용판을 확인하지 못하면 해당 메일을 보류한다.
+
+### REQ-MAILROUTING-010 등록 발송기가 사용하는 군의 수료 수신자
+
+관리 화면은 등록 발송기가 공개한 실제 보고 범위로 군별 수신자를 표시한다. 그룹을 묶는 기준, 회기, 군 식별 코드가 모두 확인된 범위만 편집할 수 있다. 공통 메일과 적용 전의 군별 메일은 각자의 기존 수신 규칙을 따른다.
+
+현재 등록군에 수신처를 처음 지정할 때 설정하지 않은 군은 기존 방식으로 처리한다. 이미 관리 중인 보고 범위가 바뀌면 군별 발송을 보류한다. 새 범위의 모든 군에서 적용, 수신자 없음 또는 발송 중지를 고르고 미리보기에서 확인하면 다시 발송한다. 같은 식별 코드가 이어진 군의 주소만 후보로 표시한다.
+
+정착률의 적용 범위와 이전 판은 보존한다. 군별 수료 경로의 보고 범위는 등록 발송기와 별도로 대조한다.
+
+### REQ-MAILROUTING-011 시트 안 사용법과 공통 수신자 설명
+
+같은 설정 파일에 사용법 탭과 Apps Script 메뉴를 둔다. 사용법에는 각 연락처를 읽는 시트·보고, 공통 연락처와 메일별 수신처의 적용 순서, 메모의 용도, 시험 주소, 미리보기, 적용, 군 개편과 복원을 설명한다. 화면의 입력란 옆에서도 확인할 수 있다. 사용법에 실주소와 전화번호를 넣지 않는다.
+
 ## 11. 테스트 사양
 
 ### TEST-MAILROUTING-001 메일 종류·군·주소 검사
@@ -124,3 +141,6 @@ CLI·데스크톱이 같은 설정 파일에 연결되면 같은 승인판을 �
 | REQ-MAILROUTING-006 | `contact-admin/ContactAdmin.gs`, `contact-admin/ContactAdminDialog.html` | `tests/contact-admin.test.js` | verified |
 | REQ-MAILROUTING-007 | `contact-admin/ContactAdmin.gs` | `tests/contact-admin.test.js` | verified |
 | REQ-MAILROUTING-008 | `contact-admin/ContactAdmin.gs` | `tests/contact-admin.test.js` | verified |
+| REQ-MAILROUTING-009 | `online-registration/Code.gs`, `online-registration/OnlineRecipientRouting.gs` | `tests/notification-followup.test.js` | verified |
+| REQ-MAILROUTING-010 | `registration-project/CompletionMailScope.gs`, `contact-admin/ContactAdmin.gs` | `tests/notification-followup.test.js`, `tests/contact-admin.test.js` | verified |
+| REQ-MAILROUTING-011 | `contact-admin/NotificationHelp.gs`, `contact-admin/ContactAdminDialog.html` | `tests/notification-followup.test.js` | verified |

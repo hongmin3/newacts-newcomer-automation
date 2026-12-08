@@ -8,6 +8,10 @@ function runRegistrationReportingTrigger() {
     return;
   }
   return withRegistrationLock_(function () {
+    if (typeof writeRegistrationCompletionScope_ === 'function') {
+      try { writeRegistrationCompletionScope_(); }
+      catch (_) { console.log('수료 범위 연결을 갱신하지 못했습니다.'); }
+    }
     return runRegistrationReporting_({
       dryRun: false,
       sendEmail: true,
@@ -49,7 +53,7 @@ function runRegistrationReportingTest() {
 }
 
 function runRegistrationReporting_(options) {
-  const recipients = options.sendEmail ? registrationReportingRecipients_(options) : null;
+  const recipients = registrationReportingRecipients_(options);
   const syncResult = syncCompletionData_({ dryRun: options.dryRun });
   const reportResult = buildAndSendWeeklyReports_({
     sendEmail: options.sendEmail,
@@ -352,7 +356,7 @@ function buildAndSendWeeklyReports_(options) {
     unmatched: options.syncResult.unmatched.length
   };
 
-  const recipients = options.sendEmail ? options.recipients || registrationReportingRecipients_(options) : null;
+  const recipients = options.recipients || registrationReportingRecipients_(options);
   // 군별 담당자 메일이 없어 보고를 받지 못할 군. 미리보기에서도 보이도록 발송 전에 계산한다.
   report.noRecipient = groups.filter(function (group) {
     const stats = byGroup[group.key];
@@ -399,23 +403,33 @@ function buildAndSendWeeklyReports_(options) {
 }
 
 function registrationReportingRecipients_(options) {
+  const preview = options.sendEmail === false;
   const test = options.forceTestRecipient || REGISTRATION_AUTOMATION.mode !== 'PRODUCTION';
-  if (test) return { admins: registrationMailRecipients_('COMPLETION_ADMIN', true), groups: null };
-  const settings = registrationMailSnapshot_(false);
+  if (test) return { admins: preview ? [] : registrationMailRecipients_('COMPLETION_ADMIN', true), groups: null };
+  const settings = preview ? readRegistrationMailPreview_() : registrationMailSnapshot_(false);
   const organization = readRegistrationOrg_();
-  const configured = settings && (settings.managedCompletion === true ||
-    Object.values(settings.routes.COMPLETION_ARMY).some(function (entry) { return entry.state !== '기존 방식'; }));
-  const held = configured && settings.orgVersion !== String(organization && organization.id || 'legacy');
+  const configured = completionHasApproval_(settings);
+  const approved = configured && settings.completionScope;
+  let actual;
+  if (approved) {
+    try { actual = registrationCompletionScope_(organization); }
+    catch (_) { console.log('현재 수료 보고 범위를 확인하지 못했습니다.'); }
+  }
+  const held = configured && (approved ? !actual || !isCompletionMailScope_(approved) || approved.version !== actual.version :
+    settings.orgVersion !== String(organization && organization.id || 'legacy'));
   if (held) console.log('수신자 적용판과 군 편성이 달라 군별 수료 메일을 보류합니다.');
   const groups = new Map();
+  const groupIds = actual && new Map(actual.groups.map(function (group) { return [group.key,group.id]; }));
+  const scopedSettings = actual ? Object.assign({},settings,{groups:actual.groups}) : settings;
   registrationGroups_(organization).forEach(function (group) {
     const address = String(group.recipient || '').trim();
     const existing = address ? [address] : [];
     groups.set(group.key, held ? [] : configured
-      ? resolveMailRecipients_(settings, 'COMPLETION_ARMY', mailRouteGroupId_(group), existing)
+      ? resolveMailRecipients_(scopedSettings, 'COMPLETION_ARMY',
+        groupIds && groupIds.get(group.key) || mailRouteGroupId_(group), existing)
       : existing);
   });
-  return { admins: registrationMailRecipients_('COMPLETION_ADMIN', false, settings), groups: groups,
+  return { admins: preview ? [] : registrationMailRecipients_('COMPLETION_ADMIN', false, settings), groups: groups,
     settings: settings, day: settings ? registrationMailDate_() : '' };
 }
 

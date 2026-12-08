@@ -44,6 +44,7 @@
     "tests/intensive-recovery.test.js",
     "tests/intensive-training-application.test.js",
     "tests/notification-selection.test.js",
+    "tests/notification-followup.test.js",
     "tests/org-2027.test.js",
     "tests/registration-triggers.test.js",
     "tests/org-assets.test.js",

@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, '..');
 const files = [
   'registration-project/등록새가족-군현황 자동 배치.gs',
   'registration-project/이전 회기 이어받기.gs',
+  'registration-project/CompletionMailScope.gs',
   'registration-project/등록 새가족 새가족교육 수료현황 자동화.gs'
 ];
 const TODAY = new Date(2026, 11, 11, 11, 0, 0); // 2026-12-11 금요일 정기 실행

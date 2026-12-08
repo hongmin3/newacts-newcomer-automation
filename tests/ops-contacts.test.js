@@ -70,6 +70,7 @@ function harness(project, {property = null, dedicatedProperty = null, rows = nul
   const files = project === 'education'
     ? [['education-project', '교육 출석 현황 업데이트.gs'], ['education-project', '문자 명단 리스트.gs']]
     : [['registration-project', '등록새가족-군현황 자동 배치.gs'], ['registration-project', '하반기 방문 관리.gs'],
+      ['registration-project', 'CompletionMailScope.gs'],
       ['registration-project', '등록 새가족 새가족교육 수료현황 자동화.gs'], ['registration-project', '제목 없음.gs'],
       ['registration-project', '이전 회기 이어받기.gs']];
   const source = files.map(parts => read(...parts)).join('\n') + '\n' + contactsSource;

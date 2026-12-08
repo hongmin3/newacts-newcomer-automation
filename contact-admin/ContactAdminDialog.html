@@ -29,11 +29,13 @@
 <body>
   <h1>새가족 알림 관리</h1>
   <p id="term" class="sub"></p>
+  <p><a id="help-link" target="_blank" rel="noopener" hidden>알림 관리 사용법 시트 열기</a></p>
   <p id="status" role="status" aria-live="polite">현재 설정을 읽는 중입니다.</p>
   <form id="editor" hidden>
     <section aria-labelledby="contacts-title">
       <h2 id="contacts-title">공통 연락처</h2>
-      <p class="sub">주소나 번호는 한 줄에 하나씩 적습니다. 담당자에는 해당 목록의 이름이나 역할을 적습니다.</p>
+      <p class="sub">주소나 번호는 한 줄에 하나씩 적습니다.</p>
+      <p id="note-help" class="sub"></p>
       <div id="contacts" class="grid"></div>
       <label id="no-phones" hidden><input id="confirm-no-phones" type="checkbox">문자공지에서 임원 번호를 모두 뺍니다.</label>
     </section>
@@ -111,13 +113,20 @@
       state = next; fields.clear(); routeFields = [];
       find('term').textContent = '활성 ' + next.term + '년 · 수신 설정 ' + (next.priorTerm || '회기 미기록') +
         (next.priorTerm ? '년' : '') + ' · 판 ' + next.version;
+      find('help-link').hidden = !next.helpUrl;
+      if (next.helpUrl) find('help-link').href = next.helpUrl;
+      find('note-help').textContent = next.noteHelp || '';
       const contacts = find('contacts');
       const routes = find('routes');
       contacts.replaceChildren(); routes.replaceChildren(); find('year').replaceChildren();
       Object.entries(labels).forEach(([key,label]) => {
         const pane = element('div'); pane.className = 'field'; contacts.append(pane);
         const values = field(pane,label,'textarea','contact-'+key,(next.contacts[key] || []).join('\n'));
-        const note = field(pane,'담당자 또는 역할','input','note-'+key,next.notes[key]);
+        const help = element('p', (next.contactHelp || {})[key] || '');
+        help.className = 'sub'; help.id = 'contact-help-'+key; pane.append(help);
+        values.setAttribute('aria-describedby',help.id);
+        const note = field(pane,'관리용 메모(선택)','input','note-'+key,next.notes[key]);
+        note.setAttribute('aria-describedby','note-help');
         fields.set(key,{values,note});
       });
       const phones = fields.get('executivePhones').values;
@@ -132,17 +141,26 @@
       next.editors.forEach((item,i) => {
         const name = item.label + (item.scope === '전체' ? '' : ' · '+item.scope);
         const pane = element('details'); pane.append(element('summary',name)); routes.append(pane);
+        const info = (next.routeHelp || {})[item.key];
+        if (info) pane.append(element('p',info));
         if (!item.connected) {
           pane.append(element('p',item.key==='ONLINE_REGISTRATION'?'발송 프로젝트를 확인한 뒤 연결할 수 있습니다.':
             '현재 발송기 또는 군 편성의 연결 확인이 필요합니다.'));
           return;
         }
         const select = field(pane,'발송 상태','select','route-'+i,'');
-        const choices = ['적용','발송 중지'].concat(item.group ? ['수신자 없음'] : ['기존 방식']);
+        const choices = ['적용','발송 중지'].concat(item.group ? ['수신자 없음'] : []);
+        if (!item.group || !next.completionChanged || item.state === '기존 방식') choices.unshift('기존 방식');
+        if (item.group && next.completionChanged) {
+          const blank = element('option','수신처 상태를 고르세요');
+          blank.value = ''; blank.disabled = true;
+          select.append(blank);
+        }
         choices.forEach(choice => select.append(element('option',choice)));
         select.value = item.state;
         const values = field(pane,'받는 사람 주소','textarea','address-'+i,item.values);
-        const note = field(pane,'담당자 또는 역할','input','route-note-'+i,item.note);
+        const note = field(pane,'관리용 메모(선택)','input','route-note-'+i,item.note);
+        note.setAttribute('aria-describedby','note-help');
         function sync() { values.disabled = select.value !== '적용'; }
         select.addEventListener('change',sync); sync();
         routeFields.push({item,select,values,note});
@@ -151,7 +169,7 @@
         if (next.year[key].length) find('year').append(element('li',label+' · '+next.year[key].map(item=>
           item.previousLabel && item.previousLabel !== item.label ? item.previousLabel+' → '+item.label : item.label).join(', ')));
       });
-      find('year-check').hidden = next.orgVersion === next.priorOrgVersion || !routeFields.some(row=>row.item.group);
+      find('year-check').hidden = !next.completionChanged || !routeFields.some(row=>row.item.group);
       find('confirm-year').checked = false;
       find('next-year').hidden = !next.nextYear;
       if (next.nextYear) {
@@ -184,8 +202,9 @@
       const confirmYear = find('confirm-year').checked;
       const groupChanged = row => row.item.restoredGroup || row.select.value !== row.item.state ||
         row.values.value !== row.item.values || row.note.value !== row.item.note;
-      const annual = state.orgVersion !== state.priorOrgVersion;
+      const annual = state.completionChanged;
       return {version:state.version,orgVersion:state.orgVersion,contacts,notes,
+        completionVersion:state.completionVersion,
         restored:state.restored || '',
         confirmYear, confirmNoPhones:find('confirm-no-phones').checked,
         editors:routeFields.filter(row=>!row.item.group || annual && confirmYear || groupChanged(row))

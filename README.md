@@ -11,7 +11,7 @@ npm run push      # 저장소 코드를 운영에 반영
 ```
 
 군·팀 개편은 [군·팀 설정 운영 안내](docs/org-settings.md)에서 최초 연결과 회기 전환 순서를 확인하세요.
-교육, 문자공지, 수료, 등록 유지관리 메일 수신자와 문자공지 임원 번호는 **뉴액츠 군·팀 설정**의 [새가족 알림 관리](docs/mail-routing.md)에서 바꿀 수 있습니다.
+교육, 문자공지, 수료, 등록 유지관리와 온라인 등록 공지 수신자, 문자공지 임원 번호는 **뉴액츠 군·팀 설정**의 **새가족 알림 관리**에서 바꿀 수 있습니다. 같은 파일의 **알림 관리 사용법** 탭과 [운영 안내](docs/mail-routing.md)에서 각 입력란이 어느 메일에 쓰이는지 확인할 수 있습니다.
 
 ## NEWACTS 기본 문서
 
@@ -162,7 +162,7 @@ node scripts/apps-script.mjs deploy attendance-webapp --deployment-id <확인한
 ### `scripts/`, `docs/`, `tests/`
 
 - `scripts/apps-script.mjs`: 운영 ↔ 저장소 `diff` / `pull` / `push` / `deploy`
-- `scripts/apps-script-projects.json`에는 운영 Apps Script 프로젝트 다섯 곳의 script ID를 모아 둡니다.
+- `scripts/apps-script-projects.json`에는 운영 Apps Script 프로젝트의 script ID를 모아 둡니다.
 - `scripts/run-tests.mjs`: `tests/*.test.js` 일괄 실행
 - `docs/current-triggers.md`: 운영 트리거와 수동 함수
 - `docs/current-architecture.md`: 시트 간 데이터 흐름

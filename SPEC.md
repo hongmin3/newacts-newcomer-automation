@@ -109,7 +109,7 @@
 
 ## 3. 시스템 구성
 
-서로 독립된 Apps Script 프로젝트 다섯 개와 이 컴퓨터에서 도는 Python 정착률 자동화로 이루어진다. Apps Script는 디렉터리 하나가 프로젝트 하나다.
+서로 독립된 Apps Script 프로젝트 여섯 개와 이 컴퓨터에서 도는 Python 정착률 자동화로 이루어진다. Apps Script는 디렉터리 하나가 프로젝트 하나다.
 
 같은 디렉터리의 `.gs` 파일은 전역 설정과 공통 함수를 함께 쓴다. 그래서 따로 떼어 독립 스크립트로 나누지 않는다.
 
@@ -120,6 +120,7 @@
 | 등록·보고 | 등록 정보 자동 보정, 군 현황판, 수료현황, 주간 보고 메일, 결산 | `registration-project/` |
 | 집중교육 신청 | Form과 관리자·공개 Spreadsheet 설치, 제출 때 즉시 동기화 | `intensive-training-application/` |
 | 알림 관리 | 군·팀 설정 파일에서 메일 수신자와 문자공지 임원 번호를 미리보고 적용 | `contact-admin/` |
+| 온라인 등록 명단 | 온라인 응답 중 청년부 연결을 요청한 미처리 명단을 기존 시간 예약으로 발송 | `online-registration/` |
 | 동기화 도구 | 저장소와 운영 코드 비교·가져오기·올리기·배포(`diff`/`pull`/`push`/`deploy`) | `scripts/apps-script.mjs` |
 | 정적 검증 | Apps Script API를 부르지 않고 이 컴퓨터에서 돌리는 함수·소스 검사 | `tests/` |
 | 정착률 | 디모데 출결로 새가족 정착률을 계산해 `정착률` 탭을 갱신하고, 마지막 화요일에 월간 메일을 보낸다 | `settlement-automation/` |

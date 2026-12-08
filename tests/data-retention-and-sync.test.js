@@ -66,7 +66,7 @@ for (const parts of GS_FILES) {
 const manifest = JSON.parse(read('scripts', 'apps-script-projects.json'));
 assert.ok(Array.isArray(manifest.projects), 'projects 배열이 없다');
 assert.deepEqual(manifest.projects.map(project => project.name).sort(),
-  ['attendance-webapp', 'contact-admin', 'education', 'intensive-training', 'registration']);
+  ['attendance-webapp', 'contact-admin', 'education', 'intensive-training', 'online-registration', 'registration']);
 
 const dirs = new Set();
 for (const project of manifest.projects) {

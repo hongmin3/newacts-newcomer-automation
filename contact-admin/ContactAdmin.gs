@@ -7,7 +7,8 @@ const CONTACT_ADMIN_COMMON_RECIPIENTS = {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('새가족 알림 관리')
-    .addItem('수신자·문자번호 관리', 'openContactAdmin').addToUi();
+    .addItem('수신자·문자번호 관리', 'openContactAdmin')
+    .addItem('사용법 보기', 'openNotificationHelp').addToUi();
 }
 
 function openContactAdmin() {
@@ -39,12 +40,24 @@ function contactAdminContext_() {
   }
   const current = readMailRouteBook_(book, true);
   const org = contactAdminOrganization_(book);
-  const props = PropertiesService.getScriptProperties();
-  const ids = org.groups.map(function (group) { return group.id; });
-  const arm = book.getId() === props.getProperty('CONTACT_ADMIN_COMPLETION_VERIFIED_BOOK') &&
-    ids.every(Boolean) && new Set(ids).size === ids.length;
+  const connection = contactAdminConnections_(book, org);
   const contacts = current.contacts || contactAdminLegacyContacts_(book);
-  return {book:book, actor:actor, current:current, org:org, arm:arm, contacts:contacts};
+  return {book:book, actor:actor, current:current, org:org, arm:Boolean(connection.completion),
+    completion:connection.completion, online:connection.online, contacts:contacts};
+}
+
+function contactAdminConnections_(book, org) {
+  const sheet = book.getSheetByName(COMPLETION_MAIL_CONNECTION_TAB);
+  if (!sheet) return {};
+  const rows = sheet.getRange(2,1,2,2).getValues();
+  const online = rows[0][0] === 'ONLINE_REGISTRATION' && rows[0][1] === 'READY';
+  let completion;
+  try {
+    const reported = rows[1][0] === 'COMPLETION_ARMY' && JSON.parse(rows[1][1]);
+    if (isCompletionMailScope_(reported) && (reported.source === 'legacy'
+      ? reported.term === org.term : reported.version === completionMailScope_(org).version)) completion = reported;
+  } catch (_) { /* 기존 연결을 확인할 수 없으면 군별 편집을 막습니다. */ }
+  return {online:online, completion:completion};
 }
 
 function contactAdminOrganization_(book) {
@@ -134,7 +147,7 @@ function contactAdminYearPlan_(prior, org) {
   };
 }
 
-function contactAdminProposal_(prior, org, input, arm) {
+function contactAdminProposal_(prior, scope, input, arm, online) {
   if (!input || !Array.isArray(input.editors) || input.editors.length > 100 ||
       input.editors.some(function (row) { return !row || typeof row !== 'object'; })) {
     throw new Error('메일 설정 초안을 확인해 주세요.');
@@ -147,46 +160,44 @@ function contactAdminProposal_(prior, org, input, arm) {
   OPS_CONTACT_KINDS.forEach(function (kind) {
     next.notes[kind.key] = mailRouteText_(input.notes && input.notes[kind.key]).slice(0, 200);
   });
-  const yearChanged = prior.orgVersion !== org.id;
-  if (!yearChanged) next.term = org.term;
+  const yearChanged = Boolean(completionHasApproval_(prior) && (!prior.completionScope ||
+    prior.completionScope.version !== scope.version));
   const editArmy = input.editors.some(function (row) { return mailRouteText_(row.key) === 'COMPLETION_ARMY'; });
   if (editArmy && !arm) throw new Error('등록 발송기의 활성 군 편성 연결을 먼저 확인해 주세요.');
-  if (editArmy && yearChanged) {
-    if (input.confirmYear !== true) throw new Error('새 회기 군과 이전 수신처를 확인해 주세요.');
-    if (Object.values(prior.routes.SETTLEMENT_ARMY || {}).some(function (route) { return route.state !== '기존 방식'; })) {
-      throw new Error('정착률 발송기의 회기 전환을 먼저 확인해 주세요.');
-    }
-    const base = validateMailRoutes_([], [], org);
-    next.orgVersion = org.id;
-    next.term = org.term;
-    next.groups = base.groups;
-    next.routes.COMPLETION_ARMY = base.routes.COMPLETION_ARMY;
-    next.routes.SETTLEMENT_ARMY = base.routes.SETTLEMENT_ARMY;
+  if (editArmy && (yearChanged || !prior.completionScope)) {
+    if (yearChanged && input.confirmYear !== true) throw new Error('새 회기 군과 이전 수신처를 확인해 주세요.');
+    next.completionScope = scope;
+    next.routes.COMPLETION_ARMY = Object.fromEntries(scope.groups.map(function (group) {
+      return [group.id,{state:'기존 방식',to:[]}];
+    }));
   }
   const seen = new Set();
   input.editors.forEach(function (row) {
     const key = mailRouteText_(row.key);
     const group = mailRouteText_(row.group);
     const state = mailRouteText_(row.state);
-    if (!CONTACT_ADMIN_WHOLE_ROUTES.includes(key) && !(arm && key === 'COMPLETION_ARMY')) {
+    if (!CONTACT_ADMIN_WHOLE_ROUTES.includes(key) && !(arm && key === 'COMPLETION_ARMY') &&
+        !(online && key === 'ONLINE_REGISTRATION')) {
       throw new Error('아직 연결되지 않은 메일은 변경할 수 없습니다.');
     }
-    const scope = mailRouteScope_(key, group, next.groups);
+    const type = mailRouteScope_(key, group, key === 'COMPLETION_ARMY' ? scope.groups : next.groups);
     const id = JSON.stringify([key, group]);
     if (seen.has(id) || !['기존 방식','적용','발송 중지','수신자 없음'].includes(state) ||
-        !scope.army && state === '수신자 없음') throw new Error('메일 상태를 확인해 주세요.');
-    if (scope.army && state === '기존 방식') {
+        !type.army && state === '수신자 없음') throw new Error('메일 상태를 확인해 주세요.');
+    if (type.army && yearChanged && state === '기존 방식') {
       throw new Error('새 회기와 군별 메일은 수신자나 수신하지 않을 상태를 확인해 주세요.');
     }
     seen.add(id);
     const rows = state === '적용' ? contactAdminValues_(row.values) : [];
     const addresses = rows.map(function (value) { return normalizeOpsContact_({type:'email'},value); });
-    if (addresses.includes('') || state === '적용' && (!rows.length || rows.length > (scope.limit || 50))) {
-      throw new Error(scope.label + '의 주소 또는 인원을 확인해 주세요.');
+    if (addresses.includes('') || state === '적용' && (!rows.length || rows.length > (type.limit || 50))) {
+      throw new Error(type.label + '의 주소 또는 인원을 확인해 주세요.');
     }
+    if (key === 'ONLINE_REGISTRATION' && state === '기존 방식' &&
+        next.routes[key][''].state === '미연결' && !mailRouteText_(row.note)) return;
     next.routes[key][group] = {state:state, to:[...new Set(addresses)], note:mailRouteText_(row.note).slice(0,200)};
   });
-  if (editArmy && yearChanged && next.groups.some(function (group) {
+  if (editArmy && yearChanged && scope.groups.some(function (group) {
     return !seen.has(JSON.stringify(['COMPLETION_ARMY',group.id]));
   })) throw new Error('새 회기의 모든 군에 대한 수신처 상태를 확인해 주세요.');
   if (editArmy) next.managedCompletion = true;
@@ -199,22 +210,34 @@ function contactAdminLoad() {
 
 function contactAdminView_(context) {
   const current = context.current;
-  const year = contactAdminYearPlan_(current, context.org);
+  const completion = context.completion || context.org;
+  const managed = completionHasApproval_(current);
+  const prior = current.completionScope || (managed ? current : completion);
+  const year = contactAdminYearPlan_(prior, completion);
   const draft = contactAdminNextYear_(context);
+  const help = context.book.getSheetByName(NOTIFICATION_HELP_TAB);
   const editors = [];
   Object.keys(MAIL_ROUTE_TYPES).forEach(function (key) {
     const type = MAIL_ROUTE_TYPES[key];
-    const connected = CONTACT_ADMIN_WHOLE_ROUTES.includes(key) || context.arm && key === 'COMPLETION_ARMY';
-    (type.army ? context.org.groups : [{id:'',label:'전체'}]).forEach(function (group) {
+    if (key.startsWith('SETTLEMENT_')) return;
+    const connected = CONTACT_ADMIN_WHOLE_ROUTES.includes(key) || context.arm && key === 'COMPLETION_ARMY' ||
+      context.online && key === 'ONLINE_REGISTRATION';
+    (type.army ? completion.groups : [{id:'',label:'전체'}]).forEach(function (group) {
       const existing = current.routes[key] && current.routes[key][group.id];
-      const useOld = existing && (!type.army || existing.state !== '기존 방식');
-      const suggested = type.army ? '수신자 없음' : '기존 방식';
+      const useOld = existing && existing.state !== '미연결' && (!type.army ||
+        existing.state !== '기존 방식' || prior.version === completion.version);
+      const suggested = type.army && managed && prior.version !== completion.version ?
+        '' : '기존 방식';
       editors.push({key:key, group:group.id, label:type.label, scope:group.label, connected:connected,
         state:useOld ? existing.state : suggested, values:useOld ? existing.to.join('\n') : '',
         note:useOld && existing.note || ''});
     });
   });
   return {version:current.version, orgVersion:context.org.id, term:context.org.term,
+    completionVersion:completion.version || '', completionTerm:completion.term,
+    helpUrl:help ? context.book.getUrl() + '#gid=' + help.getSheetId() : '',
+    contactHelp:NOTIFICATION_CONTACT_HELP, routeHelp:NOTIFICATION_ROUTE_HELP, noteHelp:NOTIFICATION_NOTE_HELP,
+    completionChanged:Boolean(managed && (current.completionScope || {}).version !== completion.version),
     priorOrgVersion:current.orgVersion, priorTerm:current.term || (current.orgVersion === context.org.id ? context.org.term : null),
     year:year,
     editors:editors, contacts:context.contacts, hasExecutivePhones:context.contacts.executivePhones.length > 0,
@@ -261,16 +284,22 @@ function contactAdminRestoreDraft(version) {
   view.contacts = archived.contacts;
   view.notes = archived.notes || {};
   view.editors = view.editors.map(function (entry) {
-    if (!entry.connected || entry.group && archived.orgVersion !== view.orgVersion) return entry;
-    const prior = archived.routes[entry.key] && archived.routes[entry.key][entry.group];
-    if (entry.group && (!prior || prior.state === '기존 방식')) return entry;
-    const changed = prior && (prior.state !== entry.state || prior.to.join('\n') !== entry.values ||
-      (prior.note || '') !== entry.note);
-    return prior ? Object.assign({},entry,{state:prior.state,values:prior.to.join('\n'),note:prior.note || '',
-      restoredGroup:Boolean(entry.group && changed)}) : entry;
+    return contactAdminRestoreEntry_(entry, archived, view.completionVersion);
   });
   view.restored = archived.version;
   return view;
+}
+
+function contactAdminRestoreEntry_(entry, archived, completionVersion) {
+  if (!entry.connected || entry.group && (!archived.completionScope ||
+      archived.completionScope.version !== completionVersion)) return entry;
+  const prior = archived.routes[entry.key] && archived.routes[entry.key][entry.group];
+  if (!prior) return entry;
+  const state = prior.state === '미연결' && entry.key === 'ONLINE_REGISTRATION' ? '기존 방식' : prior.state;
+  const values = prior.to.join('\n');
+  const note = prior.note || '';
+  const changed = state !== entry.state || values !== entry.values || note !== entry.note;
+  return Object.assign({},entry,{state:state,values:values,note:note,restoredGroup:Boolean(entry.group && changed)});
 }
 
 function contactAdminNextYear_(context) {
@@ -285,26 +314,27 @@ function contactAdminNextYear_(context) {
   const ids = groups.map(function (group) { return group.id; }).filter(Boolean);
   if (!groups.length || new Set(ids).size !== ids.length ||
       new Set(groups.map(function (group) { return group.key; })).size !== groups.length) return null;
-  const comparison = contactAdminYearPlan_(context.org,{groups:groups});
+  const comparison = contactAdminYearPlan_(context.completion || context.org,{groups:groups});
   return {term:term, groups:groups, comparison:comparison};
 }
 
 function contactAdminArmySource_(settings) {
-  return mailRouteDigest_(JSON.stringify([settings.orgVersion, settings.managedCompletion === true,
+  return mailRouteDigest_(JSON.stringify([(settings.completionScope || {}).version, completionHasApproval_(settings),
     settings.routes.COMPLETION_ARMY]));
 }
 
 function contactAdminPrepared_(context) {
-  if (context.current.orgVersion === context.org.id) return null;
+  if (!context.completion || context.current.completionScope &&
+      context.current.completionScope.version === context.completion.version) return null;
   const sheet = context.book.getSheetByName('_알림_회기초안');
   if (!sheet || sheet.getLastRow() < 2) return null;
   const first = Math.max(2,sheet.getLastRow()-19);
   const rows = sheet.getRange(first,1,sheet.getLastRow()-first+1,5).getValues().reverse();
-  const row = rows.find(function (item) { return Number(item[0]) === context.org.term; });
+  const row = rows.find(function (item) { return Number(item[0]) === context.completion.term; });
   if (!row) return null;
   if (mailRouteDigest_(String(row[4])) !== row[3]) throw new Error('회기 준비 초안의 확인합을 대조해 주세요.');
   const draft = JSON.parse(row[4]);
-  const currentIds = new Set(context.org.groups.map(function (group) { return group.id; }));
+  const currentIds = new Set(context.completion.groups.map(function (group) { return group.id; }));
   if (!context.arm || draft.armySource !== contactAdminArmySource_(context.current)) return {valid:false,term:draft.term};
   const candidates = draft.candidates.filter(function (entry) {
     return currentIds.has(entry.id) && entry.candidate && entry.candidate.state === '적용';
@@ -347,7 +377,10 @@ function contactAdminCheck_(context, input) {
   if (!input || input.version !== context.current.version || input.orgVersion !== context.org.id) {
     throw new Error('현재 적용판이나 군 편성이 바뀌었습니다. 화면을 다시 불러와 주세요.');
   }
-  const next = contactAdminProposal_(context.current, context.org, input, context.arm);
+  if (context.completion && input.completionVersion !== context.completion.version) {
+    throw new Error('수료 보고의 군 범위가 바뀌었습니다. 화면을 다시 열어 주세요.');
+  }
+  const next = contactAdminProposal_(context.current, context.completion || context.org, input, context.arm, context.online);
   if (context.contacts.executivePhones.length && !next.contacts.executivePhones.length &&
       input.confirmNoPhones !== true) {
     throw new Error('문자공지 임원 번호를 모두 빼려면 확인란을 선택해 주세요.');
@@ -362,7 +395,8 @@ function contactAdminCheck_(context, input) {
   const text = JSON.stringify(next);
   if (text.length > 45000) throw new Error('저장할 수신처 설정이 너무 큽니다.');
   const digest = mailRouteDigest_(JSON.stringify([context.actor,context.book.getId(),
-    context.current.version,context.org.id,context.contacts,input.restored || '',text]));
+    context.current.version,context.org.id,(context.completion || {}).version,context.online === true,
+    context.contacts,input.restored || '',text]));
   return {next:next, digest:digest};
 }
 
@@ -376,6 +410,7 @@ function contactAdminEffective_(settings, contacts, key, group) {
 
 function contactAdminRouteStatus_(route, key, group) {
   if (!route) return '수신처 없음';
+  if (key === 'ONLINE_REGISTRATION' && ['미연결','기존 방식'].includes(route.state)) return '기존 발송기 수신자 사용';
   const common = !group && route.state === '기존 방식' && CONTACT_ADMIN_COMMON_RECIPIENTS[key];
   if (!common) return route.state;
   const kind = OPS_CONTACT_KINDS.find(function (entry) { return entry.key === common; });
@@ -386,7 +421,10 @@ function contactAdminPreview(input) {
   const context = contactAdminContext_();
   const checked = contactAdminCheck_(context, input);
   const changes = [];
-  const annual = context.current.orgVersion !== checked.next.orgVersion;
+  const beforeScope = context.current.completionScope;
+  const afterScope = checked.next.completionScope;
+  const annual = Boolean(completionHasApproval_(context.current) && afterScope &&
+    (!beforeScope || beforeScope.version !== afterScope.version));
   OPS_CONTACT_KINDS.forEach(function (kind) {
     const previousNote = context.current.notes && context.current.notes[kind.key] || '';
     const nextNote = checked.next.notes[kind.key];
@@ -404,9 +442,9 @@ function contactAdminPreview(input) {
     const before = contactAdminEffective_(context.current,context.contacts,key,id);
     const after = contactAdminEffective_(checked.next,checked.next.contacts,key,id);
     if (annual && id || !previous || previous.state !== next.state || JSON.stringify(before) !== JSON.stringify(after) ||
-        (previous.note || '') !== next.note) {
-      const group = context.org.groups.find(function (item) { return item.id === id; });
-      if (annual && id && previous && context.current.managedCompletion) before.unshift('새 회기 승인 대기');
+        (previous.note || '') !== (next.note || '')) {
+      const group = (context.completion || context.org).groups.find(function (item) { return item.id === id; });
+      if (annual && id && previous) before.unshift('새 회기 승인 대기');
       changes.push({label:MAIL_ROUTE_TYPES[key].label + (group ? ' · ' + group.label : ''),
         before:before,beforeState:contactAdminRouteStatus_(previous,key,id),noteBefore:previous && previous.note || '',
         after:after,afterState:contactAdminRouteStatus_(next,key,id),noteAfter:next.note});
@@ -414,13 +452,14 @@ function contactAdminPreview(input) {
   });
   if (!context.current.contacts) changes.push({label:'운영 연락처 이관',before:['기존 탭'],after:['현재 연락처를 적용판에 보관']});
   if (annual) {
-    contactAdminYearPlan_(context.current,context.org).retired.forEach(function (group) {
+    contactAdminYearPlan_(beforeScope || context.current,afterScope).retired.forEach(function (group) {
       changes.push({label:'종료 군 · '+group.label,
         before:contactAdminEffective_(context.current,context.contacts,'COMPLETION_ARMY',group.id),
         beforeState:contactAdminRouteStatus_(context.current.routes.COMPLETION_ARMY[group.id],'COMPLETION_ARMY',group.id),
         after:['새 회기의 수신처에서 제외']});
     });
-    changes.push({label:'군 편성 판',before:[String(context.current.term || '이전 편성')],after:[String(context.org.term)]});
+    changes.push({label:'수료 보고 군 범위',before:[String(beforeScope && beforeScope.term || '이전 편성')],
+      after:[String(afterScope.term)]});
   }
   const token = Utilities.getUuid();
   CacheService.getUserCache().put('contact-admin:'+token,checked.digest,600);
@@ -439,8 +478,18 @@ function contactAdminApply(input, token) {
     const version = Utilities.getUuid();
     const history = context.book.getSheetByName(MAIL_ROUTE_ACTIVE_TAB);
     let previousVersion = context.current.version;
-    if (context.current.format === 1) {
+    const firstCompletion = checked.next.completionScope && !context.current.completionScope &&
+      !completionHasApproval_(context.current);
+    if (context.current.format === 1 || firstCompletion) {
       const baseline = Object.assign({},context.current,{format:2,contacts:context.contacts});
+      if (context.current.format === 2) baseline.previousVersion = context.current.version;
+      if (firstCompletion) {
+        baseline.completionScope = checked.next.completionScope;
+        baseline.routes = Object.assign({},baseline.routes,{COMPLETION_ARMY:
+          Object.fromEntries(baseline.completionScope.groups.map(function (group) {
+            return [group.id,{state:'기존 방식',to:[]}];
+          }))});
+      }
       delete baseline.version;
       const source = JSON.stringify(baseline);
       if (source.length > 45000) throw new Error('이관 전 연락처가 너무 많습니다.');

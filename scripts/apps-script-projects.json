@@ -29,6 +29,12 @@
       "dir": "intensive-training-application",
       "scriptId": "1CRE913FQ73aVI2D2ol03-7vUAMJLIiD2-f64L2YL0fqHayAmSG_3ceZy",
       "webApp": false
+    },
+    {
+      "name": "online-registration",
+      "dir": "online-registration",
+      "scriptId": "1xitntINONT20jpC9XfYW62NdGNxFp9Divaq_c6IkbTNDkWaMv1KPu0sV",
+      "webApp": false
     }
   ]
 }

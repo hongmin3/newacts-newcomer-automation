@@ -6,7 +6,8 @@ const vm = require('node:vm');
 const crypto = require('node:crypto');
 const { load, spreadsheet } = require('./helpers/fake-sheets');
 const app = load('contact-admin/ContactAdmin.gs');
-for (const source of ['attendance-webapp/OpsContacts.gs', 'attendance-webapp/MailRouting.gs']) {
+for (const source of ['attendance-webapp/OpsContacts.gs', 'attendance-webapp/MailRouting.gs',
+  'contact-admin/CompletionMailScope.gs', 'contact-admin/NotificationHelp.gs']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', source), 'utf8'), app.context);
 }
 const normalize = value => JSON.parse(JSON.stringify(value));
@@ -57,9 +58,12 @@ const newYear = {
   contacts: prior.contacts, confirmYear: true,
   editors: org.groups.map(g => ({key:'COMPLETION_ARMY',group:g.id,state:'수신자 없음',values:''}))
 };
-const previousSnapshot = {...prior, routes:{...original.routes, ...prior.routes}};
-const newSnapshot = normalize(app.context.contactAdminProposal_(previousSnapshot,org,newYear,true));
-assert.equal(newSnapshot.orgVersion,'org27');
+const scope = {...org,version:'scope27'};
+const previousSnapshot = {...prior, managedCompletion:true,
+  completionScope:{term:2026,version:'scope26',groups:prior.groups}, routes:{...original.routes, ...prior.routes}};
+const newSnapshot = normalize(app.context.contactAdminProposal_(previousSnapshot,scope,newYear,true));
+assert.equal(newSnapshot.orgVersion,'org26');
+assert.equal(newSnapshot.completionScope.version,'scope27');
 assert.equal(newSnapshot.routes.COMPLETION_ARMY['reused-name'].state,'수신자 없음');
 assert.ok(!newSnapshot.routes.COMPLETION_ARMY.ended);
 assert.throws(() => app.context.contactAdminProposal_(previousSnapshot,org,{
@@ -73,6 +77,20 @@ const blockedSettlement = {...previousSnapshot,routes:{...previousSnapshot.route
 const commonOnly = normalize(app.context.contactAdminProposal_(blockedSettlement,org,proposal,true));
 assert.equal(commonOnly.orgVersion,'org26');
 assert.equal(commonOnly.routes.SETTLEMENT_ARMY.stable.state,'적용');
+const moveWithSettlement = normalize(app.context.contactAdminProposal_(blockedSettlement,scope,newYear,true));
+assert.equal(moveWithSettlement.routes.SETTLEMENT_ARMY.stable.state,'적용');
+assert.throws(() => app.context.contactAdminProposal_({...previousSnapshot,managedCompletion:false,
+  completionScope:undefined},scope,{...newYear,confirmYear:false},true),/새 회기/);
+const restoreLegacy = {completionScope:scope,routes:{COMPLETION_ARMY:{stable:{state:'기존 방식',to:[]}},
+  ONLINE_REGISTRATION:{'':{state:'미연결',to:[]}}}};
+const stable = {key:'COMPLETION_ARMY',group:'stable',connected:true,state:'적용',values:'new@example.com',note:''};
+const switched = app.context.contactAdminRestoreEntry_(stable,restoreLegacy,scope.version);
+assert.equal(switched.state,'기존 방식');
+assert.equal(switched.restoredGroup,true);
+assert.equal(app.context.contactAdminRestoreEntry_(stable,restoreLegacy,'older').state,'적용');
+const onlineRestore = app.context.contactAdminRestoreEntry_({key:'ONLINE_REGISTRATION',group:'',connected:true,
+  state:'발송 중지',values:'',note:''},restoreLegacy,scope.version);
+assert.equal(onlineRestore.state,'기존 방식');
 
 const context = app.context;
 const client = fs.readFileSync(path.join(__dirname,'../contact-admin/ContactAdminDialog.html'),'utf8');
@@ -154,9 +172,27 @@ assert.deepEqual(normalize(context.contactAdminHistory_({book,current:confirmed}
 assert.throws(() => context.contactAdminReadArchive_({book,current:confirmed},'orphan'),/적용 이력/);
 assert.throws(() => context.contactAdminPreview({...request,version:confirmed.version,restored:'orphan'}),/적용 이력/);
 assert.throws(() => context.contactAdminApply(request,confirmation.token),/바뀌었습니다/);
-context.contactAdminContext_ = () => ({book,actor:'test@example.com',current:{...previousSnapshot,managedCompletion:true},
-  org,arm:true,contacts:prior.contacts});
-const previewYear = context.contactAdminPreview({...newYear,version:'p1',orgVersion:'org27'});
+const liveScope = context.completionMailScope_(org);
+const connectionBook = spreadsheet('admin',{'_알림_발송연결':[
+  ['발송 종류','연결 점검'],['ONLINE_REGISTRATION','READY'],['COMPLETION_ARMY',JSON.stringify(liveScope)]
+]});
+assert.equal(context.contactAdminConnections_(connectionBook,org).completion.version,liveScope.version);
+assert.equal(context.contactAdminConnections_(connectionBook,{...org,id:'org28'}).completion,undefined);
+const checkedVersion = context.readMailRouteBook_(book,true).version;
+context.contactAdminContext_ = () => ({book,actor:'test@example.com',current:context.readMailRouteBook_(book,true),
+  org,completion:liveScope,arm:true,contacts:prior.contacts});
+const firstArmy = {contacts:prior.contacts,version:checkedVersion,orgVersion:org.id,
+  completionVersion:liveScope.version,editors:[{key:'COMPLETION_ARMY',group:'stable',state:'적용',values:'army@example.com'}]};
+const armyPreview = context.contactAdminPreview(firstArmy);
+context.contactAdminApply(firstArmy,armyPreview.token);
+const armyActive = context.readMailRouteBook_(book,true);
+const beforeArmy = context.contactAdminReadArchive_({book,current:armyActive},armyActive.previousVersion);
+assert.equal(beforeArmy.completionScope.version,liveScope.version);
+assert.equal(beforeArmy.routes.COMPLETION_ARMY.stable.state,'기존 방식');
+assert.equal(beforeArmy.previousVersion,checkedVersion);
+context.contactAdminContext_ = () => ({book,actor:'test@example.com',current:previousSnapshot,
+  org,completion:scope,arm:true,contacts:prior.contacts});
+const previewYear = context.contactAdminPreview({...newYear,version:'p1',orgVersion:'org27',completionVersion:'scope27'});
 assert.ok(previewYear.changes.some(change=>change.label==='종료 군 · 이전 군' && change.before[0]==='retired@example.com'));
 assert.ok(previewYear.changes.some(change=>change.label.endsWith('새 표시') && change.before[0]==='새 회기 승인 대기'));
 const conflictingOrg = {...org,groups:[org.groups[0], {...org.groups[1],id:'stable'}]};
@@ -173,7 +209,7 @@ const drafts = spreadsheet('admin',{'_알림_회기초안':[
   ['회기','원본 판','저장 시각','확인합','준비 초안'],
   [2027,'p1',new Date(),context.mailRouteDigest_(savedDraft),savedDraft]
 ]});
-const preparation = {current:prior,book:drafts,org,arm:true};
+const preparation = {current:prior,book:drafts,org,completion:scope,arm:true};
 assert.deepEqual(normalize(context.contactAdminPrepared_(preparation)).candidates.map(entry=>entry.id),['stable']);
 assert.equal(context.contactAdminPrepared_({...preparation,current:{...prior,version:'p2'}}).valid,true);
 assert.equal(context.contactAdminPrepared_({...preparation,current:{...prior,

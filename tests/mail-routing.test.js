@@ -127,6 +127,7 @@ for (const [file, helper, sender, route] of [
 
 const completion = load('registration-project/등록 새가족 새가족교육 수료현황 자동화.gs');
 const registrations = completion.context;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../registration-project/CompletionMailScope.gs'), 'utf8'),registrations);
 let active = org;
 const current = Object.assign({},approved,{managedCompletion:true});
 registrations.REGISTRATION_AUTOMATION = {mode:'PRODUCTION'};
