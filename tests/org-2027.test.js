@@ -12,12 +12,12 @@ const readFile = (...parts) => fs.readFileSync(path.resolve(__dirname, '..', ...
 const findOrgGroup = (configuration, value) =>
   configuration.groups.find(group => [group.key, group.label, ...(group.aliases || [])].includes(String(value || '').trim())) || null;
 
-// 1. 편성표 자체: 9개 군, 42개 팀, 팀 이름은 모든 군에서 겹치지 않는다.
+// 1. 편성표 자체: 9개 군, 41개 팀, 팀 이름은 모든 군에서 겹치지 않는다.
 {
   assert.equal(org.groups.length, 9);
   const teams = org.groups.flatMap(group => group.teams);
-  assert.equal(teams.length, 42);
-  assert.equal(new Set(teams).size, 42, '팀 이름이 두 군에 겹치면 팀만으로 소속을 찾을 수 없다');
+  assert.equal(teams.length, 41);
+  assert.equal(new Set(teams).size, 41, '팀 이름이 두 군에 겹치면 팀만으로 소속을 찾을 수 없다');
   assert.deepEqual(org.groups.map(group => group.key), ['예', '남', '신', '운', '비', '임', '지', '전', '슬']);
   org.groups.forEach(group => assert.equal(group.label, group.key + '군'));
 }
@@ -43,7 +43,7 @@ const findOrgGroup = (configuration, value) =>
   const organization = app.context.getAttendanceOrganization_(new Date('2026-12-06T10:00:00+09:00'));
   const publicView = app.context.publicAttendanceOrganization_(organization);
   assert.deepEqual(publicView.groups.map(group => group.label), org.groups.map(group => group.label));
-  assert.equal(publicView.groups.flatMap(group => group.teams).length, 42);
+  assert.equal(publicView.groups.flatMap(group => group.teams).length, 41);
   for (const group of org.groups) {
     for (const team of group.teams) {
       assert.doesNotThrow(() => app.context.validateAttendanceAffiliation_(
@@ -141,7 +141,8 @@ function education(rows) {
   const columnOf = key => layout.groupStartColumn + layout.groupOrder.indexOf(key);
   assert.equal(column('신', '가예').column, columnOf('예'), '2026 신군의 가예팀은 2027 예군');
   assert.equal(column('조', '보배').column, columnOf('남'), '2026 조군의 보배팀은 2027 남군');
-  assert.equal(column('총', '서사').column, columnOf('남'), '글자가 없어진 군도 팀으로 찾는다');
+  assert.equal(column('명', '예슈아').column, columnOf('운'), '글자가 없어진 군도 팀으로 찾는다');
+  assert.equal(column('총', '서사').assigned, false, '2027에 없는 팀이고 글자도 없어진 군이면 미배정(2026 서사팀)');
   assert.equal(column('전', '샤인').column, columnOf('비'), '글자가 같아도 팀이 다른 군으로 옮겨졌으면 팀을 따른다');
   assert.equal(column('임', '주하').column, columnOf('임'), '없어진 팀은 군 글자로 찾는다');
   assert.equal(column('영', '존귀').assigned, false, '없어진 팀이고 글자도 없어진 군이면 미배정');

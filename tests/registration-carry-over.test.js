@@ -127,14 +127,23 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
     previous: [
       reg(new Date(2026, 10, 1), '신', '가예', '예군행', '010-4444-0001'),
       reg(new Date(2026, 10, 1), '신', '존귀', '사라진팀', '010-4444-0002'),
-      reg(new Date(2026, 10, 1), '조', '보배(리더)', '괄호팀', '010-4444-0003')
+      reg(new Date(2026, 10, 1), '조', '보배(리더)', '괄호팀', '010-4444-0003'),
+      reg(new Date(2026, 10, 1), '임', '푸릇', '바뀐이름', '010-4444-0005'),
+      reg(new Date(2026, 10, 1), '전', '로뎀(임원)', '바뀐괄호', '010-4444-0006'),
+      reg(new Date(2026, 10, 1), '총', '서사', '서사팀', '010-4444-0007')
     ],
-    education: [edu('신', '가예', '예군행', '010-4444-0001', [new Date(2026, 10, 8), '', '', ''])]
+    education: [
+      edu('신', '가예', '예군행', '010-4444-0001', [new Date(2026, 10, 8), '', '', '']),
+      edu('임', '푸릇', '바뀐이름', '010-4444-0005', [new Date(2026, 10, 8), '', '', ''])
+    ]
   });
   const result = t.c.syncCompletionData_({ dryRun: false, today: TODAY });
   const rows = t.completion();
-  assert.deepEqual(rows.map(row => [row[1], row[2]]), [['예군', '가예'], ['신군(2026)', '존귀'], ['남군', '보배']]);
-  assert.equal(result.carryOver.unmapped, 1);
+  assert.deepEqual(rows.map(row => [row[1], row[2]]), [
+    ['예군', '가예'], ['신군(2026)', '존귀'], ['남군', '보배'],
+    ['임군', '예사'], ['전군', '모어'], ['총군(2026)', '서사']
+  ]);
+  assert.equal(result.carryOver.unmapped, 2, '사라진 팀과 대응을 정하지 않은 서사팀만 미배정이다');
   assert.equal(result.discrepancies.length, 0, '2026 원래 군·팀으로 교육 시트와 비교한다');
 
   t.c.readRegistrationOrg_ = () => configuration;
@@ -142,7 +151,9 @@ function setup({ current = [], previous = [], previousDone = [], currentDone = [
     sendEmail: false, syncResult: { discrepancies: [], ambiguous: [], unmatched: [] }, label: '시험'
   });
   assert.equal(report.byGroup['예'].registered, 1, '2026 신군 가예팀은 2027 예군으로 센다');
-  assert.equal(report.byGroup['미배정'].registered, 1, '팀을 찾지 못한 줄은 미배정이다');
+  assert.equal(report.byGroup['임'].registered, 1, '2026 푸릇팀은 바뀐 이름 예사팀으로 2027 임군에 센다');
+  assert.equal(report.byGroup['전'].registered, 1, '2026 로뎀팀은 바뀐 이름 모어팀으로 2027 전군에 센다');
+  assert.equal(report.byGroup['미배정'].registered, 2, '팀을 찾지 못한 줄과 서사팀은 미배정이다');
   assert.ok(!report.byGroup['신'], '2026 신군 줄이 2027 신군으로 가지 않는다');
 
   const plain = setup({ previous: [reg(new Date(2026, 10, 1), '신', '가예', '설정없음', '010-4444-0004')] });
