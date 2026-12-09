@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="77d05e80d48745ff0b01658270197fe7726f1eb450768d3bf45d8f4183fdcf4f">
+<meta name="spec-source-sha256" content="2cda227556e0ef189b5f3a842a78377182ae8f4ce8d6df13bdf49cfe96c84ef3">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -4182,6 +4182,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <tr><td><code>weeksLimit</code></td><td><code>15</code></td><td>문자공지 명단의 <code>weeksLimit</code>과 같아야 한다</td></tr>
 <tr><td><code>fixedStartDate</code></td><td><code>2025-11-02</code></td><td>문자공지 명단의 <code>fixedStartDate</code>와 같아야 한다</td></tr>
 <tr><td><code>teamRenames</code></td><td>푸릇 → 예사, 로뎀 → 모어</td><td>2027에 이름이 바뀐 팀. <a class="idref" href="#REQ-CARRY-002">REQ-CARRY-002</a>가 쓴다</td></tr>
+<tr><td><code>teamGroupOnly</code></td><td>서사 → 남</td><td>2027에 같은 팀이 없어 군만 정한 팀. 팀 이름은 그대로 둔다</td></tr>
 </tbody>
 </table></div>
 </div></section>
@@ -4201,7 +4202,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>registration-project/이전 회기 이어받기.gs</code></span><span class="meta"><b>테스트</b> <code>tests/registration-carry-over.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-CARRY-001">REQ-CARRY-001</a>, <a class="idref" href="#TEST-CARRY-002">TEST-CARRY-002</a></span></div>
 <details class="history"><summary>변경 이력 2</summary>
 <ul>
-<li><span class="hist">2026-12-09 · Changed</span> <a class="idref" href="#REQ-CARRY-002">REQ-CARRY-002</a>: 2026 등록자 이어받기에서 2027에 이름이 바뀐 팀(푸릇 → 예사, 로뎀 → 모어)을 새 이름으로 찾아 2027 군에 넣는다. 2026 서사팀은 대응을 정하지 않아 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>으로 남는다(2026-12-09 운영자 결정).</li>
+<li><span class="hist">2026-12-09 · Changed</span> <a class="idref" href="#REQ-CARRY-002">REQ-CARRY-002</a>: 2026 등록자 이어받기에서 2027에 이름이 바뀐 팀(푸릇 → 예사, 로뎀 → 모어)을 새 이름으로 찾아 2027 군에 넣는다. 2026 서사팀은 2027에 같은 팀이 없어 군만 남군으로 정하고 팀 이름은 그대로 둔다(2026-12-09 운영자 결정).</li>
 <li><span class="hist">2026-12-05 2026 등록자 이어받기</span> <a class="idref" href="#REQ-CARRY-002">REQ-CARRY-002</a>: <span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>의 군은 팀 이름으로 2027 군을 찾아 쓴다. 팀을 찾지 못하면 <code>신군(2026)</code>처럼 표시해 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>으로 센다.</li>
 </ul>
 </details>
@@ -4215,7 +4216,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <ul>
 <li>이어받는 줄의 2026 군·팀</li>
 <li>현재 적용된 군·팀 설정(<code>readOrgConfiguration_</code>). 설정 탭이 아직 적용되지 않았으면 없다</li>
-<li>바뀐 팀 이름 표(<code>teamRenames</code>)</li>
+<li>바뀐 팀 이름 표(<code>teamRenames</code>)와 군만 정한 팀 표(<code>teamGroupOnly</code>)</li>
 </ul>
 </div></section>
 <section class="field"><h4>순서</h4><div class="field-body">
@@ -4224,11 +4225,12 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <li>팀 이름 끝의 괄호 표기를 떼고, 그 팀을 가진 2027 군을 찾는다.</li>
 <li>찾지 못했고 그 팀이 바뀐 팀 이름 표에 있으면, 바뀐 이름으로 한 번 더 찾는다. 예를 들어 2026 임군 푸릇팀은 예사팀을 가진 임군이 된다.</li>
 <li>그런 군이 하나면 그 군의 이름(<code>예군</code>)과 찾은 팀 이름(바뀐 경우 새 이름)을 쓴다.</li>
-<li>찾지 못하거나 둘 이상이면 군 칸에 <code>신군(2026)</code>처럼 2026 군 뒤에 <code>(2026)</code>을 붙여 쓴다. 이 줄은 보고에서 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>으로 센다.</li>
+<li>그래도 찾지 못했고 그 팀이 군만 정한 팀 표에 있고 그 군이 현재 편성에 있으면, 표의 군 이름(<code>남군</code>)과 2026 팀 이름을 쓴다. 예를 들어 2026 총군 서사팀은 2027 남군 서사팀으로 적힌다.</li>
+<li>앞 단계에서 군을 하나로 정하지 못하면 군 칸에 <code>신군(2026)</code>처럼 2026 군 뒤에 <code>(2026)</code>을 붙여 쓴다. 이 줄은 보고에서 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>으로 센다.</li>
 </ol>
 <p class="why"><span class="why-label">이유</span> 2026 신군과 2027 신군은 다른 군이다. 군 글자로 맞추면 다른 군 담당자에게 보고된다.</p>
 <aside class="callout callout-info"><span class="callout-label">참고</span>
-<p>푸릇 → 예사, 로뎀 → 모어는 2026-12-09에 운영자가 정한 대응이다. 2026 서사팀은 2027에 대응하는 팀을 정하지 않아 바뀐 팀 이름 표에 넣지 않는다. 서사팀 <span class="term" title="2027 수료현황에 들어간 2026 등록자 한 사람의 줄" tabindex="0">이어받은 줄</span>은 <code>총군(2026)</code>으로 적혀 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>으로 센다(2026-12-09 운영자 결정). 교육 시트와의 불일치 비교는 바뀌기 전 2026 군·팀으로 한다.</p>
+<p>푸릇 → 예사, 로뎀 → 모어는 2026-12-09에 운영자가 정한 대응이다. 2026 서사팀은 2027에 같은 팀이 없어 군만 남군으로 정했다(2026-12-09 운영자 결정). 보고는 팀을 찾지 못하면 군 칸으로 세므로 남군으로 센다. 교육 시트와의 불일치 비교는 바뀌기 전 2026 군·팀으로 한다.</p>
 </aside>
 </div></section>
 <section class="field"><h4>결과</h4><div class="field-body">
@@ -4307,10 +4309,10 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <p><a class="idref" href="#REQ-CARRY-002">REQ-CARRY-002</a></p>
 </div></section>
 <section class="field"><h4>절차</h4><div class="field-body">
-<p>2027 편성 설정으로 2026 신군 가예팀, 2026 신군의 사라진 팀, 2026 임군 푸릇팀(바뀐 이름), 2026 전군 로뎀(임원)팀(괄호와 바뀐 이름), 2026 총군 서사팀, 설정이 없는 경우를 동기화한다.</p>
+<p>2027 편성 설정으로 2026 신군 가예팀, 2026 신군의 사라진 팀, 2026 임군 푸릇팀(바뀐 이름), 2026 전군 로뎀(임원)팀(괄호와 바뀐 이름), 2026 총군 서사(임원)팀(군만 정한 팀), 설정이 없는 경우를 동기화한다.</p>
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
-<p>가예팀은 예군이다. 푸릇팀은 임군 예사팀, 로뎀(임원)팀은 괄호를 떼고 전군 모어팀으로 적힌다. 사라진 팀은 <code>신군(2026)</code>, 서사팀은 <code>총군(2026)</code>이고 보고에서 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>이다. 설정이 없으면 2026 값 그대로다.</p>
+<p>가예팀은 예군이다. 푸릇팀은 임군 예사팀, 로뎀(임원)팀은 괄호를 떼고 전군 모어팀으로 적힌다. 서사(임원)팀은 남군에 팀 이름 그대로 적히고 보고에서 남군으로 센다. 사라진 팀은 <code>신군(2026)</code>이고 보고에서 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>이다. 설정이 없으면 2026 값 그대로다.</p>
 </div></section>
 </section>
 <section class="card kind-test" id="TEST-CARRY-003">

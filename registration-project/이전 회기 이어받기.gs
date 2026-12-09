@@ -13,8 +13,9 @@ const REGISTRATION_CARRY_OVER = Object.freeze({
   weeksLimit: 15,
   fixedStartDate: '2025-11-02',
   // 2027에 이름이 바뀐 팀(2026 이름 → 2027 이름). 2026-12-09 운영자 결정.
-  // 2026 서사팀은 대응을 정하지 않아 넣지 않는다(같은 날 결정).
-  teamRenames: Object.freeze({ '푸릇': '예사', '로뎀': '모어' })
+  teamRenames: Object.freeze({ '푸릇': '예사', '로뎀': '모어' }),
+  // 2027에 같은 팀이 없어 군만 정한 팀(2026 팀 이름 → 2027 군 약칭). 팀 이름은 그대로 둔다(2026-12-09 결정).
+  teamGroupOnly: Object.freeze({ '서사': '남' })
 });
 
 function carryOverIsDate_(value) {
@@ -152,6 +153,11 @@ function mapCarryOverGroup_(rawGroup, rawTeam, configuration) {
   }
   if (owners.length === 1) {
     return { group: owners[0].label || owners[0].key, team: mappedTeam, mapped: true };
+  }
+  const groupOnly = REGISTRATION_CARRY_OVER.teamGroupOnly || {};
+  if (!owners.length && Object.prototype.hasOwnProperty.call(groupOnly, teamKey)) {
+    const target = configuration.groups.filter(function (candidate) { return candidate.key === groupOnly[teamKey]; })[0];
+    if (target) return { group: target.label || target.key, team: team, mapped: true };
   }
   const base = !group || /군$/.test(group) ? group : group + '군';
   const label = base + '(' + REGISTRATION_CARRY_OVER.year + ')';
