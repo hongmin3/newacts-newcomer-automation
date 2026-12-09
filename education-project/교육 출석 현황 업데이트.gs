@@ -577,7 +577,8 @@ function processAttendanceRows_(sourceRows, options) {
       }
 
       maxNo += 1;
-      const service = previous ? previous.row[1] : getEducationServiceFromTimestamp_(timestamp);
+      const teamService = historicalOrg ? findOrgTeamService_(historicalOrg, group, team) : '';
+      const service = previous ? previous.row[1] : teamService || getEducationServiceFromTimestamp_(timestamp);
       const newRow = new Array(width).fill('');
       newRow[0] = maxNo;
       newRow[1] = service;

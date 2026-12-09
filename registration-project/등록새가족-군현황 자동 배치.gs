@@ -863,6 +863,7 @@ function reconcileRegistrationWithLatestAttendance_(options) {
     const savedState = state.value;
     let match = null;
     let strategy = '';
+    let affiliationNeedsReview = false;
 
     if (configuration) {
       const exact = (attendanceByName.get(currentNameKey) || []).filter(function (item) {
@@ -879,6 +880,7 @@ function reconcileRegistrationWithLatestAttendance_(options) {
       });
       match = eligible.find(function (item) { return item.group && item.team; }) || null;
       if (eligible[0] && (!eligible[0].group || !eligible[0].team)) {
+        affiliationNeedsReview = true;
         result.review.push({
           registrationRow: registrationRow,
           name: currentName,
@@ -963,6 +965,7 @@ function reconcileRegistrationWithLatestAttendance_(options) {
       }
 
       const fieldState = savedState.fields[field.key] || null;
+      if (field.key === 'service' && (affiliationNeedsReview || (!fieldState && field.current))) return;
       if (fieldState && fieldState.protected) {
         result.protected.push({
           registrationRow: registrationRow,
@@ -1065,7 +1068,7 @@ function reconcileRegistrationWithLatestAttendance_(options) {
  * `reconcileRegistrationWithLatestAttendance_`가 검토 내역으로 보고한다(REQ-REG-001).
  */
 function registrationCorrectionFields_(row, match, configuration) {
-  return [
+  const fields = [
       {
         key: 'group', label: '군', column: 4,
         current: String(row[3] || '').trim(), latest: match.group,
@@ -1084,6 +1087,32 @@ function registrationCorrectionFields_(row, match, configuration) {
         normalize: normalizeRegistrationPhone_
       }
     ];
+  // 연도를 알 수 없는 입력은 과거 설정을 확정할 수 없다.
+  const rawDate = row[1];
+  const dateText = String(rawDate || '').trim();
+  const rawGroup = String(row[3] || '').trim();
+  if (!configuration || ['스스로', '군배정필요'].includes(rawGroup) ||
+      String(row[10] || '').trim() === '스스로' ||
+      /^\d{1,2}\/\d{1,2}$/.test(dateText)) return fields;
+  const day = dateText.match(/^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?$/);
+  const date = day
+    ? new Date(day[1] + '-' + day[2].padStart(2, '0') + '-' + day[3].padStart(2, '0') + 'T00:00:00+09:00')
+    : parseRegistrationDate_(rawDate);
+  const historical = date && Number.isFinite(date.getTime()) ? readOrgConfiguration_(date) : null;
+  if (!historical) return fields;
+  const agreedGroup = findOrgGroup_(configuration, match.group);
+  const historicalGroup = agreedGroup && (agreedGroup.id
+    ? historical.groups.find(function (group) { return group.id === agreedGroup.id; })
+    : findOrgGroup_(historical, agreedGroup.key));
+  const service = historicalGroup ? findOrgTeamService_(historical, historicalGroup.key, match.team) : '';
+  if (service) {
+    fields.push({
+      key: 'service', label: '예배', column: 3,
+      current: String(row[2] || '').trim(), latest: service,
+      normalize: function (value) { return String(value || '').trim().replace(/부$/, ''); }
+    });
+  }
+  return fields;
 }
 
 // 순번은 명단 정렬 때 바뀐다. 자동 보정하지 않는 이름·등록일로 상태 소유자를 구분한다.

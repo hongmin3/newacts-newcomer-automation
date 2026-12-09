@@ -2,6 +2,8 @@ const ORG_ADMIN_TAB = '군·팀 설정';
 const ORG_JOB_TAB = '_군팀_적용작업';
 const ORG_DRAFT_START = 8;
 const ORG_GROUP_ID_COLUMN = 11;
+const ORG_TEAM_SERVICE_COLUMN = 12;
+const ORG_TEAM_SERVICE_HEADER = '예배';
 const ORG_EDUCATION_TAB = '교육 출석 현황';
 const ORG_ADMIN_PHASES = {
   pause: '신청 접수 상태 확인', form: '집중교육 폼 갱신', guide: '안내도 갱신',
@@ -133,6 +135,7 @@ function prepareOrgDraftTab_(sheet) {
     sheet.getRange(7, ORG_GROUP_ID_COLUMN).setValue('군 식별 코드');
   }
   sheet.hideColumns(ORG_GROUP_ID_COLUMN);
+  prepareOrgTeamServiceColumn_(sheet);
   if (!sheet.getRange('B2').getValue()) {
     const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-M').split('-').map(Number);
     const term = now[1] < 3 ? now[0] - 1 : now[0];
@@ -178,20 +181,41 @@ function requireOrgAdminJobTab_(context) {
   return sheet;
 }
 
-// 설정 탭 8행부터 쓸 값(군 표 6칸 + 팀 표 4칸 + 숨은 식별 코드 1칸)을 만든다. 시트를 바꾸지 않는다.
+function prepareOrgTeamServiceColumn_(sheet) {
+  const columns = sheet.getMaxColumns();
+  if (columns < ORG_TEAM_SERVICE_COLUMN) sheet.insertColumnsAfter(columns, ORG_TEAM_SERVICE_COLUMN - columns);
+  const header = sheet.getRange(ORG_DRAFT_START - 1, ORG_TEAM_SERVICE_COLUMN);
+  const current = header.getValue();
+  if (current && current !== ORG_TEAM_SERVICE_HEADER) {
+    throw new Error('군·팀 설정 탭의 예배 열 머리글을 확인해 주세요.');
+  }
+  if (!current) header.setValue(ORG_TEAM_SERVICE_HEADER).setFontWeight('bold').setBackground('#dbeafe');
+  const rule = SpreadsheetApp.newDataValidation().requireValueInList(['4부', '5부'], true)
+    .setAllowInvalid(false).build();
+  sheet.getRange(ORG_DRAFT_START, ORG_TEAM_SERVICE_COLUMN, sheet.getMaxRows() - ORG_DRAFT_START + 1, 1)
+    .setDataValidation(rule);
+}
+
+// 설정 탭 8행부터 쓸 군·팀, 군 식별 코드, 팀 예배 값을 만든다. 시트를 바꾸지 않는다.
 // 식별 코드가 비어 있으면 약칭을 쓴다. 코드를 비워 둘 때(적용 때 이력으로 정하게 할 때)만 keepBlankIds를 켠다.
 function orgDraftRows_(config, keepBlankIds) {
   const groupRows = config.groups.map(function (group, index) {
     return [group.key, group.label, index + 1, group.recipient, true, ''];
   });
   const teamRows = config.groups.flatMap(function (group) {
-    return group.teams.map(function (team, index) { return [group.label, team, index + 1, true]; });
+    return group.teams.map(function (team, index) {
+      const service = group.teamServices && group.teamServices[team];
+      return {values: [group.label, team, index + 1, true], service: service ? service + '부' : ''};
+    });
   });
   const rowCount = Math.max(groupRows.length, teamRows.length, 1);
   const values = Array.from({length: rowCount}, function (_, i) {
     const group = config.groups[i];
+    const team = teamRows[i];
     return (groupRows[i] || ['', '', '', '', '', '']).concat(
-      teamRows[i] || ['', '', '', ''], group ? (keepBlankIds ? group.id || '' : group.id || group.key) : '');
+      team ? team.values : ['', '', '', ''],
+      group ? (keepBlankIds ? group.id || '' : group.id || group.key) : '',
+      team ? team.service : '');
   });
   return {values: values, rowCount: rowCount};
 }
@@ -203,8 +227,9 @@ function writeOrgDraft_(sheet, config, keepBlankIds) {
   if (sheet.getMaxRows() < minRows) {
     sheet.insertRowsAfter(sheet.getMaxRows(), minRows - sheet.getMaxRows());
   }
+  prepareOrgTeamServiceColumn_(sheet);
   const usable = sheet.getMaxRows() - ORG_DRAFT_START + 1;
-  sheet.getRange(ORG_DRAFT_START, 1, usable, ORG_GROUP_ID_COLUMN).clearContent();
+  sheet.getRange(ORG_DRAFT_START, 1, usable, ORG_TEAM_SERVICE_COLUMN).clearContent();
   const checkbox = SpreadsheetApp.newDataValidation().requireCheckbox().setAllowInvalid(false).build();
   sheet.getRange(ORG_DRAFT_START, 5, usable, 1).setDataValidation(checkbox);
   sheet.getRange(ORG_DRAFT_START, 10, usable, 1).setDataValidation(checkbox);
@@ -212,7 +237,7 @@ function writeOrgDraft_(sheet, config, keepBlankIds) {
   const dropdown = SpreadsheetApp.newDataValidation().requireValueInRange(groupLabels, true)
     .setAllowInvalid(false).build();
   sheet.getRange(ORG_DRAFT_START, 7, usable, 1).setDataValidation(dropdown);
-  sheet.getRange(ORG_DRAFT_START, 1, rowCount, ORG_GROUP_ID_COLUMN).setValues(draftRows.values);
+  sheet.getRange(ORG_DRAFT_START, 1, rowCount, ORG_TEAM_SERVICE_COLUMN).setValues(draftRows.values);
   sheet.getRange('B2').setValue(config.term);
 }
 
@@ -301,7 +326,11 @@ function parseOrgDraft_(termValue, rows) {
   });
   rows.forEach(function (row, index) {
     const rowNumber = ORG_DRAFT_START + index;
-    if (!row.slice(6, 9).some(orgText_) && row[9] !== true) return;
+    const serviceText = orgText_(row[ORG_TEAM_SERVICE_COLUMN - 1]);
+    if (!row.slice(6, 9).some(orgText_) && row[9] !== true && !serviceText) return;
+    if (serviceText && !/^[45]부?$/.test(serviceText)) {
+      throw new Error(rowNumber + '행 팀 예배는 4부 또는 5부를 선택해 주세요.');
+    }
     const label = orgText_(row[6]);
     const team = orgDraftName_(row[7], rowNumber, '팀 이름');
     const group = groupNames.get(label);
@@ -310,16 +339,22 @@ function parseOrgDraft_(termValue, rows) {
       throw new Error(rowNumber + '행에 같은 군의 팀 이름이 중복됩니다.');
     }
     if (/모르겠/.test(team)) throw new Error(rowNumber + '행 팀 이름은 출석 화면에서 이미 쓰고 있습니다.');
-    group.teams.push({name: team, order: orgDraftOrder_(row[8], rowNumber), enabled: row[9] === true});
+    group.teams.push({name: team, order: orgDraftOrder_(row[8], rowNumber), enabled: row[9] === true,
+      service: serviceText ? Number(serviceText[0]) : ''});
   });
   const activeGroups = groups.filter(function (group) { return group.enabled; })
     .sort(function (left, right) { return left.order - right.order; })
     .map(function (group) {
-      const teams = group.teams.filter(function (team) { return team.enabled; })
-        .sort(function (left, right) { return left.order - right.order; })
-        .map(function (team) { return team.name; });
+      const activeTeams = group.teams.filter(function (team) { return team.enabled; })
+        .sort(function (left, right) { return left.order - right.order; });
+      const teams = activeTeams.map(function (team) { return team.name; });
       if (!teams.length) throw new Error(group.label + '에 사용할 팀이 없습니다.');
-      return {key: group.key, label: group.label, recipient: group.recipient, teams: teams, id: group.id};
+      const result = {key: group.key, label: group.label, recipient: group.recipient, teams: teams, id: group.id};
+      const configured = activeTeams.filter(function (team) { return team.service; });
+      if (configured.length) {
+        result.teamServices = Object.fromEntries(configured.map(function (team) { return [team.name, team.service]; }));
+      }
+      return result;
     });
   if (!activeGroups.length) throw new Error('사용할 군을 한 개 이상 선택해 주세요.');
   return {term: term, groups: activeGroups};
@@ -364,8 +399,9 @@ function reconcileOrgGroupIds_(draft, versions) {
 function readOrgDraft_(context) {
   const sheet = requireOrgAdminTab_(context);
   const last = sheet.getLastRow();
+  const columns = Math.min(sheet.getMaxColumns(), ORG_TEAM_SERVICE_COLUMN);
   const rows = last < ORG_DRAFT_START ? []
-    : sheet.getRange(ORG_DRAFT_START, 1, last - ORG_DRAFT_START + 1, ORG_GROUP_ID_COLUMN).getValues();
+    : sheet.getRange(ORG_DRAFT_START, 1, last - ORG_DRAFT_START + 1, columns).getValues();
   return reconcileOrgGroupIds_(parseOrgDraft_(sheet.getRange('B2').getValue(), rows), readOrgVersions_());
 }
 
@@ -396,6 +432,12 @@ function orgDraftChanges_(before, after) {
     if (prior && prior.recipient !== group.recipient) changes.push({label: '보고 담당자 변경', text: group.label});
     group.teams.forEach(function (team) {
       if (!prior || !prior.teams.includes(team)) addedTeams.push({group: group.label, team: team, index: changes.length});
+      const previous = findOrgTeamService_(before, prior ? prior.key : '', team);
+      const current = findOrgTeamService_(after, group.key, team);
+      if (previous !== current) {
+        changes.push({label: '팀 예배 변경', text: group.label + ' ' + team + ' · ' +
+          (previous ? previous + '부' : '미설정') + ' → ' + (current ? current + '부' : '미설정')});
+      }
     });
     (prior ? prior.teams : []).forEach(function (team) {
       if (!group.teams.includes(team)) retiredTeams.push({group: prior.label, team: team});
@@ -436,6 +478,17 @@ function orgAssetTargets_(context) {
 function orgDraftFingerprint_(draft, active, targets, revisions) {
   const value = JSON.stringify({draft: draft, current: active ? active.id : null, targets: targets, revisions: revisions});
   return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value));
+}
+
+function onlyOrgTeamServiceChanges_(active, draft, changes) {
+  return Boolean(active && active.term === draft.term && changes.length &&
+    changes.every(function (change) { return change.label === '팀 예배 변경'; }) &&
+    JSON.stringify(active.groups.map(orgGroupWithoutService_)) ===
+      JSON.stringify(draft.groups.map(orgGroupWithoutService_)));
+}
+
+function orgGroupWithoutService_(group) {
+  return [group.key, group.label, group.id, group.aliases || [], group.recipient, group.teams];
 }
 
 function orgIsPresentDate_(value) {
@@ -483,14 +536,16 @@ function previewOrgSettings() {
   ensureOrgDraftMayChange_(context);
   const draft = readOrgDraft_(context);
   const active = readOrgConfiguration_();
-  const targets = orgAssetTargets_(context);
-  const revisions = orgCheckAssets_(targets);
+  const changes = orgDraftChanges_(active, draft);
+  const servicesOnly = onlyOrgTeamServiceChanges_(active, draft, changes);
+  const targets = servicesOnly ? null : orgAssetTargets_(context);
+  const revisions = servicesOnly ? null : orgCheckAssets_(targets);
   const count = orgIncompleteCount_(context);
-  const blob = orgRenderGuide_(draft, targets);
   const preview = {
-    draft: draft, changes: orgDraftChanges_(active, draft), incomplete: count,
+    draft: draft, changes: changes, incomplete: count,
     confirmation: orgDraftFingerprint_(draft, active, targets, revisions),
-    guide: 'data:image/png;base64,' + Utilities.base64Encode(blob.getBytes())
+    guide: servicesOnly ? '' :
+      'data:image/png;base64,' + Utilities.base64Encode(orgRenderGuide_(draft, targets).getBytes())
   };
   const template = HtmlService.createTemplateFromFile('OrgPreview');
   template.preview = preview;
@@ -502,15 +557,17 @@ function applyOrgSettings(confirmation) {
     const context = orgAdminContext_();
     ensureOrgDraftMayChange_(context);
     const draft = readOrgDraft_(context);
-    const targets = orgAssetTargets_(context);
-    const revisions = orgCheckAssets_(targets);
-    if (confirmation !== orgDraftFingerprint_(draft, readOrgConfiguration_(), targets, revisions)) {
+    const active = readOrgConfiguration_();
+    const servicesOnly = onlyOrgTeamServiceChanges_(active, draft, orgDraftChanges_(active, draft));
+    const targets = servicesOnly ? null : orgAssetTargets_(context);
+    const revisions = servicesOnly ? null : orgCheckAssets_(targets);
+    if (confirmation !== orgDraftFingerprint_(draft, active, targets, revisions)) {
       throw new Error('미리보기 이후 설정이나 연결 파일이 바뀌었습니다. 다시 확인해 주세요.');
     }
     rememberOrgDraftGroupIds_(context, draft);
     const job = {
-      phase: 'pause',
-      wasAccepting: orgFormAccepting_(targets),
+      phase: servicesOnly ? 'activate' : 'pause',
+      wasAccepting: !servicesOnly && orgFormAccepting_(targets),
       configuration: Object.assign({id: Utilities.getUuid()}, draft),
       targets: targets
     };
@@ -586,7 +643,7 @@ function runOrgPublication_(job, ops) {
 
 function executeOrgPublication_(context, job) {
   try {
-    if (['form', 'guide', 'activate'].includes(job.phase) && orgFormAccepting_(job.targets)) {
+    if (job.targets && ['form', 'guide', 'activate'].includes(job.phase) && orgFormAccepting_(job.targets)) {
       orgSetFormAccepting_(job.targets, false);
     }
     runOrgPublication_(job, {

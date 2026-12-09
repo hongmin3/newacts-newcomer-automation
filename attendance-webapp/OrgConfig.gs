@@ -44,3 +44,9 @@ function findOrgGroup_(config, value) {
     return group.key === name || group.label === name || (group.aliases || []).includes(name);
   }) || null;
 }
+
+function findOrgTeamService_(config, groupName, team) {
+  const group = findOrgGroup_(config, groupName);
+  const value = group && group.teams.includes(team) && group.teamServices && group.teamServices[team];
+  return value === 4 || value === 5 ? value : '';
+}

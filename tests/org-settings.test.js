@@ -58,6 +58,22 @@ assert.deepEqual(JSON.parse(call('JSON.stringify(parseOrgDraft_(2027, bad).group
 context.bad = validDraft.map(row => row.map((v, i) => i === 3 ? '메일아님' : v));
 assert.throws(() => call('parseOrgDraft_(2027, bad)'), /담당자 메일/);
 
+// Validates REQ-ORGSETTINGS-007.
+context.services = validDraft.map(row => [...row]);
+context.services[0][11] = '5부';
+context.services[1][11] = '4부';
+assert.equal(call("findOrgTeamService_(parseOrgDraft_(2027, services), '신', '가예')"), 5);
+assert.equal(call("findOrgTeamService_(parseOrgDraft_(2027, services), '조군', '보배')"), 4);
+assert.equal(call("findOrgTeamService_(parseOrgDraft_(2027, services), '신군', '하임')"), '');
+assert.equal(call("findOrgTeamService_(readOrgConfiguration_('2027-02-28T23:59:59Z'), '신', '가예')"), '');
+assert.equal(call("findOrgTeamService_(parseOrgDraft_(2027, services), '조', '가예')"), '');
+assert.equal(call("orgDraftRows_(parseOrgDraft_(2027, services)).values[0][11]"), '4부');
+assert.equal(call("orgDraftChanges_(parseOrgDraft_(2027, draft), parseOrgDraft_(2027, services)).filter(x => x.label === '팀 예배 변경').length"), 2);
+assert.equal(call("onlyOrgTeamServiceChanges_(parseOrgDraft_(2027, draft), parseOrgDraft_(2027, services), orgDraftChanges_(parseOrgDraft_(2027, draft), parseOrgDraft_(2027, services)))"), true);
+assert.equal(call("onlyOrgTeamServiceChanges_(parseOrgDraft_(2026, draft), parseOrgDraft_(2027, services), [{label: '팀 예배 변경'}])"), false);
+context.services[0][11] = '3부';
+assert.throws(() => call('parseOrgDraft_(2027, services)'), /예배/);
+
 const log = [];
 const job = {phase: 'pause', wasAccepting: true, configuration: v2};
 let imageFails = true;
@@ -101,6 +117,8 @@ function tab(name, initialRows = []) {
     checkboxes,
     rows,
     getLastRow: () => rows.length,
+    getMaxColumns: () => 26,
+    getMaxRows: () => 1000,
     isSheetHidden: () => hidden,
     hideSheet() { hidden = true; },
     hideColumns() {},
@@ -124,6 +142,9 @@ function tab(name, initialRows = []) {
           return range;
         },
         setValue: value => range.setValues([[value]]),
+        setFontWeight: () => range,
+        setBackground: () => range,
+        setDataValidation: () => range,
         insertCheckboxes() { checkboxes.push([row, column, height, width]); return range; }
       };
       return range;
@@ -172,6 +193,11 @@ context.SpreadsheetApp = {
   getActiveSpreadsheet: () => settingBook,
   openById: () => settingBook,
   ProtectionType: {SHEET: 'SHEET'},
+  newDataValidation: () => ({
+    requireValueInList() { return this; },
+    setAllowInvalid() { return this; },
+    build: () => ({})
+  }),
   flush() {},
   getUi: () => ({alert() {}})
 };

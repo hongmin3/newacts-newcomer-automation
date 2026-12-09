@@ -31,9 +31,8 @@ function useLatestVersion(context, version) {
 }
 
 function wireConfiguration(context) {
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../attendance-webapp/OrgConfig.gs'), 'utf8'), context);
   context.readOrgConfiguration_ = date => date != null && Number(date) < cutoff ? previous : current;
-  context.findOrgGroup_ = (configuration, value) =>
-    configuration.groups.find(group => [group.key, group.label, ...(group.aliases || [])].includes(String(value || '').trim())) || null;
 }
 
 function makeMasterRow(week1, week2, group = '석', team = '이전팀') {
@@ -57,6 +56,22 @@ function education(rows, priorRows = []) {
   };
   if (priorRows.length) app.properties.set('ORG_PREVIOUS_EDUCATION_SPREADSHEET_ID', 'archive');
   return { app, book, oldBook, sheet: book.getSheetByName('교육 출석 현황') };
+}
+
+// Validates: REQ-ORGSETTINGS-007.
+{
+  const { app, sheet } = education([]);
+  const next = {...renamed, groups: [{...renamed.groups[0], teamServices: {'봄팀': 5}}, renamed.groups[1]]};
+  useLatestVersion(app.context, next);
+  const before = sourceRow(3, new Date(2026, 10, 22, 12).toISOString(), 1, '새봄군', '봄팀');
+  const after = sourceRow(4, new Date(2026, 10, 29, 12).toISOString(), 1, '다음계절군', '봄팀', '다른사람');
+  after.values[5] = '010-0000-0002';
+  app.context.processAttendanceRows_([before, after], {dryRun: false});
+  const recordedService = name => sheet.rows.find(row => row[4] === name)[1];
+  assert.equal(recordedService('예시이름'), 4);
+  assert.equal(recordedService('다른사람'), 5);
+  assert.equal(app.context.processAttendanceRows_([before, after], {dryRun: false}).added, 0);
+  assert.equal(recordedService('예시이름'), 4);
 }
 
 // Validates: REQ-ORGSETTINGS-003, REQ-ORGSETTINGS-004
@@ -159,6 +174,45 @@ function registration() {
 
 function registered(group, name, team = '봄팀') {
   return [1, '5/10', 4, group, team, name, '', '', '', '010-0000-0001', '', '', '', ''];
+}
+
+// Validates: REQ-ORGSETTINGS-007.
+{
+  const app = registration();
+  app.context.readOrgConfiguration_ = date => {
+    const initial = {...current, groups: [{...current.groups[0], teamServices: {'봄팀': 5}}, current.groups[1]]};
+    const later = {...renamed, groups: [{...renamed.groups[0], teamServices: {'봄팀': 4}}, renamed.groups[1]]};
+    if (date == null || Number(date) >= Number(later.effectiveAt)) return later;
+    return Number(date) >= cutoff ? initial : previous;
+  };
+  const newRow = registered('새군', '예시이름');
+  newRow[1] = '2026-11-16T00:00:00+09:00';
+  newRow[2] = '';
+  const book = spreadsheet('registration', {'등록 새가족': [['번호'], newRow]});
+  const attendance = spreadsheet('attendance', {'설문지 응답 시트1': [['날짜'],
+    sourceRow(2, '2026-11-22T04:00:00Z', 1, '새봄군', '봄팀').values]});
+  app.context.getRegistrationSpreadsheet_ = () => book;
+  app.context.SpreadsheetApp.openById = () => attendance;
+  app.context.SpreadsheetApp.flush = () => {};
+  const state = {};
+  app.context.PropertiesService.getScriptProperties = () => ({
+    getProperties: () => state,
+    setProperties: values => Object.assign(state, values)
+  });
+  const run = dryRun => app.context.reconcileRegistrationWithLatestAttendance_({dryRun});
+  const target = book.getSheetByName('등록 새가족');
+  const servicePreview = run(true).changes.find(change => change.field === '예배');
+  assert.equal(servicePreview.after, 5, '처리 시점의 4부 대신 등록 시점의 5부를 쓴다');
+  assert.equal(target.getRange(2, 3).getValue(), '', '미리보기는 값을 쓰지 않는다');
+  target.getRange(2, 3).setValue(4);
+  assert.equal(run(true).changes.some(change => change.field === '예배'), false, '수동 입력값을 보존한다');
+  target.getRange(2, 3).setValue('');
+  assert.equal(run(false).changes.find(change => change.field === '예배').after, 5);
+  assert.equal(target.getRange(2, 3).getValue(), 5);
+  assert.equal(run(false).changes.length, 0);
+  target.getRange(2, 3).setValue(4);
+  assert.equal(run(false).protected.find(item => item.field === '예배').currentValue, '4');
+  assert.equal(target.getRange(2, 3).getValue(), 4);
 }
 
 function completion(group, name, team = '봄팀') {

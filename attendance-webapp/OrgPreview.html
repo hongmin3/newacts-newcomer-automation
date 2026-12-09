@@ -36,13 +36,15 @@
     <thead><tr><th scope="col">군</th><th scope="col">팀</th><th scope="col">보고 담당자</th></tr></thead>
     <tbody>
       <? for (const group of preview.draft.groups) { ?>
-        <tr><th scope="row"><?= group.label ?></th><td><?= group.teams.join(', ') ?></td><td><?= group.recipient || '비어 있음 (2026에도 있던 군은 기존 담당자, 없으면 보고 발송 안 함)' ?></td></tr>
+        <tr><th scope="row"><?= group.label ?></th><td><?= group.teams.map(team => group.teamServices && group.teamServices[team] ? team + ' (' + group.teamServices[team] + '부)' : team).join(', ') ?></td><td><?= group.recipient || '비어 있음 (2026에도 있던 군은 기존 담당자, 없으면 보고 발송 안 함)' ?></td></tr>
       <? } ?>
     </tbody>
   </table>
 
-  <h3>층별안내도</h3>
-  <figure><img src="<?!= preview.guide ?>" alt="적용될 층별 시설과 군·팀 안내도 미리보기"></figure>
+  <? if (preview.guide) { ?>
+    <h3>층별안내도</h3>
+    <figure><img src="<?!= preview.guide ?>" alt="적용될 층별 시설과 군·팀 안내도 미리보기"></figure>
+  <? } ?>
   <div class="controls">
     <button id="apply" type="button" data-confirmation="<?= preview.confirmation ?>">적용</button>
     <button id="close" type="button">닫기</button>
@@ -56,7 +58,7 @@
     apply.addEventListener('click', () => {
       apply.disabled = true;
       result.className = '';
-      result.textContent = '안내도와 집중교육 폼을 확인하며 적용하고 있습니다.';
+      result.textContent = '설정을 적용하고 있습니다.';
       google.script.run
         .withSuccessHandler(message => { result.textContent = message; })
         .withFailureHandler(error => {

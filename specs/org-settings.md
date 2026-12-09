@@ -116,7 +116,21 @@
 
 > **참고** `설정 탭 준비`는 이미 있는 탭의 머리글을 보호 설정을 바꾸기 전에 확인한다. 머리글이 다르면 그 탭을 건드리지 않고 멈춘다.
 
+### REQ-ORGSETTINGS-007 팀별 예배 설정
+
+운영자는 `군·팀 설정` 탭의 팀 표에서 `예배`를 4부 또는 5부로 선택한다. `미리보기 및 적용`에서 바뀐 팀을 확인한 뒤 적용한다. 다음 회기로 복사하거나 이전 적용을 복원할 때 팀별 예배 값도 따라간다.
+
+2027 편성의 예배 기본값은 패션 팀 5부, 나머지 팀 4부다. 사도팀은 운영자가 확인한 4부를 쓴다. 운영 편성의 예사팀과 모어팀은 이름이 바뀌기 전 팀의 5부를 이어받는다.
+
+- 신규 교육 출석 행에는 제출 시각에 적용돼 있던 군·팀 예배를 쓴다. 팀을 확인할 수 없거나 예배가 빈 팀이나 이전 적용판에는 기존 출석 시각 기준을 쓴다. 기존 출석 행과 이전 회기에서 이어받아 쓰는 예배 값은 보존한다.
+- 등록 자동 보정은 이름·전화번호와 군·팀을 확인한 기존 경로에서 등록 시점에 적용된 같은 군·팀의 예배를 읽는다. 등록일만 있으면 해당 날짜 시작을 기준으로 한다. 등록 명단에 예배를 입력해 둔 경우, 스스로 등록한 경우, 최근 소속을 확인할 수 없는 경우는 기존 값을 보존한다. 방문 명단과 수료현황은 등록 시트의 예배를 이어받는다.
+- 예배만 바뀌면 집중교육 폼과 안내도 갱신 없이 새 적용 이력을 추가한다. 이전 판은 그대로 읽을 수 있으며, 저장된 예배 값이 없는 판을 복원하면 팀별 예배도 미설정으로 돌아간다.
+
 ## 11. 테스트 사양
+
+### TEST-ORGSETTINGS-007
+
+초안의 4부·5부·빈 값과 잘못된 값, 미리보기 변경 표시, 편성 초안의 예배 값과 복원 여부를 확인한다. 교육 및 등록 실행에서 적용 시각 전후, 예배를 모르는 팀, 기존에 쓴 예배와 수동 수정 보호를 확인한다.
 
 ### TEST-ORGSETTINGS-001
 
@@ -151,3 +165,4 @@
 | REQ-ORGSETTINGS-004 | `education-project/교육 출석 현황 업데이트.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | `tests/org-education-reporting.test.js`, `tests/org-2027.test.js` | verified |
 | REQ-ORGSETTINGS-005 | `attendance-webapp/OrgPreset.gs`, `attendance-webapp/OrgAdmin.gs` | `tests/org-preset.test.js` | verified |
 | REQ-ORGSETTINGS-006 | `attendance-webapp/OpsContacts.gs`, `education-project/OpsContacts.gs`, `registration-project/OpsContacts.gs`, `attendance-webapp/OrgAdmin.gs` | `tests/ops-contacts.test.js`, `tests/org-settings.test.js` | verified |
+| REQ-ORGSETTINGS-007 | `attendance-webapp/OrgAdmin.gs`, `attendance-webapp/OrgPreset.gs`, `education-project/교육 출석 현황 업데이트.gs`, `registration-project/등록새가족-군현황 자동 배치.gs` | TEST-ORGSETTINGS-007, `tests/org-settings.test.js`, `tests/org-preset.test.js`, `tests/org-education-reporting.test.js` | verified |

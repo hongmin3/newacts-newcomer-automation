@@ -22,6 +22,10 @@ function createSheet(maxRows, maxCols, initial = [], failValidation = false) {
     validations,
     getMaxRows: () => maxRows,
     getMaxColumns: () => maxCols,
+    insertColumnsAfter(after, count) {
+      assert.equal(after, maxCols);
+      maxCols += count;
+    },
     insertRowsAfter(after, count) {
       assert.ok(after >= 1 && after <= maxRows && count >= 1, 'insertRowsAfter 인자 오류');
       maxRows += count; sheet.inserted += count;
@@ -82,7 +86,7 @@ function setup(options = {}) {
     ['군 약칭', '군 이름', '순서', '보고 담당자 메일', '사용', '', '소속 군', '팀 이름', '순서', '사용', '군 식별 코드']
   ];
   const tabs = new Map([
-    ['군·팀 설정', createSheet(options.maxRows || 22, 11, draftRows, options.failValidation)],
+    ['군·팀 설정', createSheet(options.maxRows || 22, 12, draftRows, options.failValidation)],
     ['_군팀_적용이력', createSheet(50, 4, [['버전', '적용 시각 UTC', '회기', '설정']].concat(options.history || []))],
     ['_군팀_적용작업', createSheet(5, 1, options.job ? [[JSON.stringify(options.job)]] : [])]
   ]);
@@ -101,6 +105,7 @@ function setup(options = {}) {
         const builder = {
           requireCheckbox() { rule.type = 'checkbox'; return builder; },
           requireValueInRange() { rule.type = 'range'; return builder; },
+          requireValueInList() { rule.type = 'list'; return builder; },
           setAllowInvalid() { return builder; },
           build: () => rule
         };
@@ -121,7 +126,7 @@ function setup(options = {}) {
   const call = code => vm.runInContext(code, context);
   const draft = tabs.get('군·팀 설정');
   // 값이 있는 마지막 행까지만 비교한다(실패 뒤에도 늘어난 빈 행은 남을 수 있다).
-  const snapshot = () => JSON.stringify(draft.getRange(1, 1, Math.max(1, draft.getLastRow()), 11).getValues());
+  const snapshot = () => JSON.stringify(draft.getRange(1, 1, Math.max(1, draft.getLastRow()), 12).getValues());
   return {call, tabs, alerts, state, snapshot, draft};
 }
 
@@ -137,7 +142,7 @@ function setup(options = {}) {
 // 2026 초안(군 3개, 사용자가 메일을 적은 행 포함)을 2027로 채운다. 행 수가 모자라면 늘린다.
 const oldDraft = [
   ['군·팀 설정'], ['편집 회기', 2026], ['적용 상태', '초안'], ['현재 적용'], ['편집 방법'], [],
-  ['군 약칭', '군 이름', '순서', '보고 담당자 메일', '사용', '', '소속 군', '팀 이름', '순서', '사용', '군 식별 코드'],
+  ['군 약칭', '군 이름', '순서', '보고 담당자 메일', '사용', '', '소속 군', '팀 이름', '순서', '사용', '군 식별 코드', '예배'],
   ['신', '신군', 1, 'sin-old@example.test', true, '', '신군', '옛신팀', 1, true, '신'],
   ['조', '조군', 2, 'jo-old@example.test', true, '', '신군', '옛신팀둘', 2, true, ''],
   ['예', '예군', 3, 'ye-typed@example.test', true, '', '조군', '옛조팀', 1, true, 'ye-id']
@@ -160,7 +165,13 @@ const oldDraft = [
   assert.match(String(t.draft.getRange('B3').getValue()), /2027/);
   assert.ok(!/옛신팀|옛조팀/.test(t.snapshot()), '옛 초안의 흔적이 남지 않는다');
   // 체크박스는 사용 열(E, J), 군 선택 목록은 소속 군 열(G)에 걸린다.
-  assert.deepEqual(t.draft.validations.map(v => [v.type, v.column, v.row]), [['checkbox', 5, 8], ['checkbox', 10, 8], ['range', 7, 8]]);
+  assert.deepEqual(t.draft.validations.map(v => [v.type, v.column, v.row]), [['list', 12, 8], ['checkbox', 5, 8], ['checkbox', 10, 8], ['range', 7, 8]]);
+  const teamServices = draft.groups.flatMap(group => Object.values(group.teamServices));
+  assert.equal(teamServices.filter(value => value === 5).length, 17);
+  assert.equal(teamServices.filter(value => value === 4).length, 24);
+  assert.equal(byKey['운'].teamServices['사도'], 4);
+  assert.equal(byKey['임'].teamServices['예사'], 5);
+  assert.equal(byKey['전'].teamServices['모어'], 5);
   // 확인 창은 한 번 묻고, 끝난 뒤 안내가 나간다.
   assert.equal(t.alerts.filter(a => a.length >= 3).length, 1);
   assert.ok(t.alerts.some(a => a.length === 1 && /9/.test(a[0]) && /41/.test(a[0])));

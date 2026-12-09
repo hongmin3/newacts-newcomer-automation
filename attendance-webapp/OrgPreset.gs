@@ -15,6 +15,17 @@ const ORG_PRESET_2027 = {
   ]
 };
 
+// 패션은 5부다. 운영 편성에 확정된 팀 이름으로 적는다.
+const ORG_PRESET_2027_FIFTH_SERVICE = {
+  신: ['비유', '힐러'],
+  운: ['에덴', '예슈아'],
+  비: ['샤인', '예비', '진토'],
+  임: ['나무', '두유', '열매', '예사'],
+  지: ['오예', '하나'],
+  전: ['모어', '보라'],
+  슬: ['샘물', '주품']
+};
+
 // 현재 초안의 군 표 행 중 사용을 켠 군에서, 약칭과 이름이 모두 같은 군의 담당자 메일과 군 식별 코드를 이어받는다.
 // 같은 약칭의 행이 둘이면 어느 쪽을 이어받을지 알 수 없으므로 쓰기 전에 알린다.
 // 식별 코드를 이어받지 못한 군은 코드를 비워 두고, 적용 때 적용 이력으로 정한다.
@@ -34,8 +45,13 @@ function orgPresetDraft_(preset, rows) {
     groups: preset.groups.map(function (group) {
       const same = prior.get(group.key);
       const kept = same && same.enabled && same.label === group.label ? same : {recipient: '', id: ''};
+      const fifth = ORG_PRESET_2027_FIFTH_SERVICE[group.key] || [];
+      const teamServices = Object.fromEntries(group.teams.map(function (team) {
+        return [team, fifth.includes(team) ? 5 : 4];
+      }));
       return {
-        key: group.key, label: group.label, recipient: kept.recipient, id: kept.id, teams: group.teams.slice()
+        key: group.key, label: group.label, recipient: kept.recipient, id: kept.id,
+        teams: group.teams.slice(), teamServices: teamServices
       };
     })
   };
@@ -43,9 +59,10 @@ function orgPresetDraft_(preset, rows) {
 
 function snapshotOrgDraft_(sheet) {
   const last = sheet.getLastRow();
+  const columns = Math.min(sheet.getMaxColumns(), ORG_TEAM_SERVICE_COLUMN);
   return {
     values: last < ORG_DRAFT_START ? []
-      : sheet.getRange(ORG_DRAFT_START, 1, last - ORG_DRAFT_START + 1, ORG_GROUP_ID_COLUMN).getValues(),
+      : sheet.getRange(ORG_DRAFT_START, 1, last - ORG_DRAFT_START + 1, columns).getValues(),
     term: sheet.getRange('B2').getValue(),
     status: sheet.getRange('B3').getValue()
   };
@@ -53,9 +70,10 @@ function snapshotOrgDraft_(sheet) {
 
 function restoreOrgDraft_(sheet, snapshot) {
   const usable = sheet.getMaxRows() - ORG_DRAFT_START + 1;
-  sheet.getRange(ORG_DRAFT_START, 1, usable, ORG_GROUP_ID_COLUMN).clearContent();
+  const columns = Math.min(sheet.getMaxColumns(), ORG_TEAM_SERVICE_COLUMN);
+  sheet.getRange(ORG_DRAFT_START, 1, usable, columns).clearContent();
   if (snapshot.values.length) {
-    sheet.getRange(ORG_DRAFT_START, 1, snapshot.values.length, ORG_GROUP_ID_COLUMN).setValues(snapshot.values);
+    sheet.getRange(ORG_DRAFT_START, 1, snapshot.values.length, snapshot.values[0].length).setValues(snapshot.values);
   }
   sheet.getRange('B2').setValue(snapshot.term);
   sheet.getRange('B3').setValue(snapshot.status);
