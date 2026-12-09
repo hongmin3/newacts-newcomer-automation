@@ -11,7 +11,11 @@ const REGISTRATION_CARRY_OVER = Object.freeze({
   year: 2026,
   // 교육 프로젝트 문자공지 명단(NOTIFICATION_CONFIG)과 같은 값이어야 한다. 테스트가 확인한다.
   weeksLimit: 15,
-  fixedStartDate: '2025-11-02'
+  fixedStartDate: '2025-11-02',
+  // 2027에 이름이 바뀐 팀(2026 이름 → 2027 이름). 2026-12-09 운영자 결정.
+  teamRenames: Object.freeze({ '푸릇': '예사', '로뎀': '모어' }),
+  // 2027에 같은 팀이 없어 군만 정한 팀(2026 팀 이름 → 2027 군 약칭). 팀 이름은 그대로 둔다(2026-12-09 결정).
+  teamGroupOnly: Object.freeze({ '서사': '남' })
 });
 
 function carryOverIsDate_(value) {
@@ -125,6 +129,7 @@ function parseCarryOverDate_(value) {
 
 /**
  * 2026 군·팀을 팀 이름으로 현재 편성에 맞춘다. 군 글자로는 정하지 않는다.
+ * 팀을 찾지 못하면 바뀐 팀 이름 표(teamRenames)의 새 이름으로 한 번 더 찾는다.
  * 설정이 없으면 그대로 두고, 찾지 못하면 '신군(2026)'처럼 표시해 미배정으로 센다.
  */
 function mapCarryOverGroup_(rawGroup, rawTeam, configuration) {
@@ -132,13 +137,27 @@ function mapCarryOverGroup_(rawGroup, rawTeam, configuration) {
   const team = String(rawTeam || '').trim();
   if (!configuration) return { group: group, team: team, mapped: true };
   const teamKey = team.normalize('NFC').replace(/\([^)]*\)$/, '').trim();
-  const owners = teamKey ? configuration.groups.filter(function (candidate) {
-    return (candidate.teams || []).some(function (name) {
-      return String(name).normalize('NFC') === teamKey;
-    });
-  }) : [];
+  const ownersOf = function (name) {
+    return name ? configuration.groups.filter(function (candidate) {
+      return (candidate.teams || []).some(function (item) {
+        return String(item).normalize('NFC') === name;
+      });
+    }) : [];
+  };
+  let mappedTeam = teamKey;
+  let owners = ownersOf(teamKey);
+  const renames = REGISTRATION_CARRY_OVER.teamRenames || {};
+  if (!owners.length && Object.prototype.hasOwnProperty.call(renames, teamKey)) {
+    mappedTeam = String(renames[teamKey]).normalize('NFC');
+    owners = ownersOf(mappedTeam);
+  }
   if (owners.length === 1) {
-    return { group: owners[0].label || owners[0].key, team: teamKey, mapped: true };
+    return { group: owners[0].label || owners[0].key, team: mappedTeam, mapped: true };
+  }
+  const groupOnly = REGISTRATION_CARRY_OVER.teamGroupOnly || {};
+  if (!owners.length && Object.prototype.hasOwnProperty.call(groupOnly, teamKey)) {
+    const target = configuration.groups.filter(function (candidate) { return candidate.key === groupOnly[teamKey]; })[0];
+    if (target) return { group: target.label || target.key, team: team, mapped: true };
   }
   const base = !group || /군$/.test(group) ? group : group + '군';
   const label = base + '(' + REGISTRATION_CARRY_OVER.year + ')';

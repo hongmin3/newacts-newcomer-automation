@@ -145,11 +145,11 @@ const oldDraft = [
 {
   const t = setup({draftRows: oldDraft, maxRows: 10});
   t.call('fillOrgSettingsWith2027()');
-  assert.ok(t.draft.inserted > 0, '2027 편성(군 9·팀 42)을 담으려면 행을 늘려야 한다');
+  assert.ok(t.draft.inserted > 0, '2027 편성(군 9·팀 41)을 담으려면 행을 늘려야 한다');
   const draft = JSON.parse(t.call('JSON.stringify(readOrgDraft_(orgAdminContext_()))'));
   assert.equal(draft.term, 2027);
   assert.deepEqual(draft.groups.map(g => [g.key, g.label, g.teams]), fixture.groups.map(g => [g.key, g.label, g.teams]));
-  assert.equal(draft.groups.reduce((sum, g) => sum + g.teams.length, 0), 42);
+  assert.equal(draft.groups.reduce((sum, g) => sum + g.teams.length, 0), 41);
   const byKey = Object.fromEntries(draft.groups.map(g => [g.key, g]));
   assert.equal(byKey['신'].recipient, 'sin-old@example.test', '같은 군 약칭이면 적어 둔 메일을 이어받는다');
   assert.equal(byKey['예'].recipient, 'ye-typed@example.test');
@@ -163,7 +163,7 @@ const oldDraft = [
   assert.deepEqual(t.draft.validations.map(v => [v.type, v.column, v.row]), [['checkbox', 5, 8], ['checkbox', 10, 8], ['range', 7, 8]]);
   // 확인 창은 한 번 묻고, 끝난 뒤 안내가 나간다.
   assert.equal(t.alerts.filter(a => a.length >= 3).length, 1);
-  assert.ok(t.alerts.some(a => a.length === 1 && /9/.test(a[0]) && /42/.test(a[0])));
+  assert.ok(t.alerts.some(a => a.length === 1 && /9/.test(a[0]) && /41/.test(a[0])));
   // 다시 실행해도 같은 결과다.
   const once = t.snapshot();
   t.call('fillOrgSettingsWith2027()');
