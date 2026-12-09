@@ -11,9 +11,7 @@ const EDUCATION_AUTOMATION = Object.freeze({
   productionRecipients: [
     'ksj747172@gmail.com',
     'kimth6805@gmail.com',
-    'rnrnwkddn@naver.com',
-    'wnehdrms123@naver.com',
-    'whduswn94@naver.com'
+    'rayo072@naver.com'
   ],
   masterSpreadsheetId: '1EEIAL39SgRtO1JTe8zpZ4qDMCf_qF-bfrtxn6jfpLgg',
   masterSheetName: '교육 출석 현황',
@@ -790,12 +788,10 @@ function createEducationResult_() {
   };
 }
 
+// 정기 반영 결과 메일은 사람이 확인할 일(수동 확인 필요)이 있을 때만 보낸다(REQ-MAIL-002).
+// 신규·출석·중복·군팀 변경만 있는 정상 결과는 보내지 않는다. 테스트 실행은 이 조건을 거치지 않는다.
 function shouldSendEducationReport_(result) {
-  return result.added > 0 ||
-    result.updated > 0 ||
-    result.duplicates.length > 0 ||
-    result.infoChanges.length > 0 ||
-    result.review.length > 0;
+  return result.review.length > 0;
 }
 
 function sendEducationReport_(result, label, options) {

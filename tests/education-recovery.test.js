@@ -1,4 +1,4 @@
-// Validates: REQ-EDU-001, REQ-EDU-002, REQ-EDU-004
+// Validates: REQ-EDU-001, REQ-EDU-002, REQ-EDU-004, REQ-MAIL-002
 const assert = require('node:assert/strict');
 const {spreadsheet, load} = require('./helpers/fake-sheets');
 function setup(rows) {
@@ -12,16 +12,31 @@ function setup(rows) {
 }
 const response = (date, week = '1주차', phone = '01011112222', name = 'sample') =>
   [new Date(date), '', week, '', name, phone, '남', '', '조군', '보배'];
-const h = setup([response('2026-10-25T03:00:00Z')]);
+// 검토가 필요한 결과는 메일 실패 뒤 다음 실행에서 대기 보고를 다시 보낸다.
+// 같은 실행의 정상 반영분(1주차 추가)은 메일 실패와 관계없이 시트에 남고 두 번 들어가지 않는다.
+const h = setup([response('2026-10-25T03:00:00Z'), response('2026-10-25T04:00:00Z', '7주차', '01099998888', 'other')]);
 h.context.MailApp.sendEmail = () => {throw Error('mail unavailable');};
 assert.throws(() => h.run({dryRun: false, sendEmail: true}), /mail unavailable/);
 assert.equal(h.master.getSheetByName(h.config.masterSheetName).rows.length, 2);
+assert.equal(h.context.getEducationOperationalStatus().pendingReports, 1);
 h.context.MailApp.sendEmail = mail => h.sent.push(mail);
 h.run({dryRun: false, sendEmail: true});
 assert.equal(h.sent.length, 1, '새 응답이 없어도 대기 보고를 보낸다');
 h.run({dryRun: false, sendEmail: true});
 assert.equal(h.sent.length, 1);
 assert.equal(h.context.getEducationOperationalStatus().pendingReports, 0);
+assert.equal(h.master.getSheetByName(h.config.masterSheetName).rows.length, 2, '재실행이 행을 다시 추가하지 않는다');
+
+// TEST-MAIL-003: 검토가 없는 정상 반영은 결과 메일을 보내지 않고 보고 대기도 남기지 않는다.
+const normal = setup([response('2026-10-25T03:00:00Z'), response('2026-11-01T03:00:00Z', '2주차')]);
+normal.context.MailApp.sendEmail = () => {throw Error('정상 결과는 메일을 보내면 안 된다');};
+const normalResult = normal.run({dryRun: false, sendEmail: true});
+const normalRow = normal.master.getSheetByName(normal.config.masterSheetName).rows;
+assert.equal(normalRow.length, 2);
+assert.equal(normalRow[1][7], '2026-10-25'); assert.equal(normalRow[1][8], '2026-11-01', '2주차 출석도 반영한다');
+void normalResult;
+assert.equal(normal.context.getEducationOperationalStatus().pendingReports, 0);
+assert.equal(normal.sent.length, 0);
 
 const review = setup([response('2026-10-25T03:00:00Z', '7주차')]);
 review.run({dryRun: false, sendEmail: false});
@@ -51,7 +66,8 @@ const noNewMail = setup([]); noNewMail.run({dryRun: false, sendEmail: true});
 assert.equal(noNewMail.sent.length, 0);
 
 for (const phase of ['before', 'after']) {
-  const interrupted = setup([response('2026-10-25T03:00:00Z')]); let fail = true;
+  // 검토 건이 섞인 실행이 중간에 끊겨도 반영은 한 번만 하고 대기 보고는 살아남는다(REQ-EDU-004).
+  const interrupted = setup([response('2026-10-25T03:00:00Z'), response('2026-10-25T04:00:00Z', '7주차', '01099998888', 'other')]); let fail = true;
   interrupted.master.fail = write => {
     if (fail && write.name === interrupted.config.masterSheetName && write.phase === phase) {
       fail = false; throw Error('attendance unavailable');
@@ -105,4 +121,9 @@ changed.run({dryRun: false, sendEmail: true});
 assert.equal(changed.context.getEducationOperationalStatus().unresolvedReviews, 1, '복구 중 새 충돌은 검토로 보존한다');
 assert.match(changed.sent[0].htmlBody, /검토/);
 assert.equal(changed.context.readEducationBatches_()[0].data.result.updated, 0, '반영하지 못한 출석을 성공으로 보고하지 않는다');
+// 메일 확인용 테스트 실행(runEducationTest)은 검토 조건을 거치지 않고 바로 보낸다.
+const eduSource = require('node:fs').readFileSync('education-project/교육 출석 현황 업데이트.gs', 'utf8');
+const lastSunday = eduSource.match(/function processAttendanceForLastSunday_[\s\S]*?\n}\n/)[0];
+assert.match(lastSunday, /sendEducationReport_\(/);
+assert.doesNotMatch(lastSunday, /shouldSendEducationReport_/);
 console.log('education-recovery tests passed');

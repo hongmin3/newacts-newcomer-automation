@@ -152,8 +152,9 @@ f.run('reopenVisitorManagementMenu()'); assert.equal(f.props.get('REGISTRATION_V
 f.setPrompt('',true); f.run('reopenVisitorManagementMenu()'); assert.equal(f.props.has('REGISTRATION_VISITOR_END_DATE'), false);
 
 // 운영 진입점이 실제 동기화와 텍스트/HTML 메일에 연결되는지 확인한다.
+// 결과 메일은 문제가 있을 때만 가므로(REQ-MAIL-002) 검토 1건이 있는 실행으로 본다.
 f = setup([reg('<추가>','01011112222')]);
-f.run(`reconcileRegistrationWithLatestAttendance_ = () => ({registrations:1,matched:0,unmatched:1,changes:[],protected:[],review:[]});
+f.run(`reconcileRegistrationWithLatestAttendance_ = () => ({registrations:1,matched:0,unmatched:1,changes:[],protected:[],review:[{row:2,name:'검토',reason:'이름 확인'}]});
 updateNewFamilyStatus_ = () => ({processed:1,outputRows:1,unassigned:0,review:[],attention:[],verification:{matched:true,message:'인원 일치',registrationPeople:1,renderedNames:1}});
 writeRegistrationLog_ = () => ({logged:true});`);
 result = f.run('runAllAutomationTrigger()'); assert.equal(result.visitors.added,1);

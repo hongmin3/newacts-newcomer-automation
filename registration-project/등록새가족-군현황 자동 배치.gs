@@ -7,10 +7,8 @@ const REGISTRATION_AUTOMATION = Object.freeze({
   testRecipient: 'ksj747172@gmail.com',
   productionAdminRecipients: [
     'ksj747172@gmail.com',
-    'rayo072@naver.com',
-    'rnrnwkddn@naver.com',
-    'wnehdrms123@naver.com',
-    'whduswn94@naver.com'
+    'kimth6805@gmail.com',
+    'rayo072@naver.com'
   ],
   // 첫 군·팀 설정이 적용되기 전까지 사용할 운영 배치와 보고 대상입니다.
   groups: ['신', '조', '명', '총', '영', '석', '전', '슬', '임'],
@@ -262,10 +260,14 @@ function runRegistrationMaintenance_(options) {
     writeRegistrationLog_('runRegistrationMaintenance', result);
   }
 
-  if (options.sendEmail) {
-    const reviewCount =
-      reconciliation.review.length +
-      dashboard.review.length + visitors.review.length;
+  const reviewCount =
+    reconciliation.review.length +
+    dashboard.review.length + visitors.review.length;
+  // 결과 메일은 문제(검토 필요, 방문 동기화 실패, 인원 불일치)가 있을 때만 보낸다(REQ-MAIL-002).
+  // 테스트 실행은 메일 확인이 목적이므로 항상 보낸다.
+  result.hasProblem = reviewCount > 0 || Boolean(visitors.error) ||
+    !(dashboard.verification && dashboard.verification.matched);
+  if (options.sendEmail && (result.hasProblem || options.forceTestRecipient)) {
     const changeLabel = result.dryRun ||
       !result.autoCorrectionEnabled ? '변경 예정' : '자동 수정';
 

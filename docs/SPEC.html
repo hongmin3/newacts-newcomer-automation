@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="213c26015cf9a21d3c0c7c587cd19af53a86a682bf23ec5ac8ffcd949969df49">
+<meta name="spec-source-sha256" content="174c789424baf1b2d93fd7cc0ed5b04113688ad208c971cd0ad833f34cffe1bd">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -93,7 +93,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <header class="top">
 <h1>뉴액츠 새가족·교육 통합 자동화 사양서</h1>
 <div class="chips"><span class="chip"><span>Document Version</span><b>1.1.0</b></span><span class="chip"><span>Project Version</span><b>1.0.0</b></span><span class="chip"><span>Last Updated</span><b>2026-10-29</b></span><span class="chip"><span>Status</span><b><span class="badge st-active">active</span></b></span><span class="chip"><span>Owner</span><b>새가족부 운영 담당자 (역할명)</b></span></div>
-<div class="stats"><div class="stat"><b>79</b><span>기능 요구사항 REQ</span></div><div class="stat"><b>5</b><span>비기능 NFR</span></div><div class="stat"><b>53</b><span>테스트 TEST</span></div><div class="stat st-implemented"><b>30</b><span>implemented</span></div><div class="stat st-verified"><b>46</b><span>verified</span></div></div>
+<div class="stats"><div class="stat"><b>80</b><span>기능 요구사항 REQ</span></div><div class="stat"><b>5</b><span>비기능 NFR</span></div><div class="stat"><b>54</b><span>테스트 TEST</span></div><div class="stat st-implemented"><b>30</b><span>implemented</span></div><div class="stat st-verified"><b>47</b><span>verified</span></div></div>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="목차">
@@ -127,6 +127,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li class="toc-id kind-req"><a href="#REQ-SETTLE-001">REQ-SETTLE-001 <span>상반기 새가족 결산</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-INTENSIVE-001">REQ-INTENSIVE-001 <span>집중교육 신청 접수</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-MAIL-001">REQ-MAIL-001 <span>테스트 메일 오발송 방지</span></a></li>
+<li class="toc-id kind-req"><a href="#REQ-MAIL-002">REQ-MAIL-002 <span>자동화 결과 메일은 문제가 있을 때만</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-LOG-001">REQ-LOG-001 <span>실행 로그 기록</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-RATE-001">REQ-RATE-001 <span>조회 완료율 안전 기준</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-RATE-002">REQ-RATE-002 <span>개인별 표 선택</span></a></li>
@@ -150,6 +151,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li class="toc-id kind-test"><a href="#TEST-ATTEND-002">TEST-ATTEND-002</a></li>
 <li class="toc-id kind-test"><a href="#TEST-MAIL-001">TEST-MAIL-001</a></li>
 <li class="toc-id kind-test"><a href="#TEST-MAIL-002">TEST-MAIL-002</a></li>
+<li class="toc-id kind-test"><a href="#TEST-MAIL-003">TEST-MAIL-003</a></li>
 <li class="toc-id kind-test"><a href="#TEST-LOG-001">TEST-LOG-001</a></li>
 <li class="toc-id kind-test"><a href="#TEST-REG-001">TEST-REG-001</a></li>
 <li class="toc-id kind-test"><a href="#TEST-REG-002">TEST-REG-002</a></li>
@@ -328,6 +330,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr><td data-label="ID"><a class="idref" href="#REQ-INTENSIVE-002">REQ-INTENSIVE-002</a></td><td data-label="이름">신청 단계별 복구</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>intensive-training-application/Code.gs</code></td><td data-label="테스트"><code>tests/intensive-recovery.test.js</code></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">MAIL</span> 메일 안전장치</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-MAIL-001">REQ-MAIL-001</a></td><td data-label="이름">테스트 메일 오발송 방지</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-MAIL-001">TEST-MAIL-001</a>, <a class="idref" href="#TEST-MAIL-002">TEST-MAIL-002</a></td></tr>
+<tr><td data-label="ID"><a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a></td><td data-label="이름">자동화 결과 메일은 문제가 있을 때만</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">LOG</span> 실행 로그</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-LOG-001">REQ-LOG-001</a></td><td data-label="이름">실행 로그 기록</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-LOG-001">TEST-LOG-001</a></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">RATE</span> 정착률</th></tr>
@@ -785,7 +788,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 </ul>
 </div></section>
 <section class="field"><h4>예외 처리</h4><div class="field-body">
-<p>원본 시트를 찾지 못하면 예외를 내고 멈춘다. 새 응답과 대기 보고가 모두 0건이면 메일을 보내지 않는다. 대기 보고의 복구는 <a class="idref" href="#REQ-EDU-004">REQ-EDU-004</a>를 따른다.</p>
+<p>원본 시트를 찾지 못하면 예외를 내고 멈춘다. 결과 메일은 수동 확인이 필요한 건이 있을 때만 보낸다(<a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>). 대기 보고의 복구는 <a class="idref" href="#REQ-EDU-004">REQ-EDU-004</a>를 따른다.</p>
 </div></section>
 <section class="field"><h4>관련 구현</h4><div class="field-body">
 <p><code>education-project/교육 출석 현황 업데이트.gs</code></p>
@@ -956,7 +959,7 @@ SPEC에는 그 ID가 없었다.</li>
 </section>
 <section class="card kind-req" id="REQ-REG-001">
 <h3><span class="idtag">REQ-REG-001</span> 등록 명단 자동 보정</h3>
-<div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/등록새가족-군현황 자동 배치.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-REG-002">TEST-REG-002</a>, <code>tests/registration-identity.test.js</code>, <code>tests/registration-manual-execution.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MENU-002">REQ-MENU-002</a>, <a class="idref" href="#REQ-ORGSETTINGS-006">REQ-ORGSETTINGS-006</a>, <a class="idref" href="#REQ-REG-003">REQ-REG-003</a>, <a class="idref" href="#REQ-VISITOR-003">REQ-VISITOR-003</a>, <a class="idref" href="#TEST-REG-002">TEST-REG-002</a></span></div>
+<div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/등록새가족-군현황 자동 배치.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-REG-002">TEST-REG-002</a>, <code>tests/registration-identity.test.js</code>, <code>tests/registration-manual-execution.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>, <a class="idref" href="#REQ-MENU-002">REQ-MENU-002</a>, <a class="idref" href="#REQ-ORGSETTINGS-006">REQ-ORGSETTINGS-006</a>, <a class="idref" href="#REQ-REG-003">REQ-REG-003</a>, <a class="idref" href="#REQ-VISITOR-003">REQ-VISITOR-003</a>, <a class="idref" href="#TEST-REG-002">TEST-REG-002</a></span></div>
 <details class="history"><summary>변경 이력 6</summary>
 <ul>
 <li><span class="hist">2026-12-05 운영 연락처를 설정 파일에서 관리</span> <a class="idref" href="#REQ-MAIL-001">REQ-MAIL-001</a>, <a class="idref" href="#REQ-REG-001">REQ-REG-001</a>, <a class="idref" href="#REQ-NOTI-001">REQ-NOTI-001</a>: 운영 수신자·<span class="term" title="안전장치가 메일 수신자로 고정하는 한 사람이다" tabindex="0">테스트 수신자</span>·임원 번호의 기본값은 설정 객체에 두고, 탭이 연결되면 탭 값을 쓴다는 문장을 더했다. <span class="term" title="안전장치가 메일 수신자로 고정하는 한 사람이다" tabindex="0">테스트 수신자</span> 확인은 대소문자를 가리지 않는다.</li>
@@ -990,6 +993,7 @@ SPEC에는 그 ID가 없었다.</li>
 </li>
 <li><span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>와 수동 보정 로그에는 명단 대신 집계만 출력한다.</li>
 <li>결과 메일은 정기 실행 때도 한 명에게만 간다. 기존 방식에서는 <code>운영 연락처</code>의 <span class="term" title="안전장치가 메일 수신자로 고정하는 한 사람이다" tabindex="0">테스트 수신자</span>를 사용한다(<a class="idref" href="#REQ-ORGSETTINGS-006">REQ-ORGSETTINGS-006</a>). 메일 수신 설정에서 유지관리 수신자를 지정하면 그 한 명에게 보낸다(<a class="idref" href="#REQ-MAILROUTING-003">REQ-MAILROUTING-003</a>).</li>
+<li>정기 실행의 결과 메일은 문제가 있을 때만 보낸다(<a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>).</li>
 <li><span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>와 테스트 실행은 시트를 바꾸지 않는다.</li>
 <li>담당자가 요청하면 <code>applyRegistrationCorrectionsNow</code>로 등록 보정만 메일 없이 실행한다.</li>
 </ul>
@@ -1120,6 +1124,7 @@ SPEC에는 그 ID가 없었다.</li>
 <li>메일 제목에 명단 인원 수를 넣는다. 메일을 열지 않아도 건수를 알 수 있게 하기 위해서다.</li>
 <li>수신자는 <a class="idref" href="#REQ-REG-001">REQ-REG-001</a>과 같다. 따로 수신자 목록을 만들지 않는다.</li>
 <li>명단이 비면 그 부분을 만들지 않는다.</li>
+<li>결과 메일을 보내지 않는 주에는 이 명단도 메일로 가지 않는다(<a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>). 현황판의 <span class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</span>·<span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span> 열에서 확인한다.</li>
 </ul>
 </div></section>
 <section class="field"><h4>예외 처리</h4><div class="field-body">
@@ -1327,6 +1332,7 @@ SPEC에는 그 ID가 없었다.</li>
 <li>현황은 반영 후 관리 시트 전체의 이름 있는 방문 기록을 센다. <code>등록여부</code>가 <code>O</code>인 기록과 미등록 기록, 군별 기록 수를 표시한다.</li>
 <li>현황은 사람 수나 행사 성과로 부르지 않는다. 중복 방문 기록도 포함될 수 있다.</li>
 <li>수신자는 <a class="idref" href="#REQ-REG-001">REQ-REG-001</a>의 한 명을 유지한다. 교육·수료·문자공지 메일 수신자는 바꾸지 않는다.</li>
+<li>결과 메일은 문제가 있을 때만 보낸다(<a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>). 방문 동기화 실패는 문제에 들어간다.</li>
 <li>행사 집계는 <a class="idref" href="#REQ-VISITOR-004">REQ-VISITOR-004</a>의 기준으로 계산한다. 메일은 집계 수식 값을 그대로 복사하지 않고 방문 명단에서 계산한다.</li>
 </ul>
 </div></section>
@@ -1643,6 +1649,35 @@ SPEC에는 그 ID가 없었다.</li>
 </div></section>
 <section class="field"><h4>관련 테스트</h4><div class="field-body">
 <p><a class="idref" href="#TEST-MAIL-001">TEST-MAIL-001</a>, <a class="idref" href="#TEST-MAIL-002">TEST-MAIL-002</a></p>
+</div></section>
+</section>
+<section class="card kind-req" id="REQ-MAIL-002">
+<h3><span class="idtag">REQ-MAIL-002</span> 자동화 결과 메일은 문제가 있을 때만</h3>
+<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-EDU-001">REQ-EDU-001</a>, <a class="idref" href="#REQ-REG-001">REQ-REG-001</a>, <a class="idref" href="#REQ-REG-003">REQ-REG-003</a>, <a class="idref" href="#REQ-VISITOR-003">REQ-VISITOR-003</a>, <a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></span><span class="meta nohist"><b>변경 이력</b> CHANGELOG에 이 ID로 기록된 변경 없음</span></div>
+<p>담당자는 자동화가 문제없이 끝난 날에는 결과 메일을 받지 않고, 사람이 확인할 일이 생긴 날에만 받는다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>메일</th><th>보내는 때</th><th>보내지 않는 때</th></tr></thead>
+<tbody>
+<tr><td>교육 반영 결과(<code>[새가족교육 자동화]</code>, 화요일)</td><td>사람이 직접 볼 검토 건이 1건 이상</td><td>신규·출석·중복·군팀 변경만 있을 때</td></tr>
+<tr><td>등록 유지관리 결과(<code>[새가족 자동화]</code>, 월요일)</td><td>검토 필요가 1건 이상, 방문 동기화 실패, 현황판 인원 불일치</td><td>자동 수정·방문 반영·<span class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</span>/<span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span> 명단만 있을 때</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>현황판 인원 대조 결과를 받지 못한 실행은 인원 불일치로 보고 보낸다.</li>
+<li>보내지 않은 실행도 시트 반영, 실행 로그, 교육 처리 기록은 그대로 남긴다. 교육 처리 기록은 보낼 보고가 없으면 완료로 표시한다.</li>
+<li>받는 사람은 각 메일의 기존 규칙(<a class="idref" href="#REQ-REG-001">REQ-REG-001</a>, <a class="idref" href="#REQ-MAILROUTING-003">REQ-MAILROUTING-003</a>)을 따른다.</li>
+<li>메일 확인용 테스트 실행(<code class="term" title="테스트용 이름이 붙은 실행 함수다. 메일을 보내는 것은 테스트 수신자 안전장치를 켠다" tabindex="0">run*Test</code>)은 이 조건과 관계없이 <span class="term" title="안전장치가 메일 수신자로 고정하는 한 사람이다" tabindex="0">테스트 수신자</span>에게 보낸다.</li>
+<li>문자공지 명단, 수료·주간 통계, <span class="term" title="최근 3개월에 1회 이상 출석한 새가족 수 ÷ 전체 새가족 수" tabindex="0">정착률</span>, 온라인 <span class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 명단</span>은 이 규칙의 대상이 아니다.</li>
+</ul>
+<aside class="callout callout-info"><span class="callout-label">참고</span>
+<p>실행이 오류로 멈추면 Apps Script 실행 조건의 실패 알림이 계정 소유자에게 간다. 이 알림은 Google이 보내므로 이 규칙과 관계없다.</p>
+</aside>
+<section class="field"><h4>관련 구현</h4><div class="field-body">
+<p><code>education-project/교육 출석 현황 업데이트.gs</code>,
+<code>registration-project/등록새가족-군현황 자동 배치.gs</code></p>
+</div></section>
+<section class="field"><h4>관련 테스트</h4><div class="field-body">
+<p><a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></p>
 </div></section>
 </section>
 <section class="card kind-req" id="REQ-LOG-001">
@@ -2169,10 +2204,10 @@ node tests/intensive-training-application.test.js
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
 <ul>
-<li>일반 발송은 운영 수신자 5명에게 가고, 제목에 <code>[TEST]</code>가 없다.</li>
+<li>일반 발송은 운영 수신자 3명에게 가고, 제목에 <code>[TEST]</code>가 없다.</li>
 <li>테스트 강제 발송은 수신자가 테스트 주소 한 명이고, 제목이 <code>[TEST]</code>로 시작한다.</li>
 <li>운영 목록을 직접 넘겨도 결과는 같다.</li>
-<li><code class="term" title="테스트용 이름이 붙은 실행 함수다. 메일을 보내는 것은 테스트 수신자 안전장치를 켠다" tabindex="0">run*Test</code> 진입점에서 강제 옵션이 발견되고, 토요일 정기 발송은 운영 5명을 유지한다.</li>
+<li><code class="term" title="테스트용 이름이 붙은 실행 함수다. 메일을 보내는 것은 테스트 수신자 안전장치를 켠다" tabindex="0">run*Test</code> 진입점에서 강제 옵션이 발견되고, 토요일 정기 발송은 운영 3명을 유지한다.</li>
 </ul>
 </div></section>
 </section>
@@ -2190,8 +2225,30 @@ node tests/intensive-training-application.test.js
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
 <ul>
-<li>수신자가 설정 객체의 운영 목록과 순서까지 같은 5명이고, 중복이 없다.</li>
+<li>수신자가 설정 객체의 운영 목록과 순서까지 같은 3명이고, 중복이 없다.</li>
 <li>문자공지 소스에는 따로 정의한 운영 수신자 목록이 없다.</li>
+</ul>
+</div></section>
+</section>
+<section class="card kind-test" id="TEST-MAIL-003">
+<h3><span class="idtag">TEST-MAIL-003</span></h3>
+<div class="card-meta"><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a></span></div>
+<section class="field"><h4>검증 대상</h4><div class="field-body">
+<p><a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a></p>
+</div></section>
+<section class="field"><h4>선행 조건</h4><div class="field-body">
+<p>Node.js 18 이상. 메일은 가짜 발송기가 가로챈다.</p>
+</div></section>
+<section class="field"><h4>절차</h4><div class="field-body">
+<ol>
+<li><code>tests/education-recovery.test.js</code>에서 정상 반영(1주차 추가, 2주차 출석)과 검토가 섞인 응답을 정기 실행한다. 메일 실패, 실행 중단, 테스트 실행 경로도 본다.</li>
+<li><code>tests/registration-mail-policy.test.js</code>에서 등록 유지관리를 문제 없음, 검토 있음, 방문 동기화 실패, 인원 불일치, 테스트 실행으로 나눠 실행한다.</li>
+</ol>
+</div></section>
+<section class="field"><h4>Expected Result</h4><div class="field-body">
+<ul>
+<li>교육 정상 반영은 메일 0통이고 대기 보고가 남지 않으며 1·2주차가 모두 시트에 들어간다. 검토가 있으면 메일 실패나 중단 뒤에도 반영은 한 번만 되고, 다음 실행에서 한 통을 보낸다. 테스트 실행 경로는 검토 조건을 거치지 않는다.</li>
+<li>등록 유지관리는 문제 없음일 때 0통, 나머지 경우는 1통이다. 테스트 실행은 문제가 없어도 <span class="term" title="안전장치가 메일 수신자로 고정하는 한 사람이다" tabindex="0">테스트 수신자</span>에게 1통을 보낸다.</li>
 </ul>
 </div></section>
 </section>
@@ -2618,7 +2675,7 @@ SPEC에는 그 ID가 없었다.</li>
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
 <ul>
-<li>기존 방식의 문자 명단 메일은 교육 운영 수신자 5명에게 정확히 한 번 가고, 중복이 없다. 메일 수신 설정을 적용한 경우는 <a class="idref" href="#REQ-MAILROUTING-003">REQ-MAILROUTING-003</a>으로 검증한다.</li>
+<li>기존 방식의 문자 명단 메일은 교육 운영 수신자 3명에게 정확히 한 번 가고, 중복이 없다. 메일 수신 설정을 적용한 경우는 <a class="idref" href="#REQ-MAILROUTING-003">REQ-MAILROUTING-003</a>으로 검증한다.</li>
 <li>제목에 <code>[TEST]</code>가 붙지 않는다.</li>
 <li>문자 명단 스크립트는 자기만의 수신자 목록을 가지고 있지 않다. 수신자는 <code>EDUCATION_AUTOMATION.productionRecipients</code> 한 곳에서만 관리한다(두 곳에서 관리하지 않기 위해서다).</li>
 <li>거부 번호는 두 명단과 발송용 목록에서 빠진다. 국가번호나 앞자리 0만 다르게 쓴 같은 번호는 한 번만 나오고, 거부하지 않은 대상자와 임원 번호는 남는다.</li>
@@ -2854,6 +2911,7 @@ SPEC에는 그 ID가 없었다.</li>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-RATE-003">REQ-RATE-003</a></td><td data-label="Implementation"><code>settlement-automation/settlement_email.py</code>, <code>settlement-automation/run_monthly.ps1</code></td><td data-label="Test"><a class="idref" href="#TEST-RATE-003">TEST-RATE-003</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-INTENSIVE-001">REQ-INTENSIVE-001</a></td><td data-label="Implementation"><code>intensive-training-application/Code.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-INTENSIVE-001">TEST-INTENSIVE-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MAIL-001">REQ-MAIL-001</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-MAIL-001">TEST-MAIL-001</a>, <a class="idref" href="#TEST-MAIL-002">TEST-MAIL-002</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
+<tr><td data-label="Requirement"><a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-LOG-001">REQ-LOG-001</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-LOG-001">TEST-LOG-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#NFR-SEC-001">NFR-SEC-001</a></td><td data-label="Implementation"><code>intensive-training-application/Code.gs</code>, <code>.gitignore</code></td><td data-label="Test"><a class="idref" href="#TEST-SEC-001">TEST-SEC-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#NFR-OPS-001">NFR-OPS-001</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-OPS-001">TEST-OPS-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
@@ -4366,7 +4424,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 </section>
 <section class="card kind-req" id="REQ-MAILROUTING-003">
 <h3><span class="idtag">REQ-MAILROUTING-003</span> 시행 중인 발송 정책과 시험 수신자</h3>
-<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>education-project/MailRouting.gs</code>, <code>registration-project/MailRouting.gs</code></span><span class="meta"><b>테스트</b> <code>tests/mail-routing.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-REG-001">REQ-REG-001</a>, <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a></span><span class="meta nohist"><b>변경 이력</b> CHANGELOG에 이 ID로 기록된 변경 없음</span></div>
+<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>education-project/MailRouting.gs</code>, <code>registration-project/MailRouting.gs</code></span><span class="meta"><b>테스트</b> <code>tests/mail-routing.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>, <a class="idref" href="#REQ-REG-001">REQ-REG-001</a>, <a class="idref" href="#TEST-NOTI-001">TEST-NOTI-001</a></span><span class="meta nohist"><b>변경 이력</b> CHANGELOG에 이 ID로 기록된 변경 없음</span></div>
 <p>발송기는 한 실행에 적용본 하나를 사용한다. 설정 적용 상태에서는 승인된 주소로만 보낸다. 발송 중지와 승인된 수신자 없음은 보내지 않는다. 등록·교육의 설정 파일 연결 전에는 기존 방식으로 처리하고, 연결 후에는 해당 종류에 기존 방식이 선택된 경우에만 기존 주소를 사용한다.</p>
 <p>파일에 연결된 발송기가 적용본을 읽지 못하거나 판·검증합이 맞지 않으면 해당 실행에서 메일을 보내지 않는다. 군별 발송 설정을 바꿀 때는 설정과 실제 보고에 쓰는 군 편성 판이 같아야 한다. 등록 운영본에 군 편성 연결이 확인될 때까지 수료 군별 수신자 편집의 적용을 막는다.</p>
 <p>기존 방식의 관리자 주소, 군별 주소, 메일 본문과 보고 범위는 유지한다. 문자공지 메일은 첫 적용에서 기존 교육 관리자 주소를 사용한다. 별도 변경이 적용되면 문자공지 명단 메일에만 새 주소를 사용한다. 등록 유지관리 메일에는 군 배정 필요와 방문 결과를 함께 싣고 운영 수신자 한 명을 유지한다.</p>
