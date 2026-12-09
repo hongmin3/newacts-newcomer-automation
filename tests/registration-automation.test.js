@@ -42,7 +42,7 @@ call(`sendRegistrationEmail_({
   subject: '정기 실행', body: 'b'
 });`);
 assert.equal(sent.length, 1);
-assert.equal(sent[0].to.split(',').length, 5);
+assert.equal(sent[0].to.split(',').length, 3);
 assert.doesNotMatch(sent[0].subject, /^\[TEST\]/);
 
 // run*Test 계열은 운영 모드에서도 테스트 수신자 한 명으로 고정됩니다.

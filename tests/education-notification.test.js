@@ -28,9 +28,7 @@ vm.runInContext(educationSource + '\n' + notificationSource, context);
 const expectedRecipients = [
   'ksj747172@gmail.com',
   'kimth6805@gmail.com',
-  'rnrnwkddn@naver.com',
-  'wnehdrms123@naver.com',
-  'whduswn94@naver.com'
+  'rayo072@naver.com'
 ];
 
 // 운영 수신자는 EDUCATION_AUTOMATION.productionRecipients 한 곳에서만 관리합니다.
@@ -40,7 +38,7 @@ vm.runInContext(`
 
 assert.equal(sent.length, 1);
 assert.deepEqual(sent[0].to.split(','), expectedRecipients);
-assert.equal(new Set(sent[0].to.split(',')).size, 5);
+assert.equal(new Set(sent[0].to.split(',')).size, 3);
 assert.doesNotMatch(sent[0].subject, /^\[TEST\]/);
 
 // 문자 명단은 자체 수신자 목록을 들고 있지 않아야 합니다(이중 관리 방지).

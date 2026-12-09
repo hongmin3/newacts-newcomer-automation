@@ -16,10 +16,8 @@ ARMY_ORDER = ["신", "조", "명", "총", "석", "전", "영", "슬", "임"]
 DEFAULT_TEST_RECIPIENT = "ksj747172@gmail.com"
 DEFAULT_ADMIN_RECIPIENTS = [
     "ksj747172@gmail.com",
+    "kimth6805@gmail.com",
     "rayo072@naver.com",
-    "rnrnwkddn@naver.com",
-    "wnehdrms123@naver.com",
-    "whduswn94@naver.com",
 ]
 # 2026과 2027에 모두 있는 군(신·임·전·슬)만 기존 담당자에게 군별 정착률 메일을 보낸다(2026-12-05 결정).
 # 2027에 없는 군은 메일을 보내지 않는다. 다른 담당자는 설정 파일의 ARMY_RECIPIENTS에 넣는다.

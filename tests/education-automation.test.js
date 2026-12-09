@@ -51,7 +51,7 @@ const call = (expression) => vm.runInContext(expression, context);
 
 // --- 메일 수신자 안전장치 -------------------------------------------------
 call("sendEducationEmail_({ subject: '정기 실행', body: 'b' });");
-assert.equal(sent[0].to.split(',').length, 5);
+assert.equal(sent[0].to.split(',').length, 3);
 assert.doesNotMatch(sent[0].subject, /^\[TEST\]/);
 
 call("sendEducationEmail_({ subject: '테스트', body: 'b', forceTestRecipient: true });");
@@ -68,7 +68,7 @@ assert.equal(sent[2].to, 'ksj747172@gmail.com');
 // --- 메일 하단 수신자 안내 문구 -------------------------------------------
 // 운영 모드에서 '한 명에게만 발송'이라고 잘못 안내하던 문구를 고쳤습니다.
 call('globalThis.__describe = describeEducationRecipients_;');
-assert.match(context.__describe(false), /운영 수신자 5명/);
+assert.match(context.__describe(false), /운영 수신자 3명/);
 assert.doesNotMatch(context.__describe(false), /한 명에게만/);
 assert.match(context.__describe(true), /한 명에게만/);
 assert.doesNotMatch(
@@ -86,10 +86,10 @@ assert.match(
   /function runNewcomerNotificationTest\(\)[\s\S]{0,180}forceTestRecipient: true/
 );
 
-// 토요일 정기 발송은 안전장치를 켜지 않습니다(운영 5명 유지).
+// 토요일 정기 발송은 안전장치를 켜지 않습니다(운영 3명 유지).
 const sentBefore = sent.length;
 call("sendEducationEmail_({ subject: '토요일 문자공지', body: 'b', forceTestRecipient: false });");
-assert.equal(sent[sentBefore].to.split(',').length, 5);
+assert.equal(sent[sentBefore].to.split(',').length, 3);
 
 // --- 집중교육 반영은 실제 시트를 바꾼다 (TEST-EDU-003) --------------------
 // Validates: REQ-EDU-003
