@@ -64,5 +64,7 @@
     "tests/ops-contacts.test.js",
     "tests/mail-routing.test.js",
     "settlement-automation/tests/test_mail_routing.py"
-  ]
+  ],
+  "autoSync": false,
+  "autoPush": false
 }
