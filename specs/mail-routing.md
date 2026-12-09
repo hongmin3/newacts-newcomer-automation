@@ -115,6 +115,20 @@ CLI·데스크톱이 같은 설정 파일에 연결되면 같은 승인판을 �
 
 같은 설정 파일에 사용법 탭과 Apps Script 메뉴를 둔다. 사용법에는 각 연락처를 읽는 시트·보고, 공통 연락처와 메일별 수신처의 적용 순서, 메모의 용도, 시험 주소, 미리보기, 적용, 군 개편과 복원을 설명한다. 화면의 입력란 옆에서도 확인할 수 있다. 사용법에 실주소와 전화번호를 넣지 않는다.
 
+### REQ-MAILROUTING-012 온라인 등록 명단은 새 대상이 있는 날만 발송
+
+담당자는 같은 미처리 명단을 매일 다시 받지 않고, 새로 들어온 연결 희망자가 있는 날에만 명단을 받는다.
+
+1. 매일 예약 실행은 지금처럼 미처리 대상(청년부 연결 희망, 조치 칸 빈칸, 2026-01-01 이후)을 모은다.
+2. 기준 시각(`ONLINE_REGISTRATION_SEEN_UNTIL`, 스크립트 속성, 1970년부터 센 밀리초)보다 늦게 들어온 미처리 대상이 1명 이상일 때만 보낸다.
+3. 보낼 때 본문은 새 대상만이 아니라 미처리 명단 전체다. 본문·발송 시각·수신자 규칙은 REQ-MAILROUTING-009를 따른다.
+4. 발송이 끝나거나 보낼 새 대상이 없으면, 이번에 읽은 청년부 연결 희망 행(조치 기재 여부와 관계없이) 중 가장 늦은 시각을 기준 시각으로 저장한다. 기준 시각은 뒤로 가지 않는다. 겹친 실행은 잠금으로 막는다. 발송이 실패하면 기준 시각을 바꾸지 않아 다음 실행에서 다시 보낸다.
+5. 기준 시각이 없거나 숫자가 아닌 첫 실행은 미처리 대상이 있으면 보내고 기준 시각을 저장한다. 대상이 없으면 보내지 않고, 읽은 연결 희망 행이 있을 때만 기준 시각을 저장한다.
+
+이유: 조치 칸이 지워져 다시 미처리가 된 예전 행은 기준 시각보다 이르므로 발송을 일으키지 않는다. 미처리 인원수로 비교하면 한 명이 처리되고 한 명이 새로 들어온 날을 놓친다.
+
+> **주의** 응답 시각이 기준 시각과 같거나 이른 행이 나중에 연결 희망으로 바뀌면 새 대상으로 보지 않는다. 그 사람은 다음에 새 대상이 생겨 명단 전체가 갈 때 함께 보인다.
+
 ## 11. 테스트 사양
 
 ### TEST-MAILROUTING-001 메일 종류·군·주소 검사
@@ -128,6 +142,10 @@ CLI·데스크톱이 같은 설정 파일에 연결되면 같은 승인판을 �
 ### TEST-MAILROUTING-003 진입점과 수신자 대조
 
 교육·문자·수료·등록과 정착률의 모의 전송에서 종류, 군, 수신자와 호출 횟수를 확인한다. 설정 없음의 기존 동작, 시험 주소 고정, 미리보기 무발송, 설정 불일치 중단을 확인한다.
+
+### TEST-MAILROUTING-004 온라인 등록 새 대상만 발송
+
+`tests/online-registration-new-only.test.js`를 실행한다. 가짜 시트로 첫 실행(대상 있음·없음), 같은 명단 재실행, 처리 1명·신규 1명, 조치가 지워진 예전 행, 비대상 신규 행, 발송 실패를 차례로 돌린다. 발송 통 수, 본문에 미처리 전체가 들어가는지, 기준 시각 저장·유지를 확인한다.
 
 ## 12. 요구사항 추적성
 
@@ -144,3 +162,4 @@ CLI·데스크톱이 같은 설정 파일에 연결되면 같은 승인판을 �
 | REQ-MAILROUTING-009 | `online-registration/Code.gs`, `online-registration/OnlineRecipientRouting.gs` | `tests/notification-followup.test.js` | verified |
 | REQ-MAILROUTING-010 | `registration-project/CompletionMailScope.gs`, `contact-admin/ContactAdmin.gs` | `tests/notification-followup.test.js`, `tests/contact-admin.test.js` | verified |
 | REQ-MAILROUTING-011 | `contact-admin/NotificationHelp.gs`, `contact-admin/ContactAdminDialog.html` | `tests/notification-followup.test.js` | verified |
+| REQ-MAILROUTING-012 | `online-registration/Code.gs` | `tests/online-registration-new-only.test.js` | verified |

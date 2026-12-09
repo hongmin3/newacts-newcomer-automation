@@ -57,6 +57,7 @@
     "tests/registration-identity.test.js",
     "tests/registration-manual-execution.test.js",
     "tests/registration-mail-policy.test.js",
+    "tests/online-registration-new-only.test.js",
     "tests/registration-menu.test.js",
     "tests/visitor-2027.test.js",
     "tests/visitor-sync.test.js",

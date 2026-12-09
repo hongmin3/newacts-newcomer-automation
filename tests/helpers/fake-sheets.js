@@ -68,7 +68,7 @@ function load(file) {
       setProperty(key, value) { properties.set(key, value); },
       deleteProperty: key => properties.delete(key)
     })},
-    LockService: {getScriptLock: () => ({tryLock: () => true, waitLock() {}, releaseLock() {}})},
+    LockService: {getScriptLock: () => ({tryLock: () => true, waitLock() {}, releaseLock() {}}), getDocumentLock: () => ({tryLock: () => true, waitLock() {}, releaseLock() {}})},
     MailApp: {sendEmail: message => sent.push(message)},
     Utilities: {formatDate: date => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'}).format(new Date(date))},
     SpreadsheetApp: {}

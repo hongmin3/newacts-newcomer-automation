@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="a213487c2c9aa15f12150ae62cae55be01db5ac7995ec6b32297f4106dcade23">
+<meta name="spec-source-sha256" content="940313b26b89e38edcd1ff04ede32cb520e37d29b04d1d26b9e2a6401b4c834f">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -93,7 +93,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <header class="top">
 <h1>뉴액츠 새가족·교육 통합 자동화 사양서</h1>
 <div class="chips"><span class="chip"><span>Document Version</span><b>1.1.0</b></span><span class="chip"><span>Project Version</span><b>1.0.0</b></span><span class="chip"><span>Last Updated</span><b>2026-10-29</b></span><span class="chip"><span>Status</span><b><span class="badge st-active">active</span></b></span><span class="chip"><span>Owner</span><b>새가족부 운영 담당자 (역할명)</b></span></div>
-<div class="stats"><div class="stat"><b>80</b><span>기능 요구사항 REQ</span></div><div class="stat"><b>5</b><span>비기능 NFR</span></div><div class="stat"><b>54</b><span>테스트 TEST</span></div><div class="stat st-implemented"><b>30</b><span>implemented</span></div><div class="stat st-verified"><b>47</b><span>verified</span></div></div>
+<div class="stats"><div class="stat"><b>81</b><span>기능 요구사항 REQ</span></div><div class="stat"><b>5</b><span>비기능 NFR</span></div><div class="stat"><b>55</b><span>테스트 TEST</span></div><div class="stat st-implemented"><b>30</b><span>implemented</span></div><div class="stat st-verified"><b>48</b><span>verified</span></div></div>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="목차">
@@ -284,10 +284,12 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li class="toc-id kind-req"><a href="#REQ-MAILROUTING-009">REQ-MAILROUTING-009 <span>기존 온라인 등록 발송기 연결</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-MAILROUTING-010">REQ-MAILROUTING-010 <span>등록 발송기가 사용하는 군의 수료 수신자</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-MAILROUTING-011">REQ-MAILROUTING-011 <span>시트 안 사용법과 공통 수신자 설명</span></a></li>
+<li class="toc-id kind-req"><a href="#REQ-MAILROUTING-012">REQ-MAILROUTING-012 <span>온라인 등록 명단은 새 대상이 있는 날만 발송</span></a></li>
 <li class="toc-2"><a href="#doc-mail-routing-sec-11">11. 테스트 사양</a></li>
 <li class="toc-id kind-test"><a href="#TEST-MAILROUTING-001">TEST-MAILROUTING-001 <span>메일 종류·군·주소 검사</span></a></li>
 <li class="toc-id kind-test"><a href="#TEST-MAILROUTING-002">TEST-MAILROUTING-002 <span>적용 시 저장과 재조회</span></a></li>
 <li class="toc-id kind-test"><a href="#TEST-MAILROUTING-003">TEST-MAILROUTING-003 <span>진입점과 수신자 대조</span></a></li>
+<li class="toc-id kind-test"><a href="#TEST-MAILROUTING-004">TEST-MAILROUTING-004 <span>온라인 등록 새 대상만 발송</span></a></li>
 <li class="toc-2"><a href="#doc-mail-routing-sec-12">12. 요구사항 추적성</a></li></ul>
 </nav>
 <main>
@@ -405,6 +407,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr><td data-label="ID"><a class="idref" href="#REQ-MAILROUTING-009">REQ-MAILROUTING-009</a></td><td data-label="이름">기존 온라인 등록 발송기 연결</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>online-registration/Code.gs</code>, <code>online-registration/OnlineRecipientRouting.gs</code></td><td data-label="테스트"><code>tests/notification-followup.test.js</code></td></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-MAILROUTING-010">REQ-MAILROUTING-010</a></td><td data-label="이름">등록 발송기가 사용하는 군의 수료 수신자</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>registration-project/CompletionMailScope.gs</code>, <code>contact-admin/ContactAdmin.gs</code></td><td data-label="테스트"><code>tests/notification-followup.test.js</code>, <code>tests/contact-admin.test.js</code></td></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-MAILROUTING-011">REQ-MAILROUTING-011</a></td><td data-label="이름">시트 안 사용법과 공통 수신자 설명</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>contact-admin/NotificationHelp.gs</code>, <code>contact-admin/ContactAdminDialog.html</code></td><td data-label="테스트"><code>tests/notification-followup.test.js</code></td></tr>
+<tr><td data-label="ID"><a class="idref" href="#REQ-MAILROUTING-012">REQ-MAILROUTING-012</a></td><td data-label="이름">온라인 등록 명단은 새 대상이 있는 날만 발송</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>online-registration/Code.gs</code></td><td data-label="테스트"><code>tests/online-registration-new-only.test.js</code></td></tr>
 </tbody>
 </table></div>
 </section>
@@ -4489,7 +4492,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 </section>
 <section class="card kind-req" id="REQ-MAILROUTING-009">
 <h3><span class="idtag">REQ-MAILROUTING-009</span> 기존 온라인 등록 발송기 연결</h3>
-<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>online-registration/Code.gs</code>, <code>online-registration/OnlineRecipientRouting.gs</code></span><span class="meta"><b>테스트</b> <code>tests/notification-followup.test.js</code></span></div>
+<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>online-registration/Code.gs</code>, <code>online-registration/OnlineRecipientRouting.gs</code></span><span class="meta"><b>테스트</b> <code>tests/notification-followup.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MAILROUTING-012">REQ-MAILROUTING-012</a></span></div>
 <details class="history"><summary>변경 이력 1</summary>
 <ul>
 <li><span class="hist">2026-12-08 온라인 등록·군별 수료 연결과 알림 사용법</span> <a class="idref" href="#REQ-MAILROUTING-009">REQ-MAILROUTING-009</a>: 기존 온라인 등록 발송기가 군·팀 설정에서 미리보고 승인한 수신자를 읽는다.</li>
@@ -4519,6 +4522,27 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 </details>
 <p>같은 설정 파일에 사용법 탭과 Apps Script 메뉴를 둔다. 사용법에는 각 연락처를 읽는 시트·보고, 공통 연락처와 메일별 수신처의 적용 순서, 메모의 용도, 시험 주소, <span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>, 적용, 군 개편과 복원을 설명한다. 화면의 입력란 옆에서도 확인할 수 있다. 사용법에 실주소와 전화번호를 넣지 않는다.</p>
 </section>
+<section class="card kind-req" id="REQ-MAILROUTING-012">
+<h3><span class="idtag">REQ-MAILROUTING-012</span> 온라인 등록 명단은 새 대상이 있는 날만 발송</h3>
+<div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>online-registration/Code.gs</code></span><span class="meta"><b>테스트</b> <code>tests/online-registration-new-only.test.js</code></span></div>
+<details class="history"><summary>변경 이력 1</summary>
+<ul>
+<li><span class="hist">2026-12-09 · Changed</span> <a class="idref" href="#REQ-MAILROUTING-012">REQ-MAILROUTING-012</a>: 온라인 <span class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 명단</span>은 매일 같은 미처리 명단을 다시 보내지 않고, 새로 들어온 연결 희망자가 있는 날에만 미처리 명단 전체를 보낸다.</li>
+</ul>
+</details>
+<p>담당자는 같은 미처리 명단을 매일 다시 받지 않고, 새로 들어온 연결 희망자가 있는 날에만 명단을 받는다.</p>
+<ol>
+<li>매일 예약 실행은 지금처럼 미처리 대상(청년부 연결 희망, 조치 칸 빈칸, 2026-01-01 이후)을 모은다.</li>
+<li>기준 시각(<code>ONLINE_REGISTRATION_SEEN_UNTIL</code>, <span class="term" title="Apps Script 프로젝트에 값을 저장해 두는 곳이다. 커서와 등록 보정 상태가 여기에 있다" tabindex="0">스크립트 속성</span>, 1970년부터 센 밀리초)보다 늦게 들어온 미처리 대상이 1명 이상일 때만 보낸다.</li>
+<li>보낼 때 본문은 새 대상만이 아니라 미처리 명단 전체다. 본문·발송 시각·수신자 규칙은 <a class="idref" href="#REQ-MAILROUTING-009">REQ-MAILROUTING-009</a>를 따른다.</li>
+<li>발송이 끝나거나 보낼 새 대상이 없으면, 이번에 읽은 청년부 연결 희망 행(조치 기재 여부와 관계없이) 중 가장 늦은 시각을 기준 시각으로 저장한다. 기준 시각은 뒤로 가지 않는다. 겹친 실행은 잠금으로 막는다. 발송이 실패하면 기준 시각을 바꾸지 않아 다음 실행에서 다시 보낸다.</li>
+<li>기준 시각이 없거나 숫자가 아닌 첫 실행은 미처리 대상이 있으면 보내고 기준 시각을 저장한다. 대상이 없으면 보내지 않고, 읽은 연결 희망 행이 있을 때만 기준 시각을 저장한다.</li>
+</ol>
+<p class="why"><span class="why-label">이유</span> 조치 칸이 지워져 다시 미처리가 된 예전 행은 기준 시각보다 이르므로 발송을 일으키지 않는다. 미처리 인원수로 비교하면 한 명이 처리되고 한 명이 새로 들어온 날을 놓친다.</p>
+<aside class="callout callout-warn"><span class="callout-label">주의</span>
+<p>응답 시각이 기준 시각과 같거나 이른 행이 나중에 연결 희망으로 바뀌면 새 대상으로 보지 않는다. 그 사람은 다음에 새 대상이 생겨 명단 전체가 갈 때 함께 보인다.</p>
+</aside>
+</section>
 </section>
 <section class="chapter" id="doc-mail-routing-sec-11">
 <h2>11. 테스트 사양</h2>
@@ -4533,6 +4557,10 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <section class="card kind-test" id="TEST-MAILROUTING-003">
 <h3><span class="idtag">TEST-MAILROUTING-003</span> 진입점과 수신자 대조</h3>
 <p>교육·문자·수료·등록과 <span class="term" title="최근 3개월에 1회 이상 출석한 새가족 수 ÷ 전체 새가족 수" tabindex="0">정착률</span>의 모의 전송에서 종류, 군, 수신자와 호출 횟수를 확인한다. 설정 없음의 기존 동작, 시험 주소 고정, <span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span> 무발송, 설정 불일치 중단을 확인한다.</p>
+</section>
+<section class="card kind-test" id="TEST-MAILROUTING-004">
+<h3><span class="idtag">TEST-MAILROUTING-004</span> 온라인 등록 새 대상만 발송</h3>
+<p><code>tests/online-registration-new-only.test.js</code>를 실행한다. 가짜 시트로 첫 실행(대상 있음·없음), 같은 명단 재실행, 처리 1명·신규 1명, 조치가 지워진 예전 행, 비대상 신규 행, 발송 실패를 차례로 돌린다. 발송 통 수, 본문에 미처리 전체가 들어가는지, 기준 시각 저장·유지를 확인한다.</p>
 </section>
 </section>
 <section class="chapter" id="doc-mail-routing-sec-12">
@@ -4551,6 +4579,7 @@ CATEGORY는 프로젝트 전체에서 이 문서만 쓴다. 한 번 부여한 ID
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MAILROUTING-009">REQ-MAILROUTING-009</a></td><td data-label="Implementation"><code>online-registration/Code.gs</code>, <code>online-registration/OnlineRecipientRouting.gs</code></td><td data-label="Test"><code>tests/notification-followup.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MAILROUTING-010">REQ-MAILROUTING-010</a></td><td data-label="Implementation"><code>registration-project/CompletionMailScope.gs</code>, <code>contact-admin/ContactAdmin.gs</code></td><td data-label="Test"><code>tests/notification-followup.test.js</code>, <code>tests/contact-admin.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MAILROUTING-011">REQ-MAILROUTING-011</a></td><td data-label="Implementation"><code>contact-admin/NotificationHelp.gs</code>, <code>contact-admin/ContactAdminDialog.html</code></td><td data-label="Test"><code>tests/notification-followup.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
+<tr><td data-label="Requirement"><a class="idref" href="#REQ-MAILROUTING-012">REQ-MAILROUTING-012</a></td><td data-label="Implementation"><code>online-registration/Code.gs</code></td><td data-label="Test"><code>tests/online-registration-new-only.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 </tbody>
 </table></div>
 </section>

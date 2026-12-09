@@ -2,6 +2,17 @@
  * 기존 온라인 등록 안내의 시간 예약 진입점입니다.
  */
 function sendWeeklyNewFamilyReport() {
+  // 겹친 실행이 같은 기준 시각을 읽고 두 번 보내지 않도록 전체를 문서 잠금으로 묶는다(REQ-MAILROUTING-012).
+  const runLock = LockService.getDocumentLock();
+  if (!runLock.tryLock(30000)) throw new Error("온라인 등록 명단 실행이 이미 진행 중입니다.");
+  try {
+    return sendWeeklyNewFamilyReportLocked_();
+  } finally {
+    runLock.releaseLock();
+  }
+}
+
+function sendWeeklyNewFamilyReportLocked_() {
   const delivery = readOnlineRegistrationRouting_();
   if (!delivery.recipients.length) return;
   const slot = Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd");
@@ -53,8 +64,29 @@ function sendWeeklyNewFamilyReport() {
   // 날짜순으로 정렬 (최신순: b - a, 과거순: a - b)
   filteredData.sort((a, b) => new Date(a[0]) - new Date(b[0]));
 
-  if (filteredData.length === 0) {
-    console.log("2026년 1월 1일 이후 전송할 대상이 없습니다.");
+  // 새 대상이 있는 날만 보낸다(REQ-MAILROUTING-012). 기준 시각은 마지막 확인 때 본 연결 희망 행의 가장 늦은 시각이다.
+  const props = PropertiesService.getScriptProperties();
+  const seenRaw = props.getProperty(ONLINE_SEEN_UNTIL_PROPERTY);
+  const seenNumber = seenRaw === null || String(seenRaw).trim() === "" ? NaN : Number(seenRaw);
+  const seenUntil = Number.isFinite(seenNumber) ? seenNumber : null; // 비었거나 숫자가 아니면 첫 실행으로 본다.
+  const latestYouth = rows.reduce((max, row) => {
+    if (!(row[1] && row[1].toString().includes("청년부 연결을 원합니다."))) return max;
+    const time = onlineRowTime_(row[0]);
+    return time !== null && time > max ? time : max;
+  }, -Infinity);
+  // 기준 시각은 뒤로 가지 않는다.
+  const saveSeen = () => {
+    const next = Math.max(latestYouth, seenUntil === null ? -Infinity : seenUntil);
+    if (next > -Infinity && next !== seenUntil) props.setProperty(ONLINE_SEEN_UNTIL_PROPERTY, String(next));
+  };
+  const hasNew = filteredData.some((row) => {
+    const time = onlineRowTime_(row[0]);
+    return seenUntil === null || (time !== null && time > seenUntil);
+  });
+
+  if (filteredData.length === 0 || !hasNew) {
+    saveSeen();
+    console.log(filteredData.length ? "새로 들어온 대상이 없어 보내지 않았습니다." : "2026년 1월 1일 이후 전송할 대상이 없습니다.");
     return;
   }
 
@@ -90,5 +122,13 @@ function sendWeeklyNewFamilyReport() {
     htmlBody: htmlBody
   });
 
+  saveSeen();
   console.log(`${filteredData.length}건의 명단을 발송했습니다.`);
+}
+
+const ONLINE_SEEN_UNTIL_PROPERTY = "ONLINE_REGISTRATION_SEEN_UNTIL";
+
+function onlineRowTime_(value) {
+  const time = value instanceof Date ? value.getTime() : (value ? new Date(value).getTime() : NaN);
+  return Number.isFinite(time) ? time : null;
 }
