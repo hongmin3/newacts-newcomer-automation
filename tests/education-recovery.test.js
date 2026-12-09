@@ -122,7 +122,7 @@ assert.equal(changed.context.getEducationOperationalStatus().unresolvedReviews, 
 assert.match(changed.sent[0].htmlBody, /검토/);
 assert.equal(changed.context.readEducationBatches_()[0].data.result.updated, 0, '반영하지 못한 출석을 성공으로 보고하지 않는다');
 // 메일 확인용 테스트 실행(runEducationTest)은 검토 조건을 거치지 않고 바로 보낸다.
-const eduSource = require('node:fs').readFileSync('education-project/교육 출석 현황 업데이트.gs', 'utf8');
+const eduSource = require('node:fs').readFileSync('education-project/교육 출석 현황 업데이트.gs', 'utf8').replace(/\r\n/g, '\n');
 const lastSunday = eduSource.match(/function processAttendanceForLastSunday_[\s\S]*?\n}\n/)[0];
 assert.match(lastSunday, /sendEducationReport_\(/);
 assert.doesNotMatch(lastSunday, /shouldSendEducationReport_/);

@@ -24,7 +24,7 @@ const findOrgGroup = (configuration, value) =>
 
 // 1-1. 운영 안내 문서의 편성표와 붙여넣기 표가 기준표와 같다.
 {
-  const doc = readFile('docs', 'org-2027.md');
+  const doc = readFile('docs', 'org-2027.md').replace(/\r\n/g, '\n'); // Windows 체크아웃(CRLF)에서도 같은 결과
   const tableRows = doc.split('\n').filter(line => /^\| \S+군 \| \S \| /.test(line))
     .map(line => line.split('|').slice(1, 4).map(cell => cell.trim()));
   assert.deepEqual(tableRows, org.groups.map(group => [group.label, group.key, group.teams.join(', ')]));
