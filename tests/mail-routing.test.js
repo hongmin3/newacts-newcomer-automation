@@ -145,4 +145,29 @@ assert.deepEqual(values(held.groups.get('예')),[]);
 assert.deepEqual(values(held.admins),['overall@example.com']);
 assert.equal(registrations.registrationReportingRecipients_({forceTestRecipient:true}).groups,null);
 assert.equal(completion.sent.length,0);
+// Validates: REQ-MAILROUTING-010.
+registrations.REGISTRATION_AUTOMATION.visitorStartDate = '2027-01-01';
+registrations.Utilities = context.Utilities;
+registrations.mailRouteDigest_ = context.mailRouteDigest_;
+registrations.mailRouteText_ = context.mailRouteText_;
+const baseOrg = {...org, term: 2027,effectiveAt:'2026-11-01T00:00:00Z'};
+const serviceOrg = {...baseOrg,id:'worship-change',effectiveAt:'2026-11-02T00:00:00Z',
+  groups:[{...org.groups[0],teamServices:{'예시팀':5}},org.groups[1]]};
+const changedOrg = {...baseOrg,id:'team-change',effectiveAt:'2026-11-02T00:00:00Z',
+  groups:[{...org.groups[0],teams:['새팀']},org.groups[1]]};
+current.completionScope = registrations.completionMailScope_(baseOrg);
+registrations.readOrgVersions_ = () => [baseOrg,serviceOrg];
+registrations.readRegistrationMailPreview_ = () => current;
+active = serviceOrg;
+const beforeSend = () => registrations.registrationReportingRecipients_({sendEmail:false});
+assert.deepEqual(values(beforeSend().groups.get('예')),['army@example.com']);
+assert.deepEqual(values(registrations.registrationReportingRecipients_({}).groups.get('예')),['army@example.com']);
+registrations.readOrgVersions_ = () => [baseOrg,{...changedOrg,effectiveAt:'2099-01-01T00:00:00Z'},serviceOrg];
+assert.deepEqual(values(beforeSend().groups.get('예')),['army@example.com']);
+registrations.readOrgVersions_ = () => [serviceOrg];
+assert.deepEqual(values(beforeSend().groups.get('예')),[]);
+active = changedOrg;
+registrations.readOrgVersions_ = () => [baseOrg,changedOrg];
+assert.deepEqual(values(beforeSend().groups.get('예')),[]);
+assert.equal(completion.sent.length,0);
 console.log('메일 수신 설정의 범위·적용본·프로젝트 공통 코드 검증 통과');

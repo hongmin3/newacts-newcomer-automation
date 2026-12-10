@@ -7,12 +7,31 @@ function completionHasApproval_(settings) {
     })));
 }
 
-function completionMailScope_(organization, term, legacyKeys) {
+function completionMailSourceVersion_(organization, history, approvedVersion) {
+  if (!approvedVersion || approvedVersion === organization.id) return organization.id;
+  const index = (history || []).findIndex(function (item) { return item.id === organization.id; });
+  const shape = completionMailOrganizationShape_(organization);
+  for (let previous = index - 1; previous >= 0; previous--) {
+    const item = history[previous];
+    if (completionMailOrganizationShape_(item) !== shape) break;
+    if (item.id === approvedVersion) return approvedVersion;
+  }
+  return organization.id;
+}
+
+function completionMailOrganizationShape_(organization) {
+  return JSON.stringify([organization.term, organization.groups.map(function (group) {
+    return Object.keys(group).filter(function (key) { return key !== 'teamServices'; }).sort()
+      .map(function (key) { return [key, group[key]]; });
+  })]);
+}
+
+function completionMailScope_(organization, term, legacyKeys, history, approvedVersion) {
   const groups = (organization ? organization.groups : legacyKeys.map(function (key) {
     return {id:'registration:' + term + ':' + key,key:key,label:key + '군'};
   })).map(function (group) { return {id:group.id,key:group.key,label:group.label}; });
   const detail = {source:organization ? 'organization' : 'legacy',
-    sourceVersion:organization ? organization.id : String(term),
+    sourceVersion:organization ? completionMailSourceVersion_(organization, history, approvedVersion) : String(term),
     term:organization ? organization.term : term,groups:groups};
   return Object.assign(detail,{version:mailRouteDigest_(JSON.stringify(detail))});
 }

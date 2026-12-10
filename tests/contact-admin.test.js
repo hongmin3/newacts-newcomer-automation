@@ -178,6 +178,31 @@ const connectionBook = spreadsheet('admin',{'_알림_발송연결':[
 ]});
 assert.equal(context.contactAdminConnections_(connectionBook,org).completion.version,liveScope.version);
 assert.equal(context.contactAdminConnections_(connectionBook,{...org,id:'org28'}).completion,undefined);
+const worshipOnly = {...org,id:'worship',groups:[
+  {...org.groups[0],teamServices:{'예시팀':5}}, ...org.groups.slice(1)
+]};
+assert.equal(context.contactAdminConnections_(connectionBook,worshipOnly,[org,worshipOnly]).completion?.version,
+  liveScope.version, '팀별 예배만 바꾼 뒤에도 운영 연결 증명이 유효하다');
+const changedTeams = {...org,id:'new-teams',groups:[
+  {...org.groups[0],teams:['새팀']}, ...org.groups.slice(1)
+]};
+assert.equal(context.contactAdminConnections_(connectionBook,worshipOnly,[org,changedTeams,worshipOnly]).completion,
+  undefined, '다른 편성을 적용했다가 돌아오면 이전 승인을 자동 적용하지 않는다');
+const laterScope = context.completionMailScope_(worshipOnly);
+assert.equal(context.contactAdminConnections_(connectionBook,worshipOnly,[org,worshipOnly],laterScope).completion?.version,
+  laterScope.version, '같은 보고 범위의 최근에 승인한 판도 계속 사용할 수 있다');
+connectionBook.getSheetByName('_알림_발송연결').getRange(3,2).setValue(JSON.stringify(laterScope));
+assert.equal(context.contactAdminConnections_(connectionBook,worshipOnly,[org,worshipOnly],liveScope).completion?.version,
+  liveScope.version, '발송기가 연결 확인을 다시 해도 기존 수신 승인을 쓴다');
+const worshipBook = spreadsheet('admin',{'_군팀_적용이력':[
+  ['판','적용 시각','회기','설정'],
+  [org.id,new Date('2026-01-01T00:00:00Z'),org.term,JSON.stringify(org)],
+  [changedTeams.id,new Date('2099-01-01T00:00:00Z'),changedTeams.term,JSON.stringify(changedTeams)],
+  [worshipOnly.id,new Date('2026-01-02T00:00:00Z'),worshipOnly.term,JSON.stringify(worshipOnly)]
+]});
+const worshipHistory = context.contactAdminOrganization_(worshipBook);
+assert.deepEqual(normalize(worshipHistory.history).map(item=>item.id),[org.id,worshipOnly.id]);
+assert.equal(worshipHistory.active.id,worshipOnly.id);
 const checkedVersion = context.readMailRouteBook_(book,true).version;
 context.contactAdminContext_ = () => ({book,actor:'test@example.com',current:context.readMailRouteBook_(book,true),
   org,completion:liveScope,arm:true,contacts:prior.contacts});

@@ -39,14 +39,14 @@ function contactAdminContext_() {
     throw new Error('운영 발송기의 관리 화면 전환을 아직 확인하지 않았습니다.');
   }
   const current = readMailRouteBook_(book, true);
-  const org = contactAdminOrganization_(book);
-  const connection = contactAdminConnections_(book, org);
+  const {active:org, history} = contactAdminOrganization_(book);
+  const connection = contactAdminConnections_(book, org, history, current.completionScope);
   const contacts = current.contacts || contactAdminLegacyContacts_(book);
   return {book:book, actor:actor, current:current, org:org, arm:Boolean(connection.completion),
     completion:connection.completion, online:connection.online, contacts:contacts};
 }
 
-function contactAdminConnections_(book, org) {
+function contactAdminConnections_(book, org, history, approved) {
   const sheet = book.getSheetByName(COMPLETION_MAIL_CONNECTION_TAB);
   if (!sheet) return {};
   const rows = sheet.getRange(2,1,2,2).getValues();
@@ -54,8 +54,15 @@ function contactAdminConnections_(book, org) {
   let completion;
   try {
     const reported = rows[1][0] === 'COMPLETION_ARMY' && JSON.parse(rows[1][1]);
-    if (isCompletionMailScope_(reported) && (reported.source === 'legacy'
-      ? reported.term === org.term : reported.version === completionMailScope_(org).version)) completion = reported;
+    if (isCompletionMailScope_(reported)) {
+      if (reported.source === 'legacy' && reported.term === org.term) completion = reported;
+      if (reported.source === 'organization' && reported.version ===
+          completionMailScope_(org, null, null, history, reported.sourceVersion).version) {
+        const compatible = isCompletionMailScope_(approved) && approved.source === 'organization' &&
+          approved.version === completionMailScope_(org, null, null, history, approved.sourceVersion).version;
+        completion = compatible ? approved : reported;
+      }
+    }
   } catch (_) { /* 기존 연결을 확인할 수 없으면 군별 편집을 막습니다. */ }
   return {online:online, completion:completion};
 }
@@ -66,6 +73,7 @@ function contactAdminOrganization_(book) {
   const rows = history.getRange(2, 1, history.getLastRow() - 1, 4).getValues();
   const now = Date.now();
   let active;
+  const historyVersions = [];
   const versions = new Set();
   rows.forEach(function ([id, applied, term, source]) {
     if (!id && !applied && !term && !source) return;
@@ -78,7 +86,10 @@ function contactAdminOrganization_(book) {
       throw new Error('군 편성 이력의 판과 군 식별 코드를 확인해 주세요.');
     }
     versions.add(String(id));
-    if (time <= now) active = org;
+    if (time <= now) {
+      active = org;
+      historyVersions.push(org);
+    }
   });
   if (!active) throw new Error('적용 중인 군 편성이 없습니다.');
   const keys = active.groups.map(function (group) { return group.key; });
@@ -88,7 +99,7 @@ function contactAdminOrganization_(book) {
         return typeof group.key !== 'string' || !group.key.trim() || typeof group.label !== 'string' ||
           !group.label.trim() || group.id && (typeof group.id !== 'string' || group.id.trim() !== group.id);
       })) throw new Error('활성 군의 이름과 식별 코드가 비어 있거나 중복되는지 확인해 주세요.');
-  return active;
+  return {active:active, history:historyVersions};
 }
 
 function contactAdminValues_(values) {

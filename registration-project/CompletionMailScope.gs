@@ -7,12 +7,31 @@ function completionHasApproval_(settings) {
     })));
 }
 
-function completionMailScope_(organization, term, legacyKeys) {
+function completionMailSourceVersion_(organization, history, approvedVersion) {
+  if (!approvedVersion || approvedVersion === organization.id) return organization.id;
+  const index = (history || []).findIndex(function (item) { return item.id === organization.id; });
+  const shape = completionMailOrganizationShape_(organization);
+  for (let previous = index - 1; previous >= 0; previous--) {
+    const item = history[previous];
+    if (completionMailOrganizationShape_(item) !== shape) break;
+    if (item.id === approvedVersion) return approvedVersion;
+  }
+  return organization.id;
+}
+
+function completionMailOrganizationShape_(organization) {
+  return JSON.stringify([organization.term, organization.groups.map(function (group) {
+    return Object.keys(group).filter(function (key) { return key !== 'teamServices'; }).sort()
+      .map(function (key) { return [key, group[key]]; });
+  })]);
+}
+
+function completionMailScope_(organization, term, legacyKeys, history, approvedVersion) {
   const groups = (organization ? organization.groups : legacyKeys.map(function (key) {
     return {id:'registration:' + term + ':' + key,key:key,label:key + '군'};
   })).map(function (group) { return {id:group.id,key:group.key,label:group.label}; });
   const detail = {source:organization ? 'organization' : 'legacy',
-    sourceVersion:organization ? organization.id : String(term),
+    sourceVersion:organization ? completionMailSourceVersion_(organization, history, approvedVersion) : String(term),
     term:organization ? organization.term : term,groups:groups};
   return Object.assign(detail,{version:mailRouteDigest_(JSON.stringify(detail))});
 }
@@ -31,9 +50,13 @@ function isCompletionMailScope_(scope) {
   return mailRouteDigest_(JSON.stringify(detail)) === scope.version;
 }
 
-function registrationCompletionScope_(organization) {
+function registrationCompletionScope_(organization, approvedVersion) {
   const year = Number(REGISTRATION_AUTOMATION.visitorStartDate.slice(0,4));
-  const scope = completionMailScope_(organization,year,REGISTRATION_AUTOMATION.groups);
+  const now = Date.now();
+  const history = organization && approvedVersion && approvedVersion !== organization.id
+    ? readOrgVersions_().filter(function (version) { return new Date(version.effectiveAt).getTime() <= now; })
+    : [];
+  const scope = completionMailScope_(organization,year,REGISTRATION_AUTOMATION.groups,history,approvedVersion);
   if (!isCompletionMailScope_(scope)) throw new Error('등록 수료 보고의 군 편성을 확인해 주세요.');
   return scope;
 }

@@ -109,6 +109,8 @@ CLI·데스크톱이 같은 설정 파일에 연결되면 같은 승인판을 �
 
 현재 등록군에 수신처를 처음 지정할 때 설정하지 않은 군은 기존 방식으로 처리한다. 이미 관리 중인 보고 범위가 바뀌면 군별 발송을 보류한다. 새 범위의 모든 군에서 적용, 수신자 없음 또는 발송 중지를 고르고 미리보기에서 확인하면 다시 발송한다. 같은 식별 코드가 이어진 군의 주소만 후보로 표시한다.
 
+같은 회기의 팀별 예배만 바뀌면 기존 수신 승인과 발송 연결을 이어 쓴다. 이미 적용된 이력에서 예배를 뺀 군·팀 설정이 연속해서 같을 때만 이전 판을 인정한다. 이력에 없는 판이나 다른 편성이 적용되기 전의 판은 다시 승인한다.
+
 정착률의 적용 범위와 이전 판은 보존한다. 군별 수료 경로의 보고 범위는 등록 발송기와 별도로 대조한다.
 
 ### REQ-MAILROUTING-011 시트 안 사용법과 공통 수신자 설명
@@ -160,6 +162,6 @@ CLI·데스크톱이 같은 설정 파일에 연결되면 같은 승인판을 �
 | REQ-MAILROUTING-007 | `contact-admin/ContactAdmin.gs` | `tests/contact-admin.test.js` | verified |
 | REQ-MAILROUTING-008 | `contact-admin/ContactAdmin.gs` | `tests/contact-admin.test.js` | verified |
 | REQ-MAILROUTING-009 | `online-registration/Code.gs`, `online-registration/OnlineRecipientRouting.gs` | `tests/notification-followup.test.js` | verified |
-| REQ-MAILROUTING-010 | `registration-project/CompletionMailScope.gs`, `contact-admin/ContactAdmin.gs` | `tests/notification-followup.test.js`, `tests/contact-admin.test.js` | verified |
+| REQ-MAILROUTING-010 | `registration-project/CompletionMailScope.gs`, `contact-admin/ContactAdmin.gs`, `contact-admin/CompletionMailScope.gs` | `tests/notification-followup.test.js`, `tests/contact-admin.test.js`, `tests/mail-routing.test.js` | verified |
 | REQ-MAILROUTING-011 | `contact-admin/NotificationHelp.gs`, `contact-admin/ContactAdminDialog.html` | `tests/notification-followup.test.js` | verified |
 | REQ-MAILROUTING-012 | `online-registration/Code.gs` | `tests/online-registration-new-only.test.js` | verified |

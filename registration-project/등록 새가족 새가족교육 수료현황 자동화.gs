@@ -412,7 +412,7 @@ function registrationReportingRecipients_(options) {
   const approved = configured && settings.completionScope;
   let actual;
   if (approved) {
-    try { actual = registrationCompletionScope_(organization); }
+    try { actual = registrationCompletionScope_(organization, approved.sourceVersion); }
     catch (_) { console.log('현재 수료 보고 범위를 확인하지 못했습니다.'); }
   }
   const held = configured && (approved ? !actual || !isCompletionMailScope_(approved) || approved.version !== actual.version :
