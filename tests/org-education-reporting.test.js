@@ -219,6 +219,89 @@ function completion(group, name, team = '봄팀') {
   return [4, group, team, '', name, '', '010-0000-0001', '5/10', '', '', '', ''];
 }
 
+// Validates: REQ-REPORT-001.
+{
+  const app = registration();
+  app.context.Date = class extends Date {
+    constructor(...parts) {
+      super(...(parts.length ? parts : ['2027-01-04T03:00:00Z']));
+    }
+  };
+  app.context.readOrgConfiguration_ = () => null;
+  const people = [
+    ['이전수료', '가팀', '', new Date('2026-12-19T14:59:59Z')],
+    ['경계수료', '나팀', '', new Date('2026-12-19T15:00:00Z')],
+    ['연초수료', '가팀', '', '2027-01-03'],
+    ['이전월일', '가팀', '', '12/19'],
+    ['경계월일', '나팀', '', '12/20'],
+    ['연초월일', '가팀', '', '1/3'],
+    ['날짜오류', '가팀', '', '2027-02-30'],
+    ['숫자오류', '가팀', '', 0],
+    ['논리값오류', '가팀', '', false],
+    ['집중교육수료', '가팀', 'O', '4분기 집중교육'],
+    ['진행나', '나팀', '2026-12-06', ''],
+    ['진행가첫째', '가팀', '2026-12-06', ''],
+    ['진행가둘째', '가팀', '2026-12-13', ''],
+    ['미시작나', '나팀', '', ''],
+    ['미시작미배정', '', '', ''],
+    ['미시작가', '가팀', '', '']
+  ];
+  const phone = index => '010000000' + String(index + 1).padStart(2, '0');
+  const registrationRows = people.map(([name, team], index) =>
+    [index + 1, '2026-12-06', 4, '신', team, name, '', '', '', phone(index)]);
+  const attendanceRows = people.map(([name, team, week1, week4], index) =>
+    [index + 1, 4, '신', team, name, '', phone(index), week1, '', '', week4]);
+  const completionSheet = '새가족교육 수료현황';
+  const book = spreadsheet('registration', {
+    '등록 새가족': [['번호'], ...registrationRows],
+    [completionSheet]: [['번호'], completion('신', '이전시트값')]
+  });
+  const previousBook = spreadsheet('previous', {
+    '등록 새가족': [['번호']], [completionSheet]: [['번호']]
+  });
+  const educationBook = spreadsheet('education', { '교육 출석 현황': [['번호'], ...attendanceRows] });
+  const educationId = app.evaluate('REGISTRATION_AUTOMATION.educationSpreadsheetId');
+  app.context.getRegistrationSpreadsheet_ = () => book;
+  app.context.SpreadsheetApp.openById = id => id === educationId ? educationBook : previousBook;
+  const stats = result => {
+    const { registered, participated, completed, inProgress, notStarted, undatedCompletions } = result;
+    return { registered, participated, completed, inProgress, notStarted, undatedCompletions };
+  };
+  const expected = { registered: 10, participated: 7, completed: 4, inProgress: 3, notStarted: 3, undatedCompletions: 4 };
+  const preview = app.context.previewRegistrationReporting();
+  assert.deepEqual(stats(preview.report.total), expected, '미리보기는 새 계산 결과에서 한국 날짜 기준으로 수료를 센다');
+  assert.deepEqual(stats(preview.report.byGroup['신']), expected, '전체와 군별 기준이 같다');
+  assert.deepEqual(Array.from(preview.report.byGroup['신'].members.completed, person => person.relevantDate),
+    ['2027-01-03', '2027-01-03', '2026-12-20', '2026-12-20']);
+  assert.equal(book.writes, 0);
+  assert.equal(app.sent.length, 0);
+  assert.equal(book.getSheetByName(completionSheet).rows[1][4], '이전시트값');
+
+  const testReport = app.context.runRegistrationReportingTest();
+  assert.deepEqual(stats(testReport.report.total), expected);
+  assert.equal(book.writes, 0);
+  assert.equal(app.sent.length, 1);
+  assert.match(app.sent[0].subject, /^\[TEST\]/);
+  assert.equal(app.sent[0].to, app.context.registrationTestRecipient_());
+
+  const scheduled = app.context.runRegistrationReportingTrigger();
+  assert.deepEqual(stats(scheduled.report.total), expected);
+  const sheet = book.getSheetByName(completionSheet);
+  assert.deepEqual(sheet.rows.slice(1).map(row => row[4]), people.map(person => person[0]));
+  assert.deepEqual(sheet.rows.slice(1).map(row => row[11]), people.map(person => person[3]));
+  const groupMail = app.sent.find(message => message.subject.includes('신군 새가족교육 수료 통계'));
+  assert.match(groupMail.body, /수료: 4명/);
+  assert.match(groupMail.body, /수료일 확인 필요: 4명/);
+  assert.match(groupMail.body, /수료율: 40\.0%/);
+  assert.match(groupMail.htmlBody, /연초수료[\s\S]*경계수료/);
+  assert.match(groupMail.htmlBody, /진행가첫째[\s\S]*진행가둘째[\s\S]*진행나/);
+  assert.match(groupMail.htmlBody, /미시작가[\s\S]*미시작나[\s\S]*미시작미배정/);
+  assert.doesNotMatch(groupMail.htmlBody, /이전수료|이전월일|날짜오류|집중교육수료|이전시트값/);
+  const writes = book.writes;
+  assert.deepEqual(stats(app.context.sendWeeklyReports().total), expected);
+  assert.equal(book.writes, writes, '수동 메일은 기존 수료현황에서 읽기만 한다');
+}
+
 // Validates: REQ-ORGSETTINGS-004
 // 2026에 등록한 사람의 군 글자가 새 편성에서 다른 뜻이어도 팀 이름으로 새 군에 묶는다.
 {

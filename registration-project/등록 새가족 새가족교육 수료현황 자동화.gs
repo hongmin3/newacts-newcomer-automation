@@ -1,3 +1,5 @@
+const COMPLETION_REPORT_START_DATE = '2026-12-20';
+
 /**
  * 등록 명단과 교육 출석을 결합해 수료현황과 주간 통계를 생성합니다.
  * 등록 시트의 군/팀/전화번호는 자동으로 덮어쓰지 않고 불일치 보고만 합니다.
@@ -54,12 +56,13 @@ function runRegistrationReportingTest() {
 
 function runRegistrationReporting_(options) {
   const recipients = registrationReportingRecipients_(options);
-  const syncResult = syncCompletionData_({ dryRun: options.dryRun });
+  const { previewRows, ...syncResult } = syncCompletionData_({ dryRun: options.dryRun });
   const reportResult = buildAndSendWeeklyReports_({
     sendEmail: options.sendEmail,
     forceTestRecipient: Boolean(options.forceTestRecipient),
     recipients: recipients,
     syncResult: syncResult,
+    previewRows: previewRows,
     label: options.label
   });
 
@@ -306,6 +309,8 @@ function syncCompletionData_(options) {
       ));
       completionSheet.getRange(2, 1, writeCount, 15).setValues(replacement);
     }
+  } else {
+    result.previewRows = output;
   }
 
   return result;
@@ -320,17 +325,14 @@ function trimTrailingBlankRows_(rows) {
 
 function buildAndSendWeeklyReports_(options) {
   if (options.sendEmail) registrationContacts_();
-  const ss = getRegistrationSpreadsheet_();
-  const sheet = ss.getSheetByName(
-    REGISTRATION_AUTOMATION.completionSheetName
-  );
-  if (!sheet) throw new Error('새가족교육 수료현황 시트를 찾을 수 없습니다.');
+  let rows = options.previewRows;
+  if (!rows) {
+    const sheet = getRegistrationSpreadsheet_().getSheetByName(REGISTRATION_AUTOMATION.completionSheetName);
+    if (!sheet) throw new Error('새가족교육 수료현황 시트를 찾을 수 없습니다.');
+    const lastRow = sheet.getLastRow();
+    rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, 15).getValues() : [];
+  }
 
-  let rows = sheet.getLastRow() > 1
-    ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 15).getValues()
-    : [];
-
-  // 미리보기에서는 방금 계산한 결과가 아직 시트에 없으므로 현재 통계를 사용합니다.
   const total = createCompletionStats_();
   const byGroup = Object.create(null);
   const configuration = readRegistrationOrg_();
@@ -341,11 +343,23 @@ function buildAndSendWeeklyReports_(options) {
 
   rows.forEach(function (row) {
     if (!String(row[4] || '').trim() && !normalizeRegistrationPhone_(row[6])) return;
+    const completionDate = carryOverBlank_(row[11]) ? null : completionReportDateKey_(row[11]);
+    if (completionDate && completionDate < COMPLETION_REPORT_START_DATE) return;
+
     const group = configuration ? registrationGroupKeyForRow_(row[1], row[2], configuration) || '미배정' :
       String(row[1] || '').trim().charAt(0);
     if (!byGroup[group]) byGroup[group] = createCompletionStats_();
-    updateCompletionStats_(total, row, Boolean(configuration && group === '미배정'));
-    updateCompletionStats_(byGroup[group], row, true);
+    updateCompletionStats_(total, row, Boolean(configuration && group === '미배정'), completionDate);
+    updateCompletionStats_(byGroup[group], row, true, completionDate);
+  });
+
+  [total].concat(Object.values(byGroup)).forEach(function (stats) {
+    Object.values(stats.members).forEach(function (members) {
+      members.sort(function (left, right) {
+        if (!left.team || !right.team) return Number(!left.team) - Number(!right.team);
+        return left.team.localeCompare(right.team, 'ko');
+      });
+    });
   });
 
   const report = {
@@ -360,7 +374,7 @@ function buildAndSendWeeklyReports_(options) {
   // 군별 담당자 메일이 없어 보고를 받지 못할 군. 미리보기에서도 보이도록 발송 전에 계산한다.
   report.noRecipient = groups.filter(function (group) {
     const stats = byGroup[group.key];
-    return stats && stats.registered > 0 && (recipients && recipients.groups
+    return stats && stats.registered + stats.undatedCompletions > 0 && (recipients && recipients.groups
       ? !recipients.groups.get(group.key).length : !String(group.recipient || '').trim());
   }).map(function (group) { return group.label; });
   if (!options.sendEmail) return report;
@@ -384,7 +398,7 @@ function buildAndSendWeeklyReports_(options) {
   if (options.forceTestRecipient || REGISTRATION_AUTOMATION.mode !== 'PRODUCTION') return report;
   groups.forEach(function (group) {
     const stats = byGroup[group.key];
-    if (!stats || stats.registered === 0) return;
+    if (!stats || stats.registered + stats.undatedCompletions === 0) return;
     // 군 담당자 메일이 비어 있으면 그 군의 보고만 보내지 않는다(report.noRecipient에 이미 담겼다).
     const targets = recipients.groups.get(group.key);
     if (!targets.length) return;
@@ -463,6 +477,7 @@ function createCompletionStats_() {
     completed: 0,
     inProgress: 0,
     notStarted: 0,
+    undatedCompletions: 0,
     members: {
       completed: [],
       inProgress: [],
@@ -471,7 +486,11 @@ function createCompletionStats_() {
   };
 }
 
-function updateCompletionStats_(stats, row, collectMembers) {
+function updateCompletionStats_(stats, row, collectMembers, completionDate) {
+  if (completionDate === '') {
+    stats.undatedCompletions += 1;
+    return;
+  }
   stats.registered += 1;
   const weekValues = [row[8], row[9], row[10], row[11]];
   const weeks = weekValues.map(function (value) {
@@ -495,7 +514,7 @@ function updateCompletionStats_(stats, row, collectMembers) {
       team: String(row[2] || '').trim(),
       phone: formatRegistrationPhone_(row[6]),
       relevantDate: status === 'completed'
-        ? formatRegistrationReportDate_(weekValues[3])
+        ? completionDate
         : status === 'inProgress'
           ? findLastEducationDate_(weekValues)
           : formatRegistrationReportDate_(row[7])
@@ -517,6 +536,7 @@ function createCompletionReportText_(title, stats, syncResult) {
   text += '수료: ' + stats.completed + '명\n';
   text += '진행 중: ' + stats.inProgress + '명\n';
   text += '미시작: ' + stats.notStarted + '명\n';
+  if (stats.undatedCompletions) text += '수료일 확인 필요: ' + stats.undatedCompletions + '명\n';
   text += '1회 이상 교육 참여율: ' + participationRate + '%\n';
   text += '수료율: ' + completionRate + '%\n';
   if (syncResult) {
@@ -552,6 +572,9 @@ function createCompletionReportHtml_(title, stats, syncResult, groupStats, group
     createCompletionSummaryCell_('1회 이상 참여율', participationRate + '%', '#cffafe') +
     createCompletionSummaryCell_('수료율', completionRate + '%', '#ede9fe') +
     '</tr></table>';
+  if (stats.undatedCompletions) {
+    html += '<p>수료일 확인 필요: ' + stats.undatedCompletions + '명</p>';
+  }
 
   if (groupStats) {
     html += createCompletionGroupSummaryTable_(groupStats, groups);
@@ -697,6 +720,16 @@ function formatRegistrationReportDate_(value) {
     return Utilities.formatDate(parsed, 'Asia/Seoul', 'yyyy-MM-dd');
   }
   return String(value).trim();
+}
+
+function completionReportDateKey_(value) {
+  if (carryOverIsDate_(value)) return Utilities.formatDate(value, 'Asia/Seoul', 'yyyy-MM-dd');
+  const text = String(value).trim();
+  const short = text.match(/^(\d{1,2})\s*[/.]/);
+  const date = parseCarryOverDate_(text, short ? resolveRegistrationYear_(Number(short[1])) : undefined);
+  if (!date) return '';
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')].join('-');
 }
 
 /**

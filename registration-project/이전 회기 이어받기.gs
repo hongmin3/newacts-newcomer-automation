@@ -102,8 +102,8 @@ function carryOverWindowStart_(today) {
   return limit < fixed ? fixed : limit;
 }
 
-/** 2026 등록일. 연도 없는 'M/d'는 설정한 해로 읽는다. 읽지 못하면 null. */
-function parseCarryOverDate_(value) {
+/** 연도 없는 'M/d'는 호출자가 정한 해 또는 이전 회기로 읽는다. */
+function parseCarryOverDate_(value, shortYear = REGISTRATION_CARRY_OVER.year) {
   if (carryOverIsDate_(value)) {
     return new Date(value.getFullYear(), value.getMonth(), value.getDate());
   }
@@ -118,7 +118,7 @@ function parseCarryOverDate_(value) {
   } else {
     match = text.match(/^(\d{1,2})\s*[/.]\s*(\d{1,2})\.?$/);
     if (!match) return null;
-    year = REGISTRATION_CARRY_OVER.year; month = Number(match[1]); day = Number(match[2]);
+    year = shortYear; month = Number(match[1]); day = Number(match[2]);
   }
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {

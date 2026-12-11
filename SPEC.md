@@ -724,6 +724,10 @@ TEST-REG-006
 - 등록 명단과 교육 출석 현황을 **전화번호로** 묶어 수료현황 시트를 다시 쓴다.
 - 이 과정에서 등록 시트의 군·팀·전화번호는 자동으로 덮어쓰지 않는다. 서로 다르면 보고만 한다.
 - 전체 관리자에게는 전체 통계 메일을, 군 담당자에게는 그 군의 통계 메일을 보낸다.
+- 2027년 통계는 한국 날짜로 2026년 12월 20일에 4주차를 마친 사람부터 수료로 센다. 이전에 수료한 사람은 수료현황 시트에 두고 2027년 보고의 인원과 비율 집계에서는 뺀다.
+- 4주차 칸에 값이 있지만 날짜로 읽을 수 없으면 인원과 비율 집계에서 빼고 날짜 확인이 필요한 건수로 보고한다. 날짜 없이 `4분기 집중교육`처럼 적힌 기록도 해당한다.
+- 4주차 칸이 비어 있으면 앞선 주차의 출석에 따라 진행 중 또는 미시작으로 센다.
+- 메일의 수료·진행 중·미시작 명단은 팀 이름 가나다순으로 보여 준다. 같은 팀은 명단의 기존 순서를 따르고 팀이 빈 사람은 맨 뒤에 둔다.
 - 미리보기와 테스트 실행은 시트를 바꾸지 않는다. 테스트 실행은 메일을 한 통만 보낸다.
 - 새 결과와 남는 빈 행을 한 번에 기록한다. 쓰기 전에 기존 내용을 지우지 않아 기록 요청이 실패해도 재실행에 필요한 수동 항목이 남도록 한다.
 - 미리보기 로그에는 명단 대신 집계만 출력한다.
@@ -1602,12 +1606,12 @@ REQ-REPORT-001
 등록·교육·수료현황 세 시트를 읽을 권한이 필요하다. 이 테스트는 자동화하지 않는다.
 이유: 세 시트를 합친 결과가 검증 대상이다.
 
-아래 절차는 시트를 바꾸지 않는 미리보기만 쓴다.
+미리보기와 테스트 실행은 시트를 바꾸지 않는다.
 
 #### 절차
-1. `previewEducationDetailedReport()`를 실행해 합친 결과와 불일치 보고를 확인한다.
+1. `previewRegistrationReporting()`을 실행해 방금 합친 결과와 불일치 건수를 확인한다.
 2. 등록 시트의 군·팀·전화번호가 그대로인지(자동으로 덮어쓰지 않았는지) 확인한다.
-3. 테스트 실행이 메일을 한 통만 보내는지 확인한다.
+3. 테스트 발송을 승인받은 뒤 `runRegistrationReportingTest()`를 실행해 시험 수신자에게 메일이 한 통만 가는지 확인한다.
 
 #### Expected Result
 - 전화번호로 합친 결과가 나오고, 불일치는 보고만 된다.
@@ -1767,7 +1771,7 @@ REQ-MENU-001, REQ-MENU-002, REQ-MENU-003
 | REQ-MENU-001 | `registration-project/메뉴·검토·사용법.gs`, `registration-project/하반기 방문 관리.gs` | TEST-MENU-001, `tests/registration-menu.test.js` | implemented |
 | REQ-MENU-002 | `registration-project/메뉴·검토·사용법.gs`, `registration-project/하반기 방문 관리.gs` | TEST-MENU-001, `tests/registration-menu.test.js` | implemented |
 | REQ-MENU-003 | `registration-project/메뉴·검토·사용법.gs` | TEST-MENU-001, `tests/registration-menu.test.js` | implemented |
-| REQ-REPORT-001 | `registration-project/등록 새가족 새가족교육 수료현황 자동화.gs` | TEST-REPORT-001 (수동), `tests/completion-write-safety.test.js`, `tests/registration-manual-execution.test.js` | implemented |
+| REQ-REPORT-001 | `registration-project/등록 새가족 새가족교육 수료현황 자동화.gs` | TEST-REPORT-001 (수동), `tests/completion-write-safety.test.js`, `tests/registration-manual-execution.test.js`, `tests/org-education-reporting.test.js` | implemented |
 | REQ-SETTLE-001 | `registration-project/제목 없음.gs` | TEST-SETTLE-001 | implemented |
 | REQ-RATE-001 | `settlement-automation/settlement_email.py` | TEST-RATE-001 | implemented |
 | REQ-RATE-002 | `settlement-automation/settlement_email.py` | TEST-RATE-002 | implemented |

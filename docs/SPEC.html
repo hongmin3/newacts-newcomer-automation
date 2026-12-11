@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="6fea071dd45763c75403171168f824956cb5c6bab8272087adaf64bbdd1c3b2e">
+<meta name="spec-source-sha256" content="b13913db35d82fe25801ae751d59a8c6a82e80bde50b8acfbb20020a8af553ce">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -326,7 +326,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr><td data-label="ID"><a class="idref" href="#REQ-MENU-002">REQ-MENU-002</a></td><td data-label="이름">검토 필요 시트</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>registration-project/메뉴·검토·사용법.gs</code>, <code>registration-project/하반기 방문 관리.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-MENU-001">TEST-MENU-001</a>, <code>tests/registration-menu.test.js</code></td></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-MENU-003">REQ-MENU-003</a></td><td data-label="이름">사용법 시트</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>registration-project/메뉴·검토·사용법.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-MENU-001">TEST-MENU-001</a>, <code>tests/registration-menu.test.js</code></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">REPORT</span> 보고</th></tr>
-<tr><td data-label="ID"><a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a></td><td data-label="이름">수료현황·주간 통계 보고</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>registration-project/등록 새가족 새가족교육 수료현황 자동화.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-REPORT-001">TEST-REPORT-001</a> (수동), <code>tests/completion-write-safety.test.js</code>, <code>tests/registration-manual-execution.test.js</code></td></tr>
+<tr><td data-label="ID"><a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a></td><td data-label="이름">수료현황·주간 통계 보고</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>registration-project/등록 새가족 새가족교육 수료현황 자동화.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-REPORT-001">TEST-REPORT-001</a> (수동), <code>tests/completion-write-safety.test.js</code>, <code>tests/registration-manual-execution.test.js</code>, <code>tests/org-education-reporting.test.js</code></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">SETTLE</span> 결산</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-SETTLE-001">REQ-SETTLE-001</a></td><td data-label="이름">상반기 새가족 결산</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>registration-project/제목 없음.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-SETTLE-001">TEST-SETTLE-001</a></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">INTENSIVE</span> 집중교육</th></tr>
@@ -1497,9 +1497,10 @@ SPEC에는 그 ID가 없었다.</li>
 </section>
 <section class="card kind-req" id="REQ-REPORT-001">
 <h3><span class="idtag">REQ-REPORT-001</span> 수료현황·주간 통계 보고</h3>
-<div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/등록 새가족 새가족교육 수료현황 자동화.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-REPORT-001">TEST-REPORT-001</a> (수동), <code>tests/completion-write-safety.test.js</code>, <code>tests/registration-manual-execution.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-REPORT-001">TEST-REPORT-001</a></span></div>
-<details class="history"><summary>변경 이력 4</summary>
+<div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/등록 새가족 새가족교육 수료현황 자동화.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-REPORT-001">TEST-REPORT-001</a> (수동), <code>tests/completion-write-safety.test.js</code>, <code>tests/registration-manual-execution.test.js</code>, <code>tests/org-education-reporting.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-REPORT-001">TEST-REPORT-001</a></span></div>
+<details class="history"><summary>변경 이력 5</summary>
 <ul>
+<li><span class="hist">2026-12-11</span> <a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a>: 2026년 12월 20일 수료자부터 2027년 통계에 넣는다. 메일의 수료·진행 중·미시작 명단을 팀 이름순으로 표시하고, <span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>는 방금 계산한 명단을 집계한다.</li>
 <li><span class="hist">2026-10-29 운영 미리보기·실제 시트 검증</span> <a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a>: 수료 <span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>와 수동 갱신에 개인정보 없는 집계 로그를 출력해 긴 명단 때문에 결과가 잘리는 문제를 고쳤다.</li>
 <li><span class="hist">2026-10-29 등록 보정·수료 기록·디모데 조회 보호</span> <a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a>: <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span>을 먼저 지우지 않고 새 결과와 빈 행을 한 번에 기록해 쓰기 실패 후 재실행에 필요한 문자 제외·미확인·비고를 보존한다.</li>
 <li><span class="hist">[Unreleased] · Added</span> <a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a> · <a class="idref" href="#REQ-EDU-001">REQ-EDU-001</a> · <a class="idref" href="#REQ-REG-001">REQ-REG-001</a> · <a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a> · <a class="idref" href="#REQ-SETTLE-001">REQ-SETTLE-001</a> · <a class="idref" href="#REQ-INTENSIVE-001">REQ-INTENSIVE-001</a>:
@@ -1517,6 +1518,10 @@ SPEC에는 그 ID가 없었다.</li>
 <li><span class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 명단</span>과 <span class="term" title="교육관리 스프레드시트에 있는 기준 교육 명단이다. 자동화가 갱신한다" tabindex="0">교육 출석 현황</span>을 <strong>전화번호로</strong> 묶어 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span> 시트를 다시 쓴다.</li>
 <li>이 과정에서 등록 시트의 군·팀·전화번호는 자동으로 덮어쓰지 않는다. 서로 다르면 보고만 한다.</li>
 <li>전체 관리자에게는 전체 통계 메일을, 군 담당자에게는 그 군의 통계 메일을 보낸다.</li>
+<li>2027년 통계는 한국 날짜로 2026년 12월 20일에 4주차를 마친 사람부터 수료로 센다. 이전에 수료한 사람은 <span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span> 시트에 두고 2027년 보고의 인원과 비율 집계에서는 뺀다.</li>
+<li>4주차 칸에 값이 있지만 날짜로 읽을 수 없으면 인원과 비율 집계에서 빼고 날짜 확인이 필요한 건수로 보고한다. 날짜 없이 <code>4분기 집중교육</code>처럼 적힌 기록도 해당한다.</li>
+<li>4주차 칸이 비어 있으면 앞선 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>의 출석에 따라 진행 중 또는 미시작으로 센다.</li>
+<li>메일의 수료·진행 중·미시작 명단은 팀 이름 가나다순으로 보여 준다. 같은 팀은 명단의 기존 순서를 따르고 팀이 빈 사람은 맨 뒤에 둔다.</li>
 <li><span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>와 테스트 실행은 시트를 바꾸지 않는다. 테스트 실행은 메일을 한 통만 보낸다.</li>
 <li>새 결과와 남는 빈 행을 한 번에 기록한다. 쓰기 전에 기존 내용을 지우지 않아 기록 요청이 실패해도 재실행에 필요한 수동 항목이 남도록 한다.</li>
 <li><span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span> 로그에는 명단 대신 집계만 출력한다.</li>
@@ -2702,13 +2707,13 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="field"><h4>선행 조건</h4><div class="field-body">
 <p>등록·교육·<span class="term" title="등록 명단과 교육 출석을 전화번호로 묶어 다시 쓰는 시트다" tabindex="0">수료현황</span> 세 시트를 읽을 권한이 필요하다. 이 테스트는 자동화하지 않는다.</p>
 <p class="why"><span class="why-label">이유</span> 세 시트를 합친 결과가 검증 대상이다.</p>
-<p>아래 절차는 시트를 바꾸지 않는 <span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>만 쓴다.</p>
+<p><span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>와 테스트 실행은 시트를 바꾸지 않는다.</p>
 </div></section>
 <section class="field"><h4>절차</h4><div class="field-body">
 <ol>
-<li><code>previewEducationDetailedReport()</code>를 실행해 합친 결과와 불일치 보고를 확인한다.</li>
+<li><code>previewRegistrationReporting()</code>을 실행해 방금 합친 결과와 불일치 건수를 확인한다.</li>
 <li>등록 시트의 군·팀·전화번호가 그대로인지(자동으로 덮어쓰지 않았는지) 확인한다.</li>
-<li>테스트 실행이 메일을 한 통만 보내는지 확인한다.</li>
+<li>테스트 발송을 승인받은 뒤 <code>runRegistrationReportingTest()</code>를 실행해 시험 수신자에게 메일이 한 통만 가는지 확인한다.</li>
 </ol>
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
@@ -2916,7 +2921,7 @@ SPEC에는 그 ID가 없었다.</li>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MENU-001">REQ-MENU-001</a></td><td data-label="Implementation"><code>registration-project/메뉴·검토·사용법.gs</code>, <code>registration-project/하반기 방문 관리.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-MENU-001">TEST-MENU-001</a>, <code>tests/registration-menu.test.js</code></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MENU-002">REQ-MENU-002</a></td><td data-label="Implementation"><code>registration-project/메뉴·검토·사용법.gs</code>, <code>registration-project/하반기 방문 관리.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-MENU-001">TEST-MENU-001</a>, <code>tests/registration-menu.test.js</code></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MENU-003">REQ-MENU-003</a></td><td data-label="Implementation"><code>registration-project/메뉴·검토·사용법.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-MENU-001">TEST-MENU-001</a>, <code>tests/registration-menu.test.js</code></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
-<tr><td data-label="Requirement"><a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a></td><td data-label="Implementation"><code>registration-project/등록 새가족 새가족교육 수료현황 자동화.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-REPORT-001">TEST-REPORT-001</a> (수동), <code>tests/completion-write-safety.test.js</code>, <code>tests/registration-manual-execution.test.js</code></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
+<tr><td data-label="Requirement"><a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a></td><td data-label="Implementation"><code>registration-project/등록 새가족 새가족교육 수료현황 자동화.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-REPORT-001">TEST-REPORT-001</a> (수동), <code>tests/completion-write-safety.test.js</code>, <code>tests/registration-manual-execution.test.js</code>, <code>tests/org-education-reporting.test.js</code></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-SETTLE-001">REQ-SETTLE-001</a></td><td data-label="Implementation"><code>registration-project/제목 없음.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-SETTLE-001">TEST-SETTLE-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-RATE-001">REQ-RATE-001</a></td><td data-label="Implementation"><code>settlement-automation/settlement_email.py</code></td><td data-label="Test"><a class="idref" href="#TEST-RATE-001">TEST-RATE-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-RATE-002">REQ-RATE-002</a></td><td data-label="Implementation"><code>settlement-automation/settlement_email.py</code></td><td data-label="Test"><a class="idref" href="#TEST-RATE-002">TEST-RATE-002</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
