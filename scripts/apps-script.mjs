@@ -224,7 +224,13 @@ async function runDeploy(token, project, description, options = {}) {
   await request(token, `${url}/deployments/${target.deploymentId}`, {
     method: 'PUT', body: JSON.stringify({deploymentConfig})
   });
-  const readback = await request(token, `${url}/deployments/${target.deploymentId}`);
+  // 배포 직후에는 이전 버전이 잠시 조회될 수 있어 몇 번 다시 읽는다.
+  let readback;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, options.retryDelay ?? 2000));
+    readback = await request(token, `${url}/deployments/${target.deploymentId}`);
+    if (readback.deploymentConfig?.versionNumber === version) break;
+  }
   if (readback.deploymentConfig?.versionNumber !== version) throw new Error('배포 버전 재확인 실패');
   console.log(`  선택한 배포 → 버전 ${version} 확인 완료 (이전 버전 ${target.deploymentConfig.versionNumber})`);
   return version;
