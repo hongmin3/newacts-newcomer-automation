@@ -2,29 +2,20 @@
 
 `docs/current-triggers.md`, `docs/current-architecture.md`, `docs/enhanced-architecture.md`, `docs/settlement-monthly-email-analysis.md`의 핵심 내용을 요약한다. 트리거 일정이나 함수 세부 동작을 변경할 때는 반드시 원본 문서를 다시 확인한다.
 
-## 원본 설치형 트리거 (2026-08-12 확인)
-<!-- akela: id=original-triggers scope=trigger-debug tier=should -->
-
-| 프로젝트 | 함수 | 일정 | 실패 알림 |
-|---|---|---|---|
-| 등록 프로젝트 | `runAllAutomationTrigger` | 매주 월요일 08:00~09:00 | 즉시 |
-| 등록 프로젝트 | `runSystem` | 매주 금요일 11:00~12:00 | 매일 |
-| 교육 프로젝트 | `main` | 매주 화요일 17:00~18:00 | 즉시 |
-| 교육 프로젝트 | `main` | 매주 금요일 09:00~10:00 | 매일 |
-| 교육 프로젝트 | `sendNewcomerNotifications` | 매주 토요일 08:00~09:00 | 즉시 |
-
-## 개선본 권장 트리거 (2026-08-14 반영 완료)
+## 현재 예약 실행
 <!-- akela: id=improved-triggers scope=trigger-debug,production-cutover tier=should -->
 
-| 프로젝트 | 함수 | 일정 | 실패 알림 |
-|---|---|---|---|
-| 등록 | `runRegistrationMaintenanceTrigger` | 매주 월요일 08:00~09:00 | 즉시 |
-| 등록 | `runRegistrationReportingTrigger` | 매주 금요일 11:00~12:00 | 즉시 |
-| 교육 | `processPendingAttendanceTrigger` | 매주 월요일 07:00~08:00 | 즉시 |
-| 교육 | `processPendingAttendanceTrigger` | 매주 금요일 09:00~10:00 | 즉시 |
-| 교육 | `sendNewcomerNotificationsTrigger` | 매주 토요일 08:00~09:00 | 즉시 |
+기준은 SPEC의 NFR-OPS-001이다. 바뀐 이력은 `docs/current-triggers.md`에 있다.
 
-기존 함수명(`main`, `runSystem`, `runAllAutomationTrigger`, `sendNewcomerNotifications`)은 호환용 래퍼로 남아 있어 직접 호출해도 동작한다.
+| 프로젝트 | 작업 | 일정 |
+|---|---|---|
+| 등록 | 등록 유지관리 | 매주 월요일 08:00~09:00 |
+| 교육 | 교육 출석 반영 | 매주 화요일 17:00~18:00 한 번 |
+| 등록 | 수료·주간 통계 | 매주 금요일 11:00~12:00 |
+| 교육 | 문자공지 명단 | 매주 토요일 08:00~09:00 |
+| 온라인 등록 | 온라인 등록 명단 | 매일 |
+
+기존 함수명(`main`, `runSystem`, `runAllAutomationTrigger`, `sendNewcomerNotifications`)은 호환용 래퍼로 남아 있어 직접 호출해도 동작한다. 예약이 이 이름에 걸려 있을 수 있으므로 지우거나 바꾸지 않는다.
 
 ## 원본 대비 개선본 주요 변경점
 <!-- akela: id=diff-summary scope=trigger-debug tier=context -->
