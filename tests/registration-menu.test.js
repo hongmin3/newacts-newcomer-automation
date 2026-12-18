@@ -86,6 +86,10 @@ function setup({regs = [], visitors = [], end = '', prompt = '', ok = true} = {}
   vm.createContext(context);
   vm.runInContext(sources.join('\n'), context);
   const run = code => vm.runInContext(code, context);
+  const registrationId = run('REGISTRATION_AUTOMATION.registrationSpreadsheetId');
+  ss.getId = () => otherFile ? 'other-file' : registrationId;
+  let otherFile = false;
+  context.__useOtherFile = () => { otherFile = true; };
   // 군 현황판과 교육 출석 대조는 다른 테스트가 검증한다. 여기서는 고정 결과로 대신한다.
   run(`updateNewFamilyStatus_ = function (o) { dashboardCalls.push(o.dryRun); return {processed: 3, unassigned: 1, outputRows: 2,
     review: [{row: 7, name: '미배정자', reason: '스스로 등록인데 예배 구분(4/5)이 없어 미배정 열로 배치: 빈값'}],
@@ -104,6 +108,10 @@ const snapshot = s => JSON.stringify(s.data.map(r => (r || []).slice(0, 21)));
 let f = setup();
 f.run('onOpen()');
 const items = f.menu.filter(x => x.label);
+// 다른 회기 파일에 묶인 사본에서는 메뉴를 만들지 않고 실행도 막는다.
+const other = setup(); other.run('__useOtherFile()'); other.run('onOpen()');
+assert.equal(other.menu.length, 0);
+assert.throws(() => other.run('applyRegistrationNowMenu()'), /등록 대상 파일이 다릅니다/);
 assert.equal(f.menu[0].title, '⛪ 새가족 자동화 시스템');
 assert.deepEqual(items.map(x => x.label), ['지금 반영하기', '미리보기·검토 목록', '방문 관리 기간 설정']);
 items.forEach(x => assert.equal(f.run(`typeof ${x.fn}`), 'function', x.fn));

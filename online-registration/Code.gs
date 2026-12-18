@@ -22,8 +22,8 @@ function sendWeeklyNewFamilyReportLocked_() {
   const sheet = ss.getSheetByName(sheetName);
 
   if (!sheet) {
-    Logger.log("시트를 찾을 수 없습니다: " + sheetName);
-    return;
+    // 조용히 끝내면 명단이 멈춘 것을 아무도 모른다. 예외를 내 실패 알림이 가게 한다.
+    throw new Error("온라인 등록 시트를 찾을 수 없습니다: " + sheetName);
   }
 
   // 데이터 가져오기 (속도 최적화를 위해 getValues() 사용)
@@ -79,10 +79,12 @@ function sendWeeklyNewFamilyReportLocked_() {
     const next = Math.max(latestYouth, seenUntil === null ? -Infinity : seenUntil);
     if (next > -Infinity && next !== seenUntil) props.setProperty(ONLINE_SEEN_UNTIL_PROPERTY, String(next));
   };
-  const hasNew = filteredData.some((row) => {
+  const isNewRow = (row) => {
     const time = onlineRowTime_(row[0]);
     return seenUntil === null || (time !== null && time > seenUntil);
-  });
+  };
+  const newCount = filteredData.filter(isNewRow).length;
+  const hasNew = newCount > 0;
 
   if (filteredData.length === 0 || !hasNew) {
     saveSeen();
@@ -92,20 +94,21 @@ function sendWeeklyNewFamilyReportLocked_() {
 
   // 4. 메일 본문 생성 (HTML 표)
   let htmlBody = "<h3>온라인 등록 청년부 연결 희망자 (2026년 이후 / 조치 미기재)</h3>";
+  htmlBody += `<p>새로 들어온 ${newCount}명 / 미처리 전체 ${filteredData.length}명</p>`;
   htmlBody += "<table border='1' style='border-collapse: collapse; text-align: left; font-family: sans-serif;'>";
-  htmlBody += "<thead><tr style='background-color: #f2f2f2;'>";
+  htmlBody += "<thead><tr style='background-color: #f2f2f2;'><th style='padding: 8px; border: 1px solid #ddd;'>구분</th>";
 
   visibleColumnIndices.forEach(idx => {
-    htmlBody += `<th style='padding: 8px; border: 1px solid #ddd;'>${headers[idx]}</th>`;
+    htmlBody += `<th style='padding: 8px; border: 1px solid #ddd;'>${escapeOnlineHtml_(headers[idx])}</th>`;
   });
   htmlBody += "</tr></thead><tbody>";
 
   filteredData.forEach(row => {
-    htmlBody += "<tr>";
+    htmlBody += `<tr><td style='padding: 8px; border: 1px solid #ddd;'>${isNewRow(row) ? "<b>새 대상</b>" : ""}</td>`;
     visibleColumnIndices.forEach(idx => {
       let val = row[idx];
       if (val instanceof Date) val = Utilities.formatDate(val, "GMT+9", "yyyy-MM-dd HH:mm");
-      htmlBody += `<td style='padding: 8px; border: 1px solid #ddd;'>${val}</td>`;
+      htmlBody += `<td style='padding: 8px; border: 1px solid #ddd;'>${escapeOnlineHtml_(val)}</td>`;
     });
     htmlBody += "</tr>";
   });
@@ -116,17 +119,29 @@ function sendWeeklyNewFamilyReportLocked_() {
 
   const subject = `청년부 연결 희망 온라인 등록 명단 (${slot})`;
 
-  deliverOnlineRegistration_(delivery.routing, slot, {
+  const delivered = deliverOnlineRegistration_(delivery.routing, slot, {
     to: delivery.recipients.join(','),
     subject: subject,
     htmlBody: htmlBody
   });
+  if (delivered === false) {
+    // 오늘 이미 보냈다. 기준 시각을 옮기면 새 대상이 다음 메일에서도 빠지므로 그대로 둔다.
+    console.log("오늘 이미 보내 다시 보내지 않았습니다. 새 대상은 다음 실행에서 보냅니다.");
+    return;
+  }
 
   saveSeen();
   console.log(`${filteredData.length}건의 명단을 발송했습니다.`);
 }
 
 const ONLINE_SEEN_UNTIL_PROPERTY = "ONLINE_REGISTRATION_SEEN_UNTIL";
+
+// 응답은 외부인이 쓴 글이므로 메일 HTML에 글자로만 넣는다.
+function escapeOnlineHtml_(value) {
+  return String(value === null || value === undefined ? "" : value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
 
 function onlineRowTime_(value) {
   const time = value instanceof Date ? value.getTime() : (value ? new Date(value).getTime() : NaN);

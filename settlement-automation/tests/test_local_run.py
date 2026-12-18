@@ -43,7 +43,7 @@ class LocalRunTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): verify_summary(sheet,rows)
 
     def test_missing_army_summary_cells_are_rejected(self):
-        armies=['신','조','명','총','석','전']
+        armies=['신','전','조','명','총','석']
         rows=[{'군':army,'조회 상태':'조회완료','대상 일요일':4,'출석 일요일':3} for army in armies]
         sheet=[[] for _ in range(11)]
         for index, army in enumerate(armies,4): sheet[index]=[army,1,1,4,3,.75,0]
@@ -51,7 +51,7 @@ class LocalRunTests(unittest.TestCase):
         sheet[9]+=['요약',0]
         sheet[10]=['']*8+[0]
         verify_summary(sheet,rows)
-        sheet[9]=['전']
+        sheet[9]=['석']
         with self.assertRaises(RuntimeError): verify_summary(sheet,rows)
 
     def test_today_registration_without_sunday_is_not_future(self):

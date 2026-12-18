@@ -127,3 +127,35 @@ const lastSunday = eduSource.match(/function processAttendanceForLastSunday_[\s\
 assert.match(lastSunday, /sendEducationReport_\(/);
 assert.doesNotMatch(lastSunday, /shouldSendEducationReport_/);
 console.log('education-recovery tests passed');
+
+// REQ-EDU-004: 메일 수신 설정이 연결된 상태에서 보고 한 통이 실패해도 새 응답은 계속 반영하고 다음 실행에서 다시 보낸다.
+{
+  const routed = setup([response('2026-10-25T03:00:00Z'), response('2026-10-25T04:00:00Z', '7주차', '01099998888', 'other')]);
+  require('node:vm').runInContext(require('node:fs').readFileSync(require.resolve('../education-project/MailRouting.gs'), 'utf8'), routed.context);
+  routed.context.mailRouteDigest_ = text => text;
+  routed.context.educationMailSnapshot_ = () => ({version: 'v1'});
+  routed.context.educationMailRecipients_ = () => ['a@example.test'];
+  const send = routed.context.MailApp.sendEmail;
+  const members = () => routed.master.getSheetByName(routed.config.masterSheetName).rows.length - 1;
+  const add = (date, phone, name) => routed.source.getSheetByName(routed.config.sourceSheetName).rows.push(response(date, '1주차', phone, name));
+  routed.context.MailApp.sendEmail = () => {throw Error('mail unavailable');};
+  assert.throws(() => routed.run({dryRun: false, sendEmail: true}), /출석 반영은 끝났지만/);
+  assert.equal(members(), 1);
+  add('2026-11-01T03:00:00Z', '01033334444', 'second');
+  assert.throws(() => routed.run({dryRun: false, sendEmail: true}), /mail unavailable/);
+  assert.equal(members(), 2, '보고가 계속 실패해도 새 응답은 반영한다');
+  routed.context.MailApp.sendEmail = send;
+  routed.run({dryRun: false, sendEmail: true});
+  assert.equal(routed.sent.length, 1);
+  assert.equal(routed.context.getEducationOperationalStatus().pendingReports, 0);
+  routed.run({dryRun: false, sendEmail: true});
+  assert.equal(routed.sent.length, 1, '보낸 보고는 다시 보내지 않는다');
+}
+// 기준 시각이 없으면 예약 실행이 성공으로 끝나지 않는다.
+{
+  const missing = setup([response('2026-10-25T03:00:00Z')]);
+  missing.properties.delete(missing.config.cursorProperty);
+  missing.context.educationMailSnapshot_ = () => null;
+  assert.throws(() => missing.run({dryRun: false, sendEmail: true}), /처리 기준 시각이 없습니다/);
+  assert.equal(missing.run({dryRun: true, sendEmail: false}).initializationRequired, true);
+}

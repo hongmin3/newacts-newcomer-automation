@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlparse
 
 from desktop.legacy_config import config
 
-from desktop.metrics import FORMULA_VERSION, _settlement_is_known, member_metrics, resolve_registration_date
+from desktop.metrics import ARMY_ORDER, FORMULA_VERSION, _settlement_is_known, member_metrics, resolve_registration_date
 
 from settlement_email import (
     already_sent,
@@ -27,7 +27,6 @@ PROJECT_DIR = Path(__file__).resolve().parent
 PERSON_LIST_URL = "https://hansungv6.dimode.co.kr/WebYouth/Person/PersonList.aspx?mTag=MB2"
 ATTENDANCE_RADIO_NAME = "ctl00$cph1$PersonModifyYouth1$AttList1$rblYear"
 ATTENDANCE_AREA = "#ctl00_cph1_PersonModifyYouth1_accPnAtt"
-ARMY_ORDER = ["신", "조", "명", "총", "석", "전", "영", "슬", "임"]
 ARMY_ALIASES = {
     "조": {"조", "아너스"},
     "신": {"신", "아하"},
@@ -83,8 +82,8 @@ def spreadsheet_id_from_url(url):
     return match.group(1)
 
 
-def parse_registration_date(value):
-    """12월은 2025년, 1월 이후는 2026년으로 해석한다."""
+def parse_registration_date(value, today=None):
+    """연도 없는 등록일은 실행일보다 늦지 않은 가장 가까운 해로 읽는다."""
     text = normalize_text(value)
     if not text:
         raise ValueError("등록일 없음")
@@ -97,7 +96,19 @@ def parse_registration_date(value):
     if not match:
         raise ValueError(f"등록일 형식 오류: {text}")
     month, day = map(int, match.groups())
-    return date(2025 if month == 12 else 2026, month, day)
+    today = today or date.today()
+    # 지난 회기 명단을 다시 계산할 때는 config.py의 ROSTER_END_DATE로 명단 마지막 날을 정한다.
+    roster_end = getattr(config, "ROSTER_END_DATE", "")
+    if roster_end:
+        today = min(today, date.fromisoformat(roster_end))
+    for year in (today.year, today.year - 1):
+        try:
+            registration = date(year, month, day)
+        except ValueError:
+            continue
+        if registration <= today:
+            return registration
+    raise ValueError(f"등록일 형식 오류: {text}")
 
 
 def sundays_between(start, end):
@@ -313,6 +324,8 @@ def _find_exact_person_card_in_scope(right_frame, row):
     matches = birth_matches or [
         item for item in name_candidates
         if item[1]["army"] in equivalent_armies(expected_army)
+        # 양쪽에 생년월일이 있는데 다르면 이름과 군이 같아도 다른 사람이다.
+        and not (expected_birthdate and item[1]["birthdate"] and item[1]["birthdate"] != expected_birthdate)
     ]
     if len(matches) == 1:
         card, candidate = matches[0]
@@ -930,6 +943,8 @@ def main():
     print(f"CSV 저장: {csv_path}", flush=True)
     sheet_url = getattr(config, "SHEET_URL", "")
     if not args.no_sheet_write:
+        # 조회가 덜 된 결과로 운영 시트를 덮지 않는다. CSV는 재조회(--retry-unmatched)에 쓰도록 남긴다.
+        ensure_safe_to_email(results)
         sheet_url = write_result_sheet(service, results, as_of)
         print(f"구글시트 저장: {sheet_url}", flush=True)
     if args.send_email or args.test_email:

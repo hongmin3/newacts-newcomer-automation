@@ -65,3 +65,20 @@ assert.equal(s.writes[1].deploymentConfig.versionNumber, 9);
 const unknown = spawnSync(process.execPath, ['scripts/apps-script.mjs', 'push', 'education', 'missing'], {encoding: 'utf8'});
 assert.notEqual(unknown.status, 0); assert.match(unknown.stderr, /알 수 없는 프로젝트/);
 console.log('apps-script-deploy tests passed');
+
+// Windows 작업 폴더가 CRLF여도 운영에는 LF로 보내고 비교도 LF로 한다.
+{
+  const {mkdtemp, writeFile, rm} = await import('node:fs/promises');
+  const {default: path} = await import('node:path');
+  const {tmpdir} = await import('node:os');
+  const {fileURLToPath} = await import('node:url');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const dir = await mkdtemp(path.join(tmpdir(), 'newacts-crlf-'));
+  try {
+    await writeFile(path.join(dir, 'Code.gs'), 'const a = 1;\r\nconst b = 2;\r\n');
+    await writeFile(path.join(dir, 'appsscript.json'), '{\r\n}\r\n');
+    const read = await readLocalFiles(path.relative(root, dir));
+    assert.equal(read.get('Code.gs'), 'const a = 1;\nconst b = 2;\n');
+    assert.equal(read.get('appsscript.json'), '{\n}\n');
+  } finally { await rm(dir, {recursive: true, force: true}); }
+}

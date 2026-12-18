@@ -100,7 +100,8 @@ async function readLocalFiles(dir) {
     if (!TYPE_BY_EXTENSION[extension]) continue;
     // appsscript.json 외의 JSON은 Apps Script 파일이 아닙니다.
     if (extension === '.json' && entry.name !== 'appsscript.json') continue;
-    map.set(entry.name, await fs.readFile(path.join(absolute, entry.name), 'utf8'));
+    // 운영 원본은 LF다. Windows 작업 폴더의 CRLF가 운영에 올라가지 않게 맞춘다.
+    map.set(entry.name, (await fs.readFile(path.join(absolute, entry.name), 'utf8')).replace(/\r\n/g, '\n'));
   }
   if (!map.has('appsscript.json')) {
     throw new Error(`${dir}/appsscript.json이 없습니다. 먼저 pull을 실행하세요.`);

@@ -5,6 +5,15 @@ const ATTENDANCE_APP = Object.freeze({
   consentText: '위와 같이 개인정보를 수집·이용하는 것에 동의합니다.',
   validWeeks: [1, 2, 3, 4],
   validGenders: ['남자', '여자'],
+  // Index.html의 선택지와 같아야 한다(tests/attendance-webapp.test.js가 대조한다).
+  validRoutes: [
+    '설문지 전도 (홍대/역전도 등) (초신자)',
+    '지인 추천(가족, 친구, 직장 동료 등) (기신자)',
+    '(유튜브, 설교말씀 등을 통해) 스스로 새로운 교회를 찾다가 (기신자)',
+    '교회에 대해 궁금해서 (초신자)'
+  ],
+  validAges: ['08년생 이하', '07년생 ~ 03년생', '02년생 ~ 98년생', '97년생 ~ 93년생',
+    '92년생 ~ 88년생', '87년생 ~ 82년생', '81년생 이상'],
   unknownGroup: '군을 잘 모르겠어요',
   unknownTeam: '팀을 잘모르겠어요(새가족부원에게 문의주세요)',
   legacyTeams: {
@@ -111,7 +120,8 @@ function validateAttendanceSubmission_(formData) {
     orgConfigId: String(formData.orgConfigId || '')
   };
 
-  if (!normalizeAttendanceName_(clean.name) || clean.name.length > 30) {
+  // 익명 입력이 시트 수식으로 해석되지 않게 수식 문자로 시작하는 이름은 받지 않는다.
+  if (!normalizeAttendanceName_(clean.name) || clean.name.length > 30 || /^[=+\-@]/.test(clean.name)) {
     throw new Error('이름을 정확히 입력해 주세요.');
   }
   if (!isValidAttendancePhone_(clean.phone)) {
@@ -121,7 +131,8 @@ function validateAttendanceSubmission_(formData) {
     throw new Error('허용되지 않은 교육 주차입니다.');
   }
   if (clean.week === 1) {
-    if (!clean.route || !ATTENDANCE_APP.validGenders.includes(clean.gender) || !clean.age) {
+    if (!ATTENDANCE_APP.validRoutes.includes(clean.route) || !ATTENDANCE_APP.validGenders.includes(clean.gender) ||
+        !ATTENDANCE_APP.validAges.includes(clean.age)) {
       throw new Error('유입 경로, 성별, 나이를 모두 선택해 주세요.');
     }
   }
@@ -313,14 +324,22 @@ function formatAttendancePhone_(value) {
  * 기존 응답도 타임스탬프 기준 최신순으로 정렬하는 1회성 마이그레이션 함수입니다.
  */
 function sortAttendanceSourceNewestFirst() {
-  const sheet = getAttendanceSheet_();
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= 2) return 0;
+  // 익명 웹앱에서도 부를 수 있는 이름이라 관리자 확인을 먼저 하고, 출석 제출과 겹치지 않게 잠근다.
+  orgAdminContext_();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw new Error('다른 출석 요청을 처리 중입니다. 잠시 후 다시 시도해 주세요.');
+  try {
+    const sheet = getAttendanceSheet_();
+    const lastRow = sheet.getLastRow();
+    if (lastRow <= 2) return 0;
 
-  sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn())
-    .sort({ column: 1, ascending: false });
-  SpreadsheetApp.flush();
-  return lastRow - 1;
+    sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn())
+      .sort({ column: 1, ascending: false });
+    SpreadsheetApp.flush();
+    return lastRow - 1;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**

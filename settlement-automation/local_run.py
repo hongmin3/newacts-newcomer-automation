@@ -171,10 +171,12 @@ def run():
         current = api.get(spreadsheetId=ident, range=source_range).execute().get('values', [])
         if current != before:
             raise RuntimeError('조회 중 원본 명단이 변경되어 시트를 갱신하지 않았습니다.')
-        backup = api.get(spreadsheetId=ident, range="'정착률'!A:P").execute()
+        result_tab = getattr(settings, 'RESULT_SHEET_NAME', '정착률')
+        legacy.ensure_result_sheet(service, ident)
+        backup = api.get(spreadsheetId=ident, range=f"'{result_tab}'!A:P").execute()
         write_private_file(output / 'previous-sheet.json', json.dumps(backup, ensure_ascii=False))
         legacy.write_result_sheet(service, results, as_of)
-        readback = api.get(spreadsheetId=ident, range="'정착률'!A1:P1200", valueRenderOption="UNFORMATTED_VALUE").execute().get('values', [])
+        readback = api.get(spreadsheetId=ident, range=f"'{result_tab}'!A1:P1200", valueRenderOption="UNFORMATTED_VALUE").execute().get('values', [])
         assert readback[1][1] == as_of.isoformat(), '결과 기준일이 다릅니다.'
         actual = [r for r in readback if len(r) >= 13 and str(r[0]).isdigit()]
         assert len(actual) == len(results), '결과 인원이 다릅니다.'

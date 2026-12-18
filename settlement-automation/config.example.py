@@ -20,3 +20,6 @@ LOGIN_WAIT_SECONDS = 300
 # 메일 안전 설정. 테스트 실행은 아래 주소 한 곳으로만 갑니다.
 TEST_RECIPIENT = "ksj747172@gmail.com"
 MIN_QUERY_COMPLETION_RATE = 0.95
+
+# 지난 회기 명단을 다시 계산할 때만 적는다. 연도 없는 등록일을 이 날짜보다 늦지 않은 해로 읽는다.
+ROSTER_END_DATE = ""

@@ -8,11 +8,10 @@ from email.message import EmailMessage
 from pathlib import Path
 
 from desktop.legacy_config import config
-from desktop.metrics import army_metrics, _settlement_is_known
+from desktop.metrics import ARMY_ORDER, army_metrics, _settlement_is_known
 from mail_routing import reserve_delivery, complete_delivery, delivery_status
 
 
-ARMY_ORDER = ["신", "조", "명", "총", "석", "전", "영", "슬", "임"]
 DEFAULT_TEST_RECIPIENT = "ksj747172@gmail.com"
 DEFAULT_ADMIN_RECIPIENTS = [
     "ksj747172@gmail.com",
@@ -35,7 +34,11 @@ def is_last_tuesday(day):
 
 
 def _rate(attended, possible):
-    return attended / possible if possible else 0
+    return attended / possible if possible else None
+
+
+def _rate_text(rate):
+    return '-' if rate is None else f'{rate:.1%}'
 
 
 def _format_date(value):
@@ -66,7 +69,7 @@ def _settlement_text(summary):
         return '-'
     if summary['settlement_review_count'] == summary['total']:
         return '확인필요 (잠정)'
-    value = f"{summary['settlement_rate']:.1%}"
+    value = f"{summary['settlement_rate']:.1%} ({summary['settled_count']}/{summary['total']}명)"
     return value + (' (잠정·확인필요)' if summary['settlement_provisional'] else '')
 
 
@@ -90,7 +93,7 @@ def _summary_cards(summary):
         ("조회 완료", f'{summary["completed"]}명', "#dbeafe"),
         ("대상 주일", f'{summary["possible"]}회', "#fef3c7"),
         ("출석 주일", f'{summary["attended"]}회', "#dcfce7"),
-        ("출석률", f'{summary["rate"]:.1%}', "#ede9fe"),
+        ("출석률", _rate_text(summary["rate"]), "#ede9fe"),
         ("정착률", _settlement_text(summary), "#ede9fe"),
         ("최근 3개월 출석 횟수", _recent3_text(summary), "#dcfce7"),
         ("정착 / 관찰 중 / 미정착 / 확인필요",
@@ -138,10 +141,14 @@ def _army_summary_table(grouped):
     headers = ["군", "명단", "조회 완료", "대상 주일", "출석 주일", "출석률", "정착률", "최근 3개월 출석 횟수", "정착", "관찰 중", "미정착", "확인필요"]
     head = "".join(_cell(value) for value in headers)
     rows = []
-    for army in ARMY_ORDER:
-        summary = _summary(grouped.get(army, []))
-        values = [army + "군", summary["total"], summary["completed"],
-                  summary["possible"], summary["attended"], f'{summary["rate"]:.1%}',
+    # 결과에 있는 군을 모두 보여 줘야 군별 합계가 위 전체 숫자와 맞는다.
+    known = [army for army in ARMY_ORDER if grouped.get(army)]
+    others = sorted((army for army in grouped if army not in ARMY_ORDER and grouped[army]), key=str)
+    for army in known + others:
+        summary = _summary(grouped[army])
+        label = '미배정' if not army else army + '군' if army in ARMY_ORDER else str(army)
+        values = [label, summary["total"], summary["completed"],
+                  summary["possible"], summary["attended"], _rate_text(summary["rate"]),
                   _settlement_text(summary), _recent3_text(summary), summary['settled_count'],
                   summary['observing_count'], summary['unsettled_count'], summary['settlement_review_count']]
         rows.append("<tr>" + "".join(_cell(value) for value in values) + "</tr>")
@@ -183,7 +190,7 @@ def _plain_text(title, items, as_of, sheet_url):
         f'조회 완료: {summary["completed"]}명',
         f'대상 주일: {summary["possible"]}회',
         f'출석 주일: {summary["attended"]}회',
-        f'출석률: {summary["rate"]:.1%}',
+        f'출석률: {_rate_text(summary["rate"])}',
         f'정착률: {_settlement_text(summary)}',
         f'최근 3개월 출석 횟수: {_recent3_text(summary)}',
         f"정착: {summary['settled_count']}명 / 관찰 중: {summary['observing_count']}명 / 미정착: {summary['unsettled_count']}명 / 확인필요: {summary['settlement_review_count']}명",
@@ -289,7 +296,7 @@ def ensure_safe_to_email(results):
     actual = completed / total if total else 0
     if actual < minimum:
         raise RuntimeError(
-            f"조회 완료율이 {actual:.1%}로 안전 기준 {minimum:.1%}보다 낮아 메일을 보내지 않았습니다."
+            f"조회 완료율이 {actual:.1%}로 안전 기준 {minimum:.1%}보다 낮아 운영 시트 갱신과 메일 발송을 멈췄습니다."
         )
     return actual
 

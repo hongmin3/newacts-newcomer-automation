@@ -3,7 +3,8 @@ import re
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 
-ARMY_ORDER = ('신', '조', '명', '총', '석', '전', '영', '슬', '임')
+# 2027 군을 먼저, 2026에만 있던 군을 뒤에 둔다. 표·집계·수신자가 모두 이 목록을 쓴다.
+ARMY_ORDER = ('신', '예', '남', '운', '비', '지', '임', '전', '슬', '조', '명', '총', '석', '영')
 FORMULA_VERSION = 'recent3-v2'
 
 

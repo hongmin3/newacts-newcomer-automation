@@ -1263,7 +1263,7 @@ function createDetailedRegistrationMaintenanceText_(result, label) {
 
   text += '[군 현황판]\n';
   text += '현황판 배치 인원: ' + result.dashboard.processed +
-    '명 (누락 없음)\n';
+    '명' + (result.dashboard.verification && result.dashboard.verification.matched ? ' (누락 없음)' : '') + '\n';
   text += '미배정 열 인원: ' + (result.dashboard.unassigned || 0) +
     '명 (군을 확정하지 못했지만 현황판에는 이름이 있습니다)\n';
   text += '출력 행 수: ' + result.dashboard.outputRows +
@@ -1656,7 +1656,8 @@ function resolveRegistrationYear_(month, today) {
 }
 
 function escapeRegistrationHtml_(value) {
-  return String(value || '')
+  // 숫자 0은 빈칸이 아니라 0으로 보여 준다.
+  return String(value === null || value === undefined ? '' : value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

@@ -89,3 +89,25 @@ assert.match(htmlSource, /\.withFailureHandler\(showRequestError\)/);
 assert.match(htmlSource, /escapeHtml\(userData\.name\)/);
 
 console.log('attendance web app static and validation checks passed');
+
+// REQ-ATTEND-001: 익명 입력은 화면 선택지와 같은 값만 받고, 수식으로 읽힐 글자는 받지 않는다.
+{
+  const options = id => [...htmlSource.match(new RegExp(`<select id="${id}">([\\s\\S]*?)</select>`))[1]
+    .matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+  const settings = vm.runInContext('ATTENDANCE_APP', context);
+  assert.deepEqual([...settings.validRoutes], options('route'));
+  assert.deepEqual([...settings.validAges], options('age'));
+  const form = {name: '테스트', phone: '010-1234-5678', week: 1, route: options('route')[0], gender: '남자', age: options('age')[0]};
+  assert.equal(api.validateAttendanceSubmission_(form).week, 1);
+  for (const bad of [{route: '=1+1'}, {age: '=1+1'}, {age: '30'}, {route: ''}]) {
+    assert.throws(() => api.validateAttendanceSubmission_({...form, ...bad}), /유입 경로, 성별, 나이/);
+  }
+  for (const name of ['=1+1', '+82', '-이름', '@이름']) {
+    assert.throws(() => api.validateAttendanceSubmission_({...form, name}), /이름을 정확히/);
+  }
+  // 정렬 함수는 관리자 확인을 통과해야 시트를 연다.
+  context.orgAdminContext_ = () => { throw new Error('권한 없음'); };
+  context.getAttendanceSheet_ = () => { throw new Error('시트를 열면 안 된다'); };
+  assert.throws(() => context.sortAttendanceSourceNewestFirst(), /권한 없음/);
+}
+console.log('익명 입력 허용 목록·정렬 권한 검사 통과');

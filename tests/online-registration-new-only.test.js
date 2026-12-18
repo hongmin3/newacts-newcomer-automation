@@ -91,4 +91,26 @@ run();
 assert.equal(sent.length, 3);
 assert.equal(seen(), String(new Date('2026-12-06T01:00:00Z').getTime()));
 
+// 본문에 인원수와 새 대상을 적고, 외부인이 쓴 글은 글자로만 넣는다.
+rows.push(row('2026-12-07T01:00:00Z', '', youth, '<img src=x onerror=1>'));
+run();
+assert.match(sent.at(-1).htmlBody, /새로 들어온 1명 \/ 미처리 전체 \d+명/);
+assert.equal(sent.at(-1).htmlBody.match(/새 대상<\/b>/g).length, 1);
+assert.doesNotMatch(sent.at(-1).htmlBody, /<img/);
+
+// 같은 날 이미 보냈으면 기준 시각을 옮기지 않아 새 대상이 다음 메일에 남는다.
+rows.push(row('2026-12-08T01:00:00Z'));
+const beforeRepeat = seen();
+const deliver = h.context.deliverOnlineRegistration_;
+h.context.deliverOnlineRegistration_ = () => false;
+run();
+assert.equal(seen(), beforeRepeat);
+h.context.deliverOnlineRegistration_ = deliver;
+run();
+assert.equal(seen(), String(new Date('2026-12-08T01:00:00Z').getTime()));
+
+// 시트 이름이 바뀌면 조용히 끝내지 않는다.
+h.context.SpreadsheetApp.getActiveSpreadsheet = () => ({getUrl: () => '', getSheetByName: () => null});
+assert.throws(run, /시트를 찾을 수 없습니다/);
+
 console.log('online registration new-only tests passed');

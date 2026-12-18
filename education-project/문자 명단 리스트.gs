@@ -64,7 +64,8 @@ function sendNewcomerNotifications_(options) {
     educationList,
     notStartedList,
     dateRange,
-    listData.optOutPhones
+    listData.optOutPhones,
+    listData.stats
   );
 
   sendNotificationCopies_({
@@ -101,7 +102,8 @@ function readNotificationListData_() {
       if (key) optOutPhones.add(key);
     }
   }
-  return { attendanceRows, completionRows, optOutPhones };
+  return { attendanceRows, completionRows, optOutPhones,
+    stats: { noContact: 0, optOut: 0, invalidPhone: 0, undated: 0 } };
 }
 
 function getEducationInProgressList_(cutoffDate, data = readNotificationListData_()) {
@@ -109,30 +111,29 @@ function getEducationInProgressList_(cutoffDate, data = readNotificationListData
 
   for (const row of data.attendanceRows) {
     const name = String(row[4] || '').trim();
-    const phone = formatEducationPhone_(row[6]);
+    const phone = formatNotificationPhone_(row[6]);
     const weekDates = [row[7], row[8], row[9], row[10]];
 
-    if (!name || !phone || data.optOutPhones.has(notificationPhoneKey_(row[6]))) continue;
+    if (!name && !phone && weekDates.every(value => String(value || '').trim() === '')) continue;
     if (String(weekDates[3] || '').trim() !== '') continue;
 
     let lastDate = null;
-    let completedWeeks = 0;
-    weekDates.slice(0, 3).forEach(function (value) {
+    const attendedWeeks = [];
+    weekDates.slice(0, 3).forEach(function (value, index) {
+      if (String(value || '').trim() !== '') attendedWeeks.push(index + 1);
       const date = parseNotificationDate_(value);
-      if (date) {
-        lastDate = date;
-        completedWeeks += 1;
-      }
+      if (date && (!lastDate || date > lastDate)) lastDate = date;
     });
 
     if (lastDate && lastDate < cutoffDate) continue;
+    if (!canNotify_(data, name, row[6], lastDate)) continue;
 
     result.push({
       group: String(row[2] || '').trim(),
       team: String(row[3] || '').trim(),
       name: name,
       phone: phone,
-      status: completedWeeks ? completedWeeks + '주차 완료' : '교육 시작 전',
+      status: describeAttendedWeeks_(attendedWeeks),
       date: lastDate ? formatNotificationDate_(lastDate) : ''
     });
   }
@@ -141,15 +142,27 @@ function getEducationInProgressList_(cutoffDate, data = readNotificationListData
 
 function getNotStartedList_(cutoffDate, data = readNotificationListData_()) {
   const result = [];
+  // 수료현황은 금요일 값이라, 교육 출석에 이미 기록이 있는 번호는 미진행에서 뺀다.
+  // 가족이 한 번호를 같이 쓰면 이름까지 같은 사람만 뺀다.
+  const startedNames = groupNotificationNames_(data.attendanceRows.filter(function (row) {
+    return [row[7], row[8], row[9], row[10]].some(value => String(value || '').trim() !== '');
+  }));
+  const registeredNames = groupNotificationNames_(data.completionRows);
 
   for (const row of data.completionRows) {
     const name = String(row[4] || '').trim();
-    const phone = formatEducationPhone_(row[6]);
+    const phone = formatNotificationPhone_(row[6]);
     const registrationDate = parseNotificationDate_(row[7]);
-    const firstWeek = String(row[8] || '').trim();
+    const attended = [row[8], row[9], row[10], row[11]].some(value => String(value || '').trim() !== '');
 
-    if (!name || !phone || firstWeek || data.optOutPhones.has(notificationPhoneKey_(row[6]))) continue;
+    // 이름·번호·등록일이 모두 없는 빈 줄은 사람이 아니다.
+    if (!name && !phone && !String(row[7] || '').trim()) continue;
+    const phoneKey = notificationPhoneKey_(row[6]);
+    const started = startedNames.get(phoneKey);
+    const oneOwner = started && started.size === 1 && registeredNames.get(phoneKey).size === 1;
+    if (attended || started && (oneOwner || started.has(normalizeEducationName_(name)))) continue;
     if (registrationDate && registrationDate < cutoffDate) continue;
+    if (!canNotify_(data, name, row[6], registrationDate)) continue;
 
     result.push({
       group: String(row[1] || '').trim(),
@@ -176,6 +189,39 @@ function notificationPhoneKey_(value) {
   return digits;
 }
 
+/** 전화번호마다 적힌 이름을 모은다. */
+function groupNotificationNames_(rows) {
+  const names = new Map();
+  rows.forEach(function (row) {
+    const key = notificationPhoneKey_(row[6]);
+    if (!key) return;
+    if (!names.has(key)) names.set(key, new Set());
+    names.get(key).add(normalizeEducationName_(row[4]));
+  });
+  return names;
+}
+
+function formatNotificationPhone_(value) {
+  return formatEducationPhone_(notificationPhoneKey_(value) || value);
+}
+
+/** 명단에 넣을 사람인지 정하고, 빠지거나 확인할 줄 수를 메일에 적도록 센다. */
+function canNotify_(data, name, phone, date) {
+  const stats = data.stats || {};
+  const key = notificationPhoneKey_(phone);
+  if (!name || !key) { stats.noContact += 1; return false; }
+  if (data.optOutPhones.has(key)) { stats.optOut += 1; return false; }
+  if (!/^01[016-9]\d{7,8}$/.test(key)) stats.invalidPhone += 1;
+  if (!date) stats.undated += 1;
+  return true;
+}
+
+function describeAttendedWeeks_(weeks) {
+  if (!weeks.length) return '교육 시작 전';
+  const last = weeks[weeks.length - 1];
+  return weeks.length === last ? last + '주차 완료' : weeks.join('·') + '주차 출석';
+}
+
 function dedupeNotificationPeople_(list) {
   const seen = new Set();
   return list.filter(function (person) {
@@ -186,7 +232,7 @@ function dedupeNotificationPeople_(list) {
   });
 }
 
-function createNotificationHtml_(educationList, notStartedList, dateRange, optOutPhones) {
+function createNotificationHtml_(educationList, notStartedList, dateRange, optOutPhones, stats) {
   const executiveList = educationContacts_().executivePhones
     .filter(phone => !optOutPhones.has(notificationPhoneKey_(phone)))
     .map(phone => ({ phone: formatEducationPhone_(phone) }));
@@ -202,6 +248,10 @@ function createNotificationHtml_(educationList, notStartedList, dateRange, optOu
   html += '<div style="font-family:Malgun Gothic,sans-serif;color:#333">';
   html += '<h2>[뉴액츠] 새가족 교육 문자공지 대상자</h2>';
   html += '<p><b>조회 기간:</b> ' + escapeEducationHtml_(dateRange) + '</p>';
+  if (stats) {
+    html += '<p>명단에서 뺀 줄: 문자 거부 ' + stats.optOut + '건, 이름·번호 없음 ' + stats.noContact + '건<br>' +
+      '확인할 줄: 번호 형식 확인 ' + stats.invalidPhone + '건, 날짜가 없어 기간과 관계없이 넣은 줄 ' + stats.undated + '건</p>';
+  }
   html += createNotificationTable_('교육 진행 중', educationList, true);
   html += createNotificationTable_('등록 후 교육 미진행', notStartedList, false);
   html += '<h3>문자 발송용 번호</h3>';
@@ -260,11 +310,15 @@ function parseNotificationDate_(value) {
 
   const shortMatch = text.match(/^(\d{1,2})\/(\d{1,2})$/);
   if (shortMatch) {
-    return new Date(
-      new Date().getFullYear(),
-      Number(shortMatch[1]) - 1,
-      Number(shortMatch[2])
-    );
+    // 연도가 없는 지난 기록이므로 오늘보다 늦으면 전년도로 본다.
+    const today = new Date();
+    const month = Number(shortMatch[1]) - 1;
+    const day = Number(shortMatch[2]);
+    for (const year of [today.getFullYear(), today.getFullYear() - 1]) {
+      const parsed = new Date(year, month, day);
+      if (parsed.getMonth() === month && parsed.getDate() === day && parsed <= today) return parsed;
+    }
+    return null;
   }
 
   const date = new Date(text);
@@ -282,7 +336,7 @@ function formatNotificationDate_(date) {
 function sendNotificationCopies_(message, slot) {
   if (message.forceTestRecipient || EDUCATION_AUTOMATION.mode !== 'PRODUCTION') return sendEducationEmail_(message);
   const addresses = Array.from(new Set(message.recipients.map(v => String(v).trim().toLowerCase())));
-  if (!addresses.length) return;
+  if (!addresses.length) return console.log(slot + ' 문자공지는 받는 사람이 없거나 발송 중지라 보내지 않았습니다.');
   if (addresses.some(v => !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(v))) throw new Error('문자공지 수신 주소를 확인해 주세요.');
   const props = PropertiesService.getScriptProperties();
   const batch = message.delivery || mailRoutingDelivery_({version: 'legacy'}, 'SMS_LIST', '', slot);
@@ -290,6 +344,7 @@ function sendNotificationCopies_(message, slot) {
   if (previous && previous.startsWith('SENT:')) return console.log(slot + ' 문자공지 일괄 발송 중복 생략');
   if (previous) throw new Error('이전 문자공지 일괄 발송 결과 확인 필요');
   let uncertain = 0;
+  let firstReason = '';
   addresses.forEach((to, index) => {
     const label = slot + ' 문자공지 #' + (index + 1);
     try {
@@ -299,10 +354,12 @@ function sendNotificationCopies_(message, slot) {
       if (prior) throw new Error('확인 필요');
       sendEducationEmail_(Object.assign({}, message, {recipients: [to], delivery: delivery}));
       console.log(label + ' 요청 완료');
-    } catch (_) {
+    } catch (error) {
+      // 공용 발송 관문이 오류 문구에서 주소를 지운다.
       uncertain++;
-      console.log(label + ' 확인 필요');
+      firstReason = firstReason || error.message;
+      console.log(label + ' 확인 필요: ' + error.message);
     }
   });
-  if (uncertain) throw new Error('문자공지 발송 결과 확인 필요 ' + uncertain + '건');
+  if (uncertain) throw new Error('문자공지 발송 결과 확인 필요 ' + uncertain + '건. ' + firstReason);
 }

@@ -33,10 +33,13 @@ function readOnlineRegistrationRouting_() {
 function deliverOnlineRegistration_(routing, slot, message) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw new Error('온라인 등록 보고 메일을 처리 중입니다.');
+  let sent = false;
   try {
     mailRoutingSendOnce_(mailRoutingDelivery_(routing,'ONLINE_REGISTRATION','',slot),function () {
       MailApp.sendEmail(message);
+      sent = true;
     });
+    return sent;
   } finally { lock.releaseLock(); }
 }
 

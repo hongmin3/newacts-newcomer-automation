@@ -53,7 +53,7 @@ class MetricsTests(unittest.TestCase):
         for value in ('02.30', '11.01', ''):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 resolve_registration_date(value, date(2026, 1, 1), date(2026, 10, 4))
-        self.assertEqual(automation.parse_registration_date('12.20'), date(2025, 12, 20))
+        self.assertEqual(automation.parse_registration_date('12.20', date(2026, 10, 4)), date(2025, 12, 20))
 
     def test_desktop_period_reaches_collection_and_legacy_defaults_remain(self):
         row = {'날짜': '12.20', '새신자': '시험', '군': '신'}

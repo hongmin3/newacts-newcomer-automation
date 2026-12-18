@@ -163,7 +163,22 @@ function migrateEducationCursorAndProcessPending() {
   });
 }
 
+/**
+ * 출석 반영을 끝낸 뒤에 보고 발송 오류를 알린다(REQ-EDU-004).
+ * 지난 보고 한 통이 실패해도 새 응답 반영은 멈추지 않는다.
+ */
 function processPendingAttendance_(options) {
+  const mailErrors = [];
+  const result = processPendingAttendanceData_(Object.assign({}, options, { mailErrors: mailErrors }));
+  if (result.initializationRequired && options.sendEmail && !options.dryRun) throw new Error(result.message);
+  if (mailErrors.length) {
+    throw new Error('출석 반영은 끝났지만 결과 보고 ' + mailErrors.length +
+      '건을 보내지 못했습니다. 다음 실행에서 다시 보냅니다. ' + mailErrors[0].message);
+  }
+  return result;
+}
+
+function processPendingAttendanceData_(options) {
   if (options.sendEmail) {
     const settings = educationMailSnapshot_(options.forceTestRecipient);
     options = Object.assign({}, options, {
@@ -312,9 +327,15 @@ function resumeEducationBatch_(batch, options) {
   if (batch.status === 'READY') {
     if (!shouldSendEducationReport_(batch.data.result)) stage('SENT');
     else if (options.sendEmail) {
-      sendEducationReport_(batch.data.result, '새 응답·복구 처리', Object.assign({}, options, {
-        mailSlot: batch.id
-      }));
+      try {
+        sendEducationReport_(batch.data.result, '새 응답·복구 처리', Object.assign({}, options, {
+          mailSlot: batch.id
+        }));
+      } catch (error) {
+        if (!options.mailErrors) throw error;
+        options.mailErrors.push(error);
+        return;
+      }
       stage('SENT');
     }
   }
@@ -800,7 +821,13 @@ function sendEducationReport_(result, label, options) {
   const recipients = options.mailRecipients ||
     educationMailRecipients_('EDUCATION_UPDATE', options.forceTestRecipient, settings);
   const message = createEducationReportMessage_(result, label, Object.assign({}, options, { mailRecipients: recipients }));
-  if (settings && options.mailSlot) message.delivery = mailRoutingDelivery_(settings, 'EDUCATION_UPDATE', '', options.mailSlot);
+  if (settings && options.mailSlot) {
+    message.delivery = mailRoutingDelivery_(settings, 'EDUCATION_UPDATE', '', options.mailSlot);
+    // 처리 기록에 대기로 남은 보고는 다시 보낸다(REQ-EDU-004). 끊긴 발송 표시가 재시도를 막지 않게 지운다.
+    const properties = PropertiesService.getScriptProperties();
+    const key = 'MAIL_DELIVERY_' + message.delivery.key;
+    if (String(properties.getProperty(key) || '').startsWith('SENDING:')) properties.deleteProperty(key);
+  }
   sendEducationEmail_(message);
 }
 
