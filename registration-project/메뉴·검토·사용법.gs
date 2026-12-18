@@ -74,7 +74,18 @@ const REGISTRATION_REVIEW_ADVICE = Object.freeze([
 
 const REGISTRATION_DEFAULT_ADVICE = '사유를 확인하고 해당 행을 고친 뒤 미리보기·검토 목록으로 다시 확인합니다.';
 
-function onOpen() {
+function registrationMenuMatches_(source) {
+  return Boolean(source && source.getId() === REGISTRATION_AUTOMATION.registrationSpreadsheetId);
+}
+
+function checkRegistrationMenu_() {
+  if (!registrationMenuMatches_(SpreadsheetApp.getActiveSpreadsheet())) {
+    throw new Error('등록 대상 파일이 다릅니다. 현재 회기 파일을 새로 열어 주세요.');
+  }
+}
+
+function onOpen(e) {
+  if (!registrationMenuMatches_(e && e.source || SpreadsheetApp.getActiveSpreadsheet())) return;
   const menu = SpreadsheetApp.getUi().createMenu('⛪ 새가족 자동화 시스템');
   // 예전 메뉴 함수(군 현황판만 업데이트 등)는 편집기에서 쓸 수 있게 남겨 둔다.
   REGISTRATION_MENU_ITEMS.forEach(function (item) {
@@ -91,6 +102,7 @@ function ensureRegistrationActive_() {
 
 /** 지금 반영하기: 군 현황판과 방문 명단을 실제 반영한다. 등록 보정·메일은 하지 않는다. */
 function applyRegistrationNowMenu() {
+  checkRegistrationMenu_();
   ensureRegistrationActive_();
   const outcome = withRegistrationLock_(function () {
     const dashboard = updateNewFamilyStatus_({ dryRun: false });
@@ -113,6 +125,7 @@ function applyRegistrationNowMenu() {
 
 /** 미리보기·검토 목록: 계산만 하고 검토 필요 시트만 다시 쓴다. */
 function previewReviewListMenu() {
+  checkRegistrationMenu_();
   const outcome = withRegistrationLock_(function () {
     let reconciliation;
     try {
@@ -142,6 +155,7 @@ function previewReviewListMenu() {
 
 /** 방문 관리 기간 설정: 날짜를 넣으면 마감, "해제"를 넣으면 마감 해제. */
 function visitorPeriodSettingsMenu() {
+  checkRegistrationMenu_();
   const ui = SpreadsheetApp.getUi();
   const start = REGISTRATION_AUTOMATION.visitorStartDate;
   const current = PropertiesService.getScriptProperties()

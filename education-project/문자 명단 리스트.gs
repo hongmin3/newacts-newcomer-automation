@@ -67,7 +67,7 @@ function sendNewcomerNotifications_(options) {
     listData.optOutPhones
   );
 
-  sendEducationEmail_({
+  sendNotificationCopies_({
     subject: '[뉴액츠 새가족부] 금주 새가족 교육 문자공지 명단 (' +
       formatNotificationDate_(today) + ')',
     body: 'HTML 형식의 문자공지 대상자 명단입니다.',
@@ -75,7 +75,7 @@ function sendNewcomerNotifications_(options) {
     recipients: recipients,
     delivery: settings && mailRoutingDelivery_(settings, 'SMS_LIST', '', formatNotificationDate_(today)),
     forceTestRecipient: forceTestRecipient
-  });
+  }, formatNotificationDate_(today));
 
   const result = {
     educationInProgress: educationList.length,
@@ -277,4 +277,32 @@ function parseNotificationDate_(value) {
 
 function formatNotificationDate_(date) {
   return Utilities.formatDate(new Date(date), 'Asia/Seoul', 'yyyy-MM-dd');
+}
+
+function sendNotificationCopies_(message, slot) {
+  if (message.forceTestRecipient || EDUCATION_AUTOMATION.mode !== 'PRODUCTION') return sendEducationEmail_(message);
+  const addresses = Array.from(new Set(message.recipients.map(v => String(v).trim().toLowerCase())));
+  if (!addresses.length) return;
+  if (addresses.some(v => !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(v))) throw new Error('문자공지 수신 주소를 확인해 주세요.');
+  const props = PropertiesService.getScriptProperties();
+  const batch = message.delivery || mailRoutingDelivery_({version: 'legacy'}, 'SMS_LIST', '', slot);
+  const previous = props.getProperty('MAIL_DELIVERY_' + batch.key);
+  if (previous && previous.startsWith('SENT:')) return console.log(slot + ' 문자공지 일괄 발송 중복 생략');
+  if (previous) throw new Error('이전 문자공지 일괄 발송 결과 확인 필요');
+  let uncertain = 0;
+  addresses.forEach((to, index) => {
+    const label = slot + ' 문자공지 #' + (index + 1);
+    try {
+      const delivery = mailRoutingDelivery_(batch, 'SMS_LIST', to, slot);
+      const prior = props.getProperty('MAIL_DELIVERY_' + delivery.key);
+      if (prior && prior.startsWith('SENT:')) return console.log(label + ' 중복 생략');
+      if (prior) throw new Error('확인 필요');
+      sendEducationEmail_(Object.assign({}, message, {recipients: [to], delivery: delivery}));
+      console.log(label + ' 요청 완료');
+    } catch (_) {
+      uncertain++;
+      console.log(label + ' 확인 필요');
+    }
+  });
+  if (uncertain) throw new Error('문자공지 발송 결과 확인 필요 ' + uncertain + '건');
 }
