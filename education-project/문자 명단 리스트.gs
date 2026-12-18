@@ -20,8 +20,10 @@ function sendNewcomerNotificationsTrigger() {
     console.log('교육 자동화가 비활성 상태라 문자 명단을 발송하지 않았습니다.');
     return;
   }
-  return withEducationLock_(function () {
-    return sendNewcomerNotifications_({});
+  return watchEducationRun_('SMS_LIST', function () {
+    return withEducationLock_(function () {
+      return sendNewcomerNotifications_({});
+    });
   });
 }
 /**

@@ -59,7 +59,7 @@ function setup(regs, visitors = [], {end = '', now = '2026-10-05T03:00:00Z'} = {
   const RealDate = Date;
   class FixedDate extends RealDate { constructor(...args) { super(...(args.length ? args : [now])); } }
   const ss = {getSheetByName: name => name === registration.name ? registration : name === target.name ? target : null};
-  const context = { console, Date: FixedDate,
+  const context = { console, Date: FixedDate, withRunWatch_: (_jobKey, work) => work(),
     SpreadsheetApp: {openById: () => ss, getUi: () => ui},
     PropertiesService: {getScriptProperties: () => store},
     LockService: {getScriptLock: () => ({tryLock: () => true, waitLock(){}, releaseLock(){}})},
@@ -81,7 +81,12 @@ let f = setup([reg('시험가', '01011112222'), reg('기간밖', '01011113333', 
 let result = f.run('syncRegisteredToVisited_({dryRun:false})');
 assert.equal(result.added, 1, '10월 4일 등록자는 방문 명단에 추가되어야 한다');
 assert.equal(f.target.data[1][5], '시험가');
-assert.equal(f.target.data[1][7], 26, '생년월일 대신 등록일 기준 나이');
+assert.equal(f.target.data[1][7], 27, '등록일 연도 기준 세는나이(2026 - 2000 + 1)');
+// 세는나이는 생일이 지났는지와 관계없다. 등록일보다 늦은 생일이나 읽을 수 없는 값은 비운다.
+for (const [birth, date, age] of [['20001231', '2026-10-04', 27], ['2000-01-01', '2026-10-04', 27],
+  ['1990-06-01', '2027-01-01', 38], ['2026-10-04', '2026-10-04', 1], ['1906-01-01', '2026-10-04', 121], ['1905-01-01', '2026-10-04', ''], ['2026-12-01', '2026-10-04', ''], ['90년생', '2026-10-04', '']]) {
+  assert.equal(f.run(`visitorAge_(${JSON.stringify(birth)}, ${JSON.stringify(date)})`), age, birth);
+}
 assert.equal(f.target.data[1][13], 'O');
 assert.equal(f.target.data[1][11], '');
 assert.ok(f.target.data[1][17].startsWith('='), '집계 수식이 있어야 함');

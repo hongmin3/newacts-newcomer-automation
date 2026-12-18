@@ -48,15 +48,15 @@ function visitorPhoneKey_(value) {
   return /^01[016789]\d{7,8}$/.test(phone) ? phone : '';
 }
 
+/** 세는나이: 등록일 연도 - 출생연도 + 1(REQ-VISITOR-001). */
 function visitorAge_(value, dateKey) {
   const text = value instanceof Date && !isNaN(value.getTime())
     ? Utilities.formatDate(value, 'Asia/Seoul', 'yyyy-MM-dd')
     : String(value || '').trim().replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
   const birth = visitorDateKey_(text);
   if (!birth || birth > dateKey) return '';
-  const age = Number(dateKey.slice(0, 4)) - Number(birth.slice(0, 4)) -
-    (dateKey.slice(5) < birth.slice(5) ? 1 : 0);
-  return age >= 0 && age <= 120 ? age : '';
+  const age = Number(dateKey.slice(0, 4)) - Number(birth.slice(0, 4)) + 1;
+  return age <= 121 ? age : ''; // 만 120세까지 받던 범위와 같다.
 }
 
 /** 행 위치는 원본 그대로 유지한다. 같은 이름/번호가 있으면 새 줄을 추측해서 만들지 않는다. */

@@ -2,6 +2,18 @@
  * 기존 온라인 등록 안내의 시간 예약 진입점입니다.
  */
 function sendWeeklyNewFamilyReport() {
+  return withRunWatch_('ONLINE_REGISTRATION', runWeeklyNewFamilyReport_, sendOnlineRunWatchMail_);
+}
+
+/** 멈춤 알림(REQ-WATCH-001). 명단과 다른 발송 번호를 써서 같은 날 명단 발송을 막지 않는다. */
+function sendOnlineRunWatchMail_(message, settings) {
+  const slot = "RUN_WATCH " + Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd") + " " + message.key;
+  deliverOnlineRegistration_(settings, slot, {
+    to: message.recipients.join(","), subject: message.subject, body: message.body
+  });
+}
+
+function runWeeklyNewFamilyReport_() {
   // 겹친 실행이 같은 기준 시각을 읽고 두 번 보내지 않도록 전체를 문서 잠금으로 묶는다(REQ-MAILROUTING-012).
   const runLock = LockService.getDocumentLock();
   if (!runLock.tryLock(30000)) throw new Error("온라인 등록 명단 실행이 이미 진행 중입니다.");

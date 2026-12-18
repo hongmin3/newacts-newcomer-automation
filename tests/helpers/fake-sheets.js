@@ -71,7 +71,9 @@ function load(file) {
     LockService: {getScriptLock: () => ({tryLock: () => true, waitLock() {}, releaseLock() {}}), getDocumentLock: () => ({tryLock: () => true, waitLock() {}, releaseLock() {}})},
     MailApp: {sendEmail: message => sent.push(message)},
     Utilities: {formatDate: date => new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'}).format(new Date(date))},
-    SpreadsheetApp: {}
+    SpreadsheetApp: {},
+    // 멈춤 감시는 tests/run-watch.test.js가 확인한다. RunWatch.gs를 읽으면 이 함수는 실제 코드로 바뀐다.
+    withRunWatch_: (_jobKey, run) => run()
   });
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8'), context);
   return {context, properties, sent, evaluate: expr => vm.runInContext(expr, context)};

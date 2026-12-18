@@ -126,13 +126,21 @@ function runRegistrationMaintenanceTrigger() {
     console.log('등록 자동화가 비활성 상태라 실행하지 않았습니다.');
     return;
   }
-  return withRegistrationLock_(function () {
-    return runRegistrationMaintenance_({
-      dryRun: false,
-      sendEmail: true,
-      label: '정기 실행'
+  return watchRegistrationRun_('REG_MAINTENANCE', function () {
+    return withRegistrationLock_(function () {
+      return runRegistrationMaintenance_({
+        dryRun: false,
+        sendEmail: true,
+        label: '정기 실행'
+      });
     });
   });
+}
+
+/** 운영 예약 실행만 성공 기록과 멈춤 확인을 한다(REQ-WATCH-001). */
+function watchRegistrationRun_(jobKey, run) {
+  return REGISTRATION_AUTOMATION.mode === 'PRODUCTION'
+    ? withRunWatch_(jobKey, run, sendRegistrationEmail_) : run();
 }
 
 /**
@@ -263,9 +271,11 @@ function runRegistrationMaintenance_(options) {
   const reviewCount =
     reconciliation.review.length +
     dashboard.review.length + visitors.review.length;
-  // 결과 메일은 문제(검토 필요, 방문 동기화 실패, 인원 불일치)가 있을 때만 보낸다(REQ-MAIL-002).
+  // 결과 메일은 담당자가 할 일(검토 필요, 군을 정해 줄 스스로 등록자, 방문 동기화 실패, 인원 불일치)이
+  // 있을 때만 보낸다(REQ-MAIL-002). 미배정 등록자는 검토에 이미 들어 있다.
   // 테스트 실행은 메일 확인이 목적이므로 항상 보낸다.
-  result.hasProblem = reviewCount > 0 || Boolean(visitors.error) ||
+  const needsGroup = (dashboard.attention || []).some(function (item) { return item.kind === '스스로'; });
+  result.hasProblem = reviewCount > 0 || needsGroup || Boolean(visitors.error) ||
     !(dashboard.verification && dashboard.verification.matched);
   if (options.sendEmail && (result.hasProblem || options.forceTestRecipient)) {
     const changeLabel = result.dryRun ||

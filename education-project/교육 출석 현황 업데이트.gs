@@ -32,10 +32,19 @@ function processPendingAttendanceTrigger() {
     console.log('교육 자동화가 비활성 상태라 실행하지 않았습니다.');
     return;
   }
-  return withEducationLock_(function () {
-    return processPendingAttendance_({ dryRun: false, sendEmail: true });
+  return watchEducationRun_('EDUCATION_UPDATE', function () {
+    return withEducationLock_(function () {
+      return processPendingAttendance_({ dryRun: false, sendEmail: true });
+    });
   });
 }
+
+/** 운영 예약 실행만 성공 기록과 멈춤 확인을 한다(REQ-WATCH-001). */
+function watchEducationRun_(jobKey, run) {
+  return EDUCATION_AUTOMATION.mode === 'PRODUCTION'
+    ? withRunWatch_(jobKey, run, sendEducationEmail_) : run();
+}
+
 /**
  * 기존 트리거/수동 실행 호환용 이름.
  */

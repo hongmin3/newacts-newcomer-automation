@@ -38,6 +38,13 @@ void normalResult;
 assert.equal(normal.context.getEducationOperationalStatus().pendingReports, 0);
 assert.equal(normal.sent.length, 0);
 
+// REQ-ATTEND-001: 같은 날 이어서 낸 두 주차는 검토로 빠지지 않고 같은 일요일 날짜로 모두 남는다.
+const sameDay = setup([response('2026-10-25T03:05:00Z', '2주차'), response('2026-10-25T03:00:00Z')]);
+const sameDayResult = sameDay.run({dryRun: false, sendEmail: false});
+const sameDayRow = sameDay.master.getSheetByName(sameDay.config.masterSheetName).rows[1];
+assert.deepEqual([sameDayRow[7], sameDayRow[8]], ['2026-10-25', '2026-10-25']);
+assert.equal(sameDayResult.review.length, 0);
+
 const review = setup([response('2026-10-25T03:00:00Z', '7주차')]);
 review.run({dryRun: false, sendEmail: false});
 assert.equal(review.context.getEducationOperationalStatus().unresolvedReviews, 1);

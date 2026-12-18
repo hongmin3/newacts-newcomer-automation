@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="botyard render-spec-html v8">
 <meta name="spec-html-renderer" content="v8">
-<meta name="spec-source-sha256" content="5fd6419ea69f6a44ce4aac9892c8f9ad04f7f8f2bcc9bdeb2ef3b45da3ecf440">
+<meta name="spec-source-sha256" content="f360a3ffc9806516e9e0f4f8a02d85990d674729a406e9391db0463173508c08">
 <title>뉴액츠 새가족·교육 통합 자동화 사양서</title>
 <style>:root{--bg:#f7f8fa;--panel:#fff;--text:#1d2330;--muted:#5d6678;--line:#e2e6ee;--accent:#2f6fde;--code:#f1f3f7;
 --req:#2f6fde;--nfr:#8a4fd8;--test:#15907a;--draft:#8a93a6;--implemented:#c98a12;--verified:#1f9d55;--deprecated:#c2413a;--active:#2f6fde;
@@ -92,8 +92,8 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <body>
 <header class="top">
 <h1>뉴액츠 새가족·교육 통합 자동화 사양서</h1>
-<div class="chips"><span class="chip"><span>Document Version</span><b>1.1.0</b></span><span class="chip"><span>Project Version</span><b>1.0.0</b></span><span class="chip"><span>Last Updated</span><b>2026-10-29</b></span><span class="chip"><span>Status</span><b><span class="badge st-active">active</span></b></span><span class="chip"><span>Owner</span><b>새가족부 운영 담당자 (역할명)</b></span></div>
-<div class="stats"><div class="stat"><b>82</b><span>기능 요구사항 REQ</span></div><div class="stat"><b>5</b><span>비기능 NFR</span></div><div class="stat"><b>56</b><span>테스트 TEST</span></div><div class="stat st-implemented"><b>30</b><span>implemented</span></div><div class="stat st-verified"><b>49</b><span>verified</span></div></div>
+<div class="chips"><span class="chip"><span>Document Version</span><b>1.1.0</b></span><span class="chip"><span>Project Version</span><b>1.0.0</b></span><span class="chip"><span>Last Updated</span><b>2026-12-18</b></span><span class="chip"><span>Status</span><b><span class="badge st-active">active</span></b></span><span class="chip"><span>Owner</span><b>새가족부 운영 담당자 (역할명)</b></span></div>
+<div class="stats"><div class="stat"><b>83</b><span>기능 요구사항 REQ</span></div><div class="stat"><b>5</b><span>비기능 NFR</span></div><div class="stat"><b>57</b><span>테스트 TEST</span></div><div class="stat st-implemented"><b>31</b><span>implemented</span></div><div class="stat st-verified"><b>49</b><span>verified</span></div></div>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="목차">
@@ -128,6 +128,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li class="toc-id kind-req"><a href="#REQ-INTENSIVE-001">REQ-INTENSIVE-001 <span>집중교육 신청 접수</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-MAIL-001">REQ-MAIL-001 <span>테스트 메일 오발송 방지</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-MAIL-002">REQ-MAIL-002 <span>자동화 결과 메일은 문제가 있을 때만</span></a></li>
+<li class="toc-id kind-req"><a href="#REQ-WATCH-001">REQ-WATCH-001 <span>예약 실행 멈춤 알림</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-LOG-001">REQ-LOG-001 <span>실행 로그 기록</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-RATE-001">REQ-RATE-001 <span>조회 완료율 안전 기준</span></a></li>
 <li class="toc-id kind-req"><a href="#REQ-RATE-002">REQ-RATE-002 <span>개인별 표 선택</span></a></li>
@@ -152,6 +153,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li class="toc-id kind-test"><a href="#TEST-MAIL-001">TEST-MAIL-001</a></li>
 <li class="toc-id kind-test"><a href="#TEST-MAIL-002">TEST-MAIL-002</a></li>
 <li class="toc-id kind-test"><a href="#TEST-MAIL-003">TEST-MAIL-003</a></li>
+<li class="toc-id kind-test"><a href="#TEST-WATCH-001">TEST-WATCH-001</a></li>
 <li class="toc-id kind-test"><a href="#TEST-LOG-001">TEST-LOG-001</a></li>
 <li class="toc-id kind-test"><a href="#TEST-REG-001">TEST-REG-001</a></li>
 <li class="toc-id kind-test"><a href="#TEST-REG-002">TEST-REG-002</a></li>
@@ -301,7 +303,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <thead><tr><th>ID</th><th>이름</th><th>상태</th><th>구현</th><th>테스트</th></tr></thead>
 <tbody>
 <tr class="group"><th colspan="5"><span class="gcode">ATTEND</span> 출석 웹앱</th></tr>
-<tr><td data-label="ID"><a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a></td><td data-label="이름">출석 제출 확인</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>attendance-webapp/Code.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-ATTEND-001">TEST-ATTEND-001</a></td></tr>
+<tr><td data-label="ID"><a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a></td><td data-label="이름">출석 제출 확인</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>attendance-webapp/Code.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-ATTEND-001">TEST-ATTEND-001</a>, <code>tests/attendance-org-continuity.test.js</code></td></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-ATTEND-002">REQ-ATTEND-002</a></td><td data-label="이름">응답 시트를 최신순으로 유지</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>attendance-webapp/Code.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-ATTEND-002">TEST-ATTEND-002</a></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">EDU</span> 교육 출석</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-EDU-001">REQ-EDU-001</a></td><td data-label="이름">교육 출석 현황 갱신</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>education-project/교육 출석 현황 업데이트.gs</code></td><td data-label="테스트"><code>tests/education-recovery.test.js</code></td></tr>
@@ -335,6 +337,8 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr class="group"><th colspan="5"><span class="gcode">MAIL</span> 메일 안전장치</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-MAIL-001">REQ-MAIL-001</a></td><td data-label="이름">테스트 메일 오발송 방지</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-MAIL-001">TEST-MAIL-001</a>, <a class="idref" href="#TEST-MAIL-002">TEST-MAIL-002</a></td></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a></td><td data-label="이름">자동화 결과 메일은 문제가 있을 때만</td><td data-label="상태"><span class="badge st-verified">verified</span></td><td data-label="구현"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></td></tr>
+<tr class="group"><th colspan="5"><span class="gcode">WATCH</span> 예약 실행 멈춤 알림</th></tr>
+<tr><td data-label="ID"><a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a></td><td data-label="이름">예약 실행 멈춤 알림</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>education-project/RunWatch.gs</code>, <code>registration-project/RunWatch.gs</code>, <code>online-registration/RunWatch.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a>, <code>tests/run-watch.test.js</code></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">LOG</span> 실행 로그</th></tr>
 <tr><td data-label="ID"><a class="idref" href="#REQ-LOG-001">REQ-LOG-001</a></td><td data-label="이름">실행 로그 기록</td><td data-label="상태"><span class="badge st-implemented">implemented</span></td><td data-label="구현"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="테스트"><a class="idref" href="#TEST-LOG-001">TEST-LOG-001</a></td></tr>
 <tr class="group"><th colspan="5"><span class="gcode">RATE</span> 정착률</th></tr>
@@ -685,13 +689,15 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <tr><td>SYNC</td><td>배포 동기화</td></tr>
 <tr><td>VISITOR</td><td>하반기 방문 명단·기간 마감·결과 메일</td></tr>
 <tr><td>MENU</td><td>시트 메뉴·검토 목록·사용법</td></tr>
+<tr><td>WATCH</td><td>예약 실행 멈춤 알림</td></tr>
 </tbody>
 </table></div>
 <section class="card kind-req" id="REQ-ATTEND-001">
 <h3><span class="idtag">REQ-ATTEND-001</span> 출석 제출 확인</h3>
-<div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>attendance-webapp/Code.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-ATTEND-001">TEST-ATTEND-001</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-ATTEND-001">TEST-ATTEND-001</a></span></div>
-<details class="history"><summary>변경 이력 2</summary>
+<div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>attendance-webapp/Code.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-ATTEND-001">TEST-ATTEND-001</a>, <code>tests/attendance-org-continuity.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#TEST-ATTEND-001">TEST-ATTEND-001</a></span></div>
+<details class="history"><summary>변경 이력 3</summary>
 <ul>
+<li><span class="hist">2026-12-18</span> <a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a>: 같은 날 여러 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>를 순서대로 이어서 낼 수 있다고 사양에 적었다. 동작은 바뀌지 않았다.</li>
 <li><span class="hist">2026-12-18</span> <a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a>: 유입 경로와 나이를 선택지와 대조하고 수식으로 읽힐 이름을 막았다.</li>
 <li><span class="hist">[Unreleased] · Added</span> <a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a> · <a class="idref" href="#REQ-EDU-001">REQ-EDU-001</a> · <a class="idref" href="#REQ-REG-001">REQ-REG-001</a> · <a class="idref" href="#REQ-REPORT-001">REQ-REPORT-001</a> · <a class="idref" href="#REQ-SETTLE-001">REQ-SETTLE-001</a> · <a class="idref" href="#REQ-INTENSIVE-001">REQ-INTENSIVE-001</a>:
 <code>SPEC.md</code> 3·4절에 기능 연결도와 정기·수동 실행 흐름도를 더했다. <span class="term" title="일반 교육과 따로 진행하는 교육이다. 참석 결과를 교육 출석 현황에 합친다" tabindex="0">집중교육</span> 신청 접수와
@@ -716,6 +722,7 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 <li>1주차 제출에는 유입 경로·성별·나이가 모두 있어야 한다.</li>
 <li>2주차 이상은 기존 기록에서 성별·나이를 가져온다. 기존 기록이 없으면 받지 않는다.</li>
 <li>받을 수 있는 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>는 <strong>기존 최고 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span> + 1</strong> 하나뿐이다.</li>
+<li>같은 날에도 순서대로 이어서 여러 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>를 낼 수 있다. 예를 들어 지난주에 2주차를 내지 못한 사람은 이번 주에 2주차를 내고, 다시 조회해 3주차를 낸다.</li>
 <li>이미 기록된 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>를 다시 내면 새 줄을 만들지 않고 중복이라고 응답한다.</li>
 <li>제출 처리 전체를 <span class="term" title="한 번에 한 실행만 작업하게 막는 장치다" tabindex="0">스크립트 잠금</span>으로 감싼다.
 이유: 연속 클릭이나 동시 요청이 같은 줄을 두 번 만들지 못하게 한다.
@@ -725,6 +732,9 @@ footer{max-width:1800px;margin:0 auto;padding:8px 24px 40px;color:var(--muted);f
 </ul>
 <aside class="callout callout-info"><span class="callout-label">참고</span>
 <p>출석 화면은 누구나 열 수 있다. 시트가 입력값을 수식으로 읽지 않게 막는 규칙이다.</p>
+</aside>
+<aside class="callout callout-info"><span class="callout-label">참고</span>
+<p><span class="term" title="교육관리 스프레드시트에 있는 기준 교육 명단이다. 자동화가 갱신한다" tabindex="0">교육 출석 현황</span>에는 제출한 주의 일요일 날짜를 적는다. 같은 주에 두 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>를 내면 두 칸에 같은 날짜가 들어간다.</p>
 </aside>
 </div></section>
 <section class="field"><h4>예외 처리</h4><div class="field-body">
@@ -1117,8 +1127,9 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="card kind-req" id="REQ-REG-003">
 <h3><span class="idtag">REQ-REG-003</span> 군을 정해 줄 사람 주간 메일</h3>
 <div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/등록새가족-군현황 자동 배치.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-REG-004">TEST-REG-004</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MENU-002">REQ-MENU-002</a>, <a class="idref" href="#TEST-REG-004">TEST-REG-004</a></span></div>
-<details class="history"><summary>변경 이력 1</summary>
+<details class="history"><summary>변경 이력 2</summary>
 <ul>
+<li><span class="hist">2026-12-18</span> <a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>, <a class="idref" href="#REQ-REG-003">REQ-REG-003</a>: 군을 정해 줄 <code class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</code> 등록자만 있는 주에도 등록 유지관리 결과 메일을 보낸다.</li>
 <li><span class="hist">[Unreleased] · Added</span> <a class="idref" href="#REQ-REG-003">REQ-REG-003</a>: <span class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</span> 등록자와 군 <span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span>자를 하나의 명단으로 모아 등록 유지보수 결과 메일의
 독립 섹션(텍스트·HTML)으로 발송. 메일 제목에도 인원 수 노출</li>
 </ul>
@@ -1144,7 +1155,7 @@ SPEC에는 그 ID가 없었다.</li>
 <li>메일 제목에 명단 인원 수를 넣는다. 메일을 열지 않아도 건수를 알 수 있게 하기 위해서다.</li>
 <li>수신자는 <a class="idref" href="#REQ-REG-001">REQ-REG-001</a>과 같다. 따로 수신자 목록을 만들지 않는다.</li>
 <li>명단이 비면 그 부분을 만들지 않는다.</li>
-<li>결과 메일을 보내지 않는 주에는 이 명단도 메일로 가지 않는다(<a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>). 현황판의 <span class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</span>·<span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span> 열에서 확인한다.</li>
+<li><code class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</code> 등록자가 한 명이라도 남아 있으면 다른 문제가 없어도 결과 메일을 보낸다(<a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>). <span class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 명단</span> 전체를 보므로 군을 정해 줄 때까지 매주 보낸다.</li>
 </ul>
 </div></section>
 <section class="field"><h4>예외 처리</h4><div class="field-body">
@@ -1268,8 +1279,9 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="card kind-req" id="REQ-VISITOR-001">
 <h3><span class="idtag">REQ-VISITOR-001</span> 하반기 방문 명단에 등록자 반영</h3>
 <div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>registration-project/하반기 방문 관리.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-VISITOR-001">TEST-VISITOR-001</a>, <code>tests/visitor-2027.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-MENU-001">REQ-MENU-001</a>, <a class="idref" href="#REQ-MENU-002">REQ-MENU-002</a>, <a class="idref" href="#TEST-VISITOR-001">TEST-VISITOR-001</a></span></div>
-<details class="history"><summary>변경 이력 3</summary>
+<details class="history"><summary>변경 이력 4</summary>
 <ul>
+<li><span class="hist">2026-12-18</span> <a class="idref" href="#REQ-VISITOR-001">REQ-VISITOR-001</a>: 방문 명단에 새로 더하는 줄의 나이를 만 나이에서 세는나이로 바꿨다. 이미 있는 줄은 그대로 둔다.</li>
 <li><span class="hist">2026-12-05 2027 등록 스프레드시트 전환</span> <a class="idref" href="#REQ-VISITOR-001">REQ-VISITOR-001</a>: 방문 반영 시작일을 <code>2027-01-01</code>로 바꿨다. 연도 없는 <code>M/d</code> 날짜는 하드코딩된 2026 대신 관리 기간 시작 연도로 읽는다.</li>
 <li><span class="hist">2026-11-02 시트 메뉴 정리와 검토 목록·사용법 시트</span> <a class="idref" href="#REQ-VISITOR-001">REQ-VISITOR-001</a>: 방문 동기화 검토 내역에 걸린 방문 명단 행 번호를 함께 남긴다. 판정 기준은 바꾸지 않았다.</li>
 <li><span class="hist">[Unreleased] · Added — 2026-10-04</span> <a class="idref" href="#REQ-VISITOR-001">REQ-VISITOR-001</a>: 10월 4일부터 등록한 새가족을 하반기 방문 명단에 반영한다. 기존 방문자의 빈 등록여부만 표시하고 수동 기록·수식은 보존한다. 이름·번호 중복과 불일치는 담당자가 확인할 목록으로 남긴다.</li>
@@ -1298,8 +1310,9 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="field"><h4>지킬 것</h4><div class="field-body">
 <ul>
 <li>이름·전화번호가 없거나 전화번호 형식이 잘못되면 새 줄을 만들지 않는다.</li>
-<li>새 줄에는 등록일·예배·군·팀·이름·성별·주소·전화번호·인도자를 옮긴다. 생년월일은 등록일 기준 만 나이로 계산하며, 계산할 수 없으면 비운다.</li>
+<li>새 줄에는 등록일·예배·군·팀·이름·성별·주소·전화번호·인도자를 옮긴다. 나이는 생년월일에서 세는나이(등록일 연도 - 출생연도 + 1)로 계산하며, 계산할 수 없으면 비운다.</li>
 <li>새 줄의 L·M은 비우고 N은 <code>O</code>, O는 자동 반영 안내를 쓴다. 행사 참석·중복·유입경로를 임의 판정하지 않는다.</li>
+<li>이미 방문 명단에 있는 줄의 나이는 다시 계산하지 않는다.</li>
 <li>기존 줄에서는 빈 N열만 바꾼다. 다른 등록여부 표시나 N열 수식은 <span class="term" title="자동으로 판단할 수 없어 시트를 바꾸지 않고 사람이 확인하도록 보고하는 건이다" tabindex="0">검토 대상</span>으로 보고하고 보존한다.</li>
 <li>A:O의 수식·수동 기록, 1행 머리글과 P:Q·U 집계·목표를 보존한다. R:T는 <a class="idref" href="#REQ-VISITOR-004">REQ-VISITOR-004</a>에 따라 갱신한다. 줄을 삭제하거나 명단 전체를 다시 쓰지 않는다.</li>
 <li>같은 명단으로 다시 실행하면 추가·갱신은 0건이다. <span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>는 시트·속성·메일을 바꾸지 않는다.</li>
@@ -1690,8 +1703,9 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="card kind-req" id="REQ-MAIL-002">
 <h3><span class="idtag">REQ-MAIL-002</span> 자동화 결과 메일은 문제가 있을 때만</h3>
 <div class="card-meta"><span class="badge st-verified">verified</span><span class="meta"><b>구현</b> <code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></span><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-EDU-001">REQ-EDU-001</a>, <a class="idref" href="#REQ-REG-001">REQ-REG-001</a>, <a class="idref" href="#REQ-REG-003">REQ-REG-003</a>, <a class="idref" href="#REQ-VISITOR-003">REQ-VISITOR-003</a>, <a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></span></div>
-<details class="history"><summary>변경 이력 1</summary>
+<details class="history"><summary>변경 이력 2</summary>
 <ul>
+<li><span class="hist">2026-12-18</span> <a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>, <a class="idref" href="#REQ-REG-003">REQ-REG-003</a>: 군을 정해 줄 <code class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</code> 등록자만 있는 주에도 등록 유지관리 결과 메일을 보낸다.</li>
 <li><span class="hist">2026-12-09 · Changed</span> <a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>: 교육 반영 결과 메일은 검토 건이 있을 때만, 등록 유지관리 결과 메일은 검토·방문 동기화 실패·인원 불일치가 있을 때만 보낸다. 성공한 정기 실행은 메일을 보내지 않는다.</li>
 </ul>
 </details>
@@ -1700,10 +1714,12 @@ SPEC에는 그 ID가 없었다.</li>
 <thead><tr><th>메일</th><th>보내는 때</th><th>보내지 않는 때</th></tr></thead>
 <tbody>
 <tr><td>교육 반영 결과(<code>[새가족교육 자동화]</code>, 화요일)</td><td>사람이 직접 볼 검토 건이 1건 이상</td><td>신규·출석·중복·군팀 변경만 있을 때</td></tr>
-<tr><td>등록 유지관리 결과(<code>[새가족 자동화]</code>, 월요일)</td><td>검토 필요가 1건 이상, 방문 동기화 실패, 현황판 인원 불일치</td><td>자동 수정·방문 반영·<span class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</span>/<span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span> 명단만 있을 때</td></tr>
+<tr><td>등록 유지관리 결과(<code>[새가족 자동화]</code>, 월요일)</td><td>검토 필요가 1건 이상, 군을 정해 줄 <code class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</code> 등록자가 1명 이상, 방문 동기화 실패, 현황판 인원 불일치</td><td>자동 수정·방문 반영만 있을 때</td></tr>
+<tr><td>예약 실행 멈춤 알림(<code>[새가족 자동화]</code>)</td><td>다른 프로젝트의 예약 실행이 늦어졌을 때(<a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a>)</td><td>예약 실행이 모두 제때 끝났을 때</td></tr>
 </tbody>
 </table></div>
 <ul>
+<li><span class="term" title="군을 확정하지 못한 등록자를 적는 현황판 열이다. 여기 적힌 사람은 검토 내역으로도 보고된다" tabindex="0">미배정</span> 등록자는 검토 필요에 들어 있으므로 따로 조건을 두지 않는다.</li>
 <li>현황판 인원 대조 결과를 받지 못한 실행은 인원 불일치로 보고 보낸다.</li>
 <li>보내지 않은 실행도 시트 반영, 실행 로그, 교육 처리 기록은 그대로 남긴다. 교육 처리 기록은 보낼 보고가 없으면 완료로 표시한다.</li>
 <li>받는 사람은 각 메일의 기존 규칙(<a class="idref" href="#REQ-REG-001">REQ-REG-001</a>, <a class="idref" href="#REQ-MAILROUTING-003">REQ-MAILROUTING-003</a>)을 따른다.</li>
@@ -1719,6 +1735,75 @@ SPEC에는 그 ID가 없었다.</li>
 </div></section>
 <section class="field"><h4>관련 테스트</h4><div class="field-body">
 <p><a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></p>
+</div></section>
+</section>
+<section class="card kind-req" id="REQ-WATCH-001">
+<h3><span class="idtag">REQ-WATCH-001</span> 예약 실행 멈춤 알림</h3>
+<div class="card-meta"><span class="badge st-implemented">implemented</span><span class="meta"><b>구현</b> <code>education-project/RunWatch.gs</code>, <code>registration-project/RunWatch.gs</code>, <code>online-registration/RunWatch.gs</code></span><span class="meta"><b>테스트</b> <a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a>, <code>tests/run-watch.test.js</code></span><span class="meta"><b>참조됨</b> <a class="idref" href="#NFR-OPS-001">NFR-OPS-001</a>, <a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a>, <a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></span></div>
+<details class="history"><summary>변경 이력 1</summary>
+<ul>
+<li><span class="hist">2026-12-18</span> <a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a>: 교육·등록·온라인 등록의 예약 실행이 예정된 시각에 끝나지 않으면 다른 프로젝트가 담당자 한 명에게 메일로 알린다. 모두 제때 끝나면 보내지 않고, 계속 멈춰 있으면 7일마다 한 번 알린다.</li>
+</ul>
+</details>
+<p>담당자는 예약 실행이 멈추거나 실패해 예정된 시각에 끝나지 않으면 메일로 안다. 모두 제때 끝나면 메일을 받지 않는다.</p>
+<section class="field"><h4>지켜보는 예약 실행</h4><div class="field-body">
+<div class="table-wrap"><table class="responsive">
+<thead><tr><th>작업</th><th>프로젝트</th><th>예정</th><th>늦었다고 보는 때</th><th>지켜보는 프로젝트</th></tr></thead>
+<tbody>
+<tr><td data-label="작업">등록 유지관리</td><td data-label="프로젝트">등록·보고</td><td data-label="예정">월요일 08:00~09:00</td><td data-label="늦었다고 보는 때">10:00이 지났는데 예정 시각 뒤의 성공 기록이 없다</td><td data-label="지켜보는 프로젝트">온라인 등록, 교육 관리</td></tr>
+<tr><td data-label="작업">교육 출석 반영</td><td data-label="프로젝트">교육 관리</td><td data-label="예정">화요일 17:00~18:00</td><td data-label="늦었다고 보는 때">19:00이 지났는데 예정 시각 뒤의 성공 기록이 없다</td><td data-label="지켜보는 프로젝트">온라인 등록, 등록·보고</td></tr>
+<tr><td data-label="작업">수료·주간 통계</td><td data-label="프로젝트">등록·보고</td><td data-label="예정">금요일 11:00~12:00</td><td data-label="늦었다고 보는 때">13:00이 지났는데 예정 시각 뒤의 성공 기록이 없다</td><td data-label="지켜보는 프로젝트">온라인 등록, 교육 관리</td></tr>
+<tr><td data-label="작업">문자공지 명단</td><td data-label="프로젝트">교육 관리</td><td data-label="예정">토요일 08:00~09:00</td><td data-label="늦었다고 보는 때">10:00이 지났는데 예정 시각 뒤의 성공 기록이 없다</td><td data-label="지켜보는 프로젝트">온라인 등록, 등록·보고</td></tr>
+<tr><td data-label="작업">온라인 <span class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 명단</span></td><td data-label="프로젝트">온라인 등록</td><td data-label="예정">매일</td><td data-label="늦었다고 보는 때">어제와 오늘의 성공 기록이 모두 없다</td><td data-label="지켜보는 프로젝트">교육 관리, 등록·보고</td></tr>
+</tbody>
+</table></div>
+<p class="why"><span class="why-label">이유</span> 멈춘 실행은 <span class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</span> 알릴 수 없다. 그래서 서로 다른 프로젝트가 상대의 기록을 확인한다.</p>
+</div></section>
+<section class="field"><h4>순서</h4><div class="field-body">
+<ol>
+<li>예약 실행이 오류 없이 끝나면 설정 파일의 숨긴 탭(<code>_예약_실행_기록</code>)에 마지막 성공 시각을 적는다. 작업마다 한 줄이며 자기 줄만 고친다.</li>
+<li>이어서 다른 프로젝트 작업의 마지막 성공 시각을 읽는다. 자기 작업이 실패한 실행에서도 확인한다.</li>
+<li>늦은 작업이 있으면 한 통에 모아 보내고, 알린 시각을 같은 줄에 적는다.</li>
+</ol>
+</div></section>
+<section class="field"><h4>지킬 것</h4><div class="field-body">
+<ul>
+<li>새 응답이나 새 대상이 없어서 할 일이 없던 실행, 발송 중지로 설정한 실행도 성공으로 적는다.</li>
+<li>담당자가 편집기에서 예약 함수를 직접 실행해 끝낸 것도 성공으로 적는다. <span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>, <code class="term" title="테스트용 이름이 붙은 실행 함수다. 메일을 보내는 것은 테스트 수신자 안전장치를 켠다" tabindex="0">run*Test</code>, 시트 메뉴는 적지 않는다. 교육·등록의 <code class="term" title="교육·등록 설정 값이다. 거짓이면 예약 실행이 아무 작업도 하지 않는다" tabindex="0">active</code>가 거짓이거나 <code class="term" title="교육·등록 설정 값이다. PRODUCTION이 운영이고, TEST면 테스트 수신자 한 명에게만 보낸다" tabindex="0">mode</code>가 운영이 아니면 기록도 확인도 하지 않는다.</li>
+<li>같은 지연을 매일 되풀이해 알리지 않는다. 계속 멈춰 있으면 7일마다 한 번 알린다. 다시 성공한 뒤 또 늦으면 새로 알린다.</li>
+<li>받는 사람은 등록 유지관리 결과를 받는 한 명이다. 그 설정이 없으면 메일 적용본의 <span class="term" title="안전장치가 메일 수신자로 고정하는 한 사람이다" tabindex="0">테스트 수신자</span>에게 보낸다. 온라인 <span class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 명단</span>의 수신자에게는 보내지 않는다.</li>
+<li>메일에는 작업과 프로젝트 이름, 예정, 마지막 성공 시각, 확인 방법을 적는다. 명단과 연락처는 넣지 않는다.</li>
+<li>기존 예약 실행에 얹는다. 새 예약 실행을 만들지 않는다.</li>
+<li>2026년 12월 19일 0시 전에 예정된 실행은 확인하지 않는다.</li>
+</ul>
+</div></section>
+<section class="field"><h4>안 될 때</h4><div class="field-body">
+<ul>
+<li>기록이나 확인에 실패하면 실행 로그에 남긴다. 원래 작업의 결과는 바꾸지 않는다. 성공 시각을 적지 못하면 다른 프로젝트가 늦은 것으로 알린다.</li>
+<li>알림 메일을 보내지 못하면 알린 시각을 적지 않고 다음 실행에서 다시 보낸다.</li>
+<li>메일을 보낸 뒤 알린 시각을 적지 못하면 다음 실행에서 같은 알림이 다시 갈 수 있다. 지켜보는 실행 두 개가 겹치면 두 통이 갈 수 있다.</li>
+<li>편집기에서 <code>showRunWatchStatus</code>를 실행하면 시트와 메일을 바꾸지 않고 기록을 볼 수 있다.</li>
+</ul>
+<aside class="callout callout-warn"><span class="callout-label">주의</span>
+<p>다음 경우는 알리지 못한다.</p>
+<ul>
+<li>세 프로젝트가 한꺼번에 멈춘 경우</li>
+<li>늦었더라도 다른 프로젝트가 확인하기 전에 다시 성공한 경우</li>
+<li>Mac에서 도는 <span class="term" title="최근 3개월에 1회 이상 출석한 새가족 수 ÷ 전체 새가족 수" tabindex="0">정착률</span></li>
+</ul>
+</aside>
+<aside class="callout callout-info"><span class="callout-label">참고</span>
+<p>설정 파일을 열 수 없으면 원래 작업도 받는 사람을 읽지 못해 실패하고, Google의 실패 알림이 간다.</p>
+</aside>
+<aside class="callout callout-info"><span class="callout-label">참고</span>
+<p><code class="term" title="교육·등록 설정 값이다. 거짓이면 예약 실행이 아무 작업도 하지 않는다" tabindex="0">active</code>를 거짓으로 바꿔 일부러 멈춘 프로젝트도 다른 프로젝트가 늦은 것으로 알린다.</p>
+</aside>
+</div></section>
+<section class="field"><h4>관련 구현</h4><div class="field-body">
+<p><code>education-project/RunWatch.gs</code>, <code>registration-project/RunWatch.gs</code>, <code>online-registration/RunWatch.gs</code></p>
+</div></section>
+<section class="field"><h4>관련 테스트</h4><div class="field-body">
+<p><a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a></p>
 </div></section>
 </section>
 <section class="card kind-req" id="REQ-LOG-001">
@@ -1957,9 +2042,11 @@ SPEC에는 그 ID가 없었다.</li>
 <tr><td>등록 유지관리</td><td>월요일</td><td>08:00~09:00</td></tr>
 <tr><td>등록 수료·주간 통계</td><td>금요일</td><td>11:00~12:00</td></tr>
 <tr><td>문자공지</td><td>토요일</td><td>08:00~09:00</td></tr>
+<tr><td>온라인 <span class="term" title="등록 스프레드시트에 있는 새가족 등록 명단 시트다" tabindex="0">등록 명단</span></td><td>매일</td><td>오전(기존 예약)</td></tr>
 </tbody>
 </table></div>
 <ul>
+<li>예정된 시각에 끝나지 않으면 다른 프로젝트가 알린다(<a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a>).</li>
 <li>교육 출석 반영은 하루 한 번이면 충분하다. 그래서 금요일 실행을 두지 않는다.</li>
 <li>교육·등록 예약 실행은 <span class="term" title="한 번에 한 실행만 작업하게 막는 장치다" tabindex="0">스크립트 잠금</span> 안에서 돈다. 30초 안에 잠금을 얻지 못하면 작업하지 않고 멈춘다.</li>
 <li><span class="term" title="교육 참석자가 이름·전화번호로 조회하고 이번 주차 출석을 내는 웹 화면이다" tabindex="0">출석 웹앱</span> 제출은 잠금을 10초 기다린다.</li>
@@ -2046,6 +2133,7 @@ SPEC에는 그 ID가 없었다.</li>
 <tr><td><span class="term" title="일반 교육과 따로 진행하는 교육이다. 참석 결과를 교육 출석 현황에 합친다" tabindex="0">집중교육</span> 신청(관리용)</td><td>비공개 관리자 스프레드시트</td><td>전화번호 포함</td></tr>
 <tr><td><span class="term" title="일반 교육과 따로 진행하는 교육이다. 참석 결과를 교육 출석 현황에 합친다" tabindex="0">집중교육</span> 신청(공개)</td><td>공개 확인 스프레드시트</td><td>전화번호 없음</td></tr>
 <tr><td>실행 요약 로그</td><td>각 스프레드시트의 <span class="term" title="각 스프레드시트에서 실행 요약을 최신순으로 적는 숨긴 시트다" tabindex="0">숨김 로그 시트</span></td><td>최신순으로 새 줄을 더한다</td></tr>
+<tr><td>예약 실행 기록</td><td>설정 파일의 숨긴 탭(<code>_예약_실행_기록</code>)</td><td>작업별 마지막 성공 시각과 지연을 알린 시각. 작업마다 한 줄이고 개인정보는 없다</td></tr>
 <tr><td>처리 <span class="term" title="지난 실행에서 본 가장 늦은 응답의 제출 시각이다. 이보다 늦은 응답만 새로 처리한다" tabindex="0">커서</span>·보정 상태</td><td>Apps Script <span class="term" title="Apps Script 프로젝트에 값을 저장해 두는 곳이다. 커서와 등록 보정 상태가 여기에 있다" tabindex="0">스크립트 속성</span></td><td><span class="term" title="응답이 제출된 시각이다" tabindex="0">타임스탬프</span>, <span class="term" title="응답이나 명단의 줄을 같은 사람의 줄과 짝짓는 것이다" tabindex="0">매칭</span> 키, 이전·자동 보정값, 수동 보호 상태</td></tr>
 </tbody>
 </table></div>
@@ -2125,7 +2213,7 @@ node tests/intensive-training-application.test.js
 <ul>
 <li>교육 새 응답 처리의 범위는 저장된 <span class="term" title="지난 실행에서 본 가장 늦은 응답의 제출 시각이다. 이보다 늦은 응답만 새로 처리한다" tabindex="0">커서</span>로 정한다.</li>
 <li>시트, <span class="term" title="지난 실행에서 본 가장 늦은 응답의 제출 시각이다. 이보다 늦은 응답만 새로 처리한다" tabindex="0">커서</span>, 로그, 메일은 한꺼번에 성공하거나 한꺼번에 취소되는 한 묶음(트랜잭션)이 아니다. 그래서 어느 단계에서 실패했느냐에 따라 다음 실행이 복구하지 못하는 작업이 있을 수 있다. 실패하면 <span class="term" title="지난 실행에서 본 가장 늦은 응답의 제출 시각이다. 이보다 늦은 응답만 새로 처리한다" tabindex="0">커서</span>와 시트에 반영된 상태를 확인한다.</li>
-<li><span class="term" title="Apps Script 화면의 트리거 메뉴에 등록한 예약 실행이다. 정해진 요일·시간대가 되거나 제출 같은 일이 생기면 함수를 실행한다" tabindex="0">Apps Script 트리거</span> 실패 알림은 Apps Script 설정에 맡긴다.</li>
+<li><span class="term" title="Apps Script 화면의 트리거 메뉴에 등록한 예약 실행이다. 정해진 요일·시간대가 되거나 제출 같은 일이 생기면 함수를 실행한다" tabindex="0">Apps Script 트리거</span> 실패 알림은 Apps Script 설정에 맡긴다. 실행 자체가 없어진 경우는 <a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a>이 알린다.</li>
 <li><strong>부분 성공을 허용한다.</strong> 자동으로 판단할 수 있는 줄만 반영한다. 나머지는 시트를 바꾸지 않고 검토·중복·충돌로 나눠 메일과 숨김 로그에 남긴다. 검토 항목을 짐작으로 자동 수정하지 않는다.</li>
 <li><strong>멈춰야 하는 조건</strong>은 다음과 같다.
 <ul>
@@ -2188,14 +2276,16 @@ node tests/intensive-training-application.test.js
 </div></section>
 <section class="field"><h4>절차</h4><div class="field-body">
 <ol>
-<li><code>tests/attendance-webapp.test.js</code>를 실행한다.</li>
-<li>웹앱 서버 소스를 격리된 실행 환경(VM)에 올려, 이름·전화번호 <span class="term" title="비교하기 쉽게 값의 형식을 한 가지로 맞추는 것이다. 예: 전화번호를 010-xxxx-xxxx 형식으로 맞춘다" tabindex="0">정규화</span>, 전화번호 유효성, <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span> 읽기 함수를 부른다.</li>
-<li>허용되지 않은 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>(5주차)로 제출 확인 함수를 부른다.</li>
-<li>소스에 <span class="term" title="한 번에 한 실행만 작업하게 막는 장치다" tabindex="0">스크립트 잠금</span> 사용, 화면 쪽 <span class="term" title="사용자가 넣은 글자가 HTML 코드로 해석되지 않게 특수 문자를 바꿔 넣는 것이다" tabindex="0">이스케이프</span>, 실패 처리기가 있는지 확인한다.</li>
+<li><p><code>tests/attendance-webapp.test.js</code>를 실행한다.</p></li>
+<li><p>웹앱 서버 소스를 격리된 실행 환경(VM)에 올려, 이름·전화번호 <span class="term" title="비교하기 쉽게 값의 형식을 한 가지로 맞추는 것이다. 예: 전화번호를 010-xxxx-xxxx 형식으로 맞춘다" tabindex="0">정규화</span>, 전화번호 유효성, <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span> 읽기 함수를 부른다.</p></li>
+<li><p>허용되지 않은 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>(5주차)로 제출 확인 함수를 부른다.</p></li>
+<li><p>소스에 <span class="term" title="한 번에 한 실행만 작업하게 막는 장치다" tabindex="0">스크립트 잠금</span> 사용, 화면 쪽 <span class="term" title="사용자가 넣은 글자가 HTML 코드로 해석되지 않게 특수 문자를 바꿔 넣는 것이다" tabindex="0">이스케이프</span>, 실패 처리기가 있는지 확인한다.</p></li>
+<li><p><code>tests/attendance-org-continuity.test.js</code>에서 같은 날 2주차와 3주차를 이어서 낸다. 1주차만 있는 사람이 3주차를 먼저 내는 경우도 확인한다.</p></li>
 </ol>
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
 <ul>
+<li>같은 날 이어서 낸 두 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>가 모두 기록된다. 건너뛴 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>는 거부된다.</li>
 <li><span class="term" title="비교하기 쉽게 값의 형식을 한 가지로 맞추는 것이다. 예: 전화번호를 010-xxxx-xxxx 형식으로 맞춘다" tabindex="0">정규화</span>·유효성 결과가 기대값과 같다.</li>
 <li>5주차 제출이 &quot;허용되지 않은 교육 <span class="term" title="교육의 몇 번째 주인지를 뜻한다. 1~4주차가 있다" tabindex="0">주차</span>&quot; 예외로 거부된다.</li>
 <li>잠금·<span class="term" title="사용자가 넣은 글자가 HTML 코드로 해석되지 않게 특수 문자를 바꿔 넣는 것이다" tabindex="0">이스케이프</span>·실패 처리기 패턴이 모두 발견된다.</li>
@@ -2286,14 +2376,37 @@ node tests/intensive-training-application.test.js
 <section class="field"><h4>절차</h4><div class="field-body">
 <ol>
 <li><code>tests/education-recovery.test.js</code>에서 정상 반영(1주차 추가, 2주차 출석)과 검토가 섞인 응답을 정기 실행한다. 메일 실패, 실행 중단, 테스트 실행 경로도 본다.</li>
-<li><code>tests/registration-mail-policy.test.js</code>에서 등록 유지관리를 문제 없음, 검토 있음, 방문 동기화 실패, 인원 불일치, 테스트 실행으로 나눠 실행한다.</li>
+<li><code>tests/registration-mail-policy.test.js</code>에서 등록 유지관리를 문제 없음, <code class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</code> 등록자만 있음, 검토 있음, 방문 동기화 실패, 인원 불일치, 테스트 실행으로 나눠 실행한다.</li>
 </ol>
 </div></section>
 <section class="field"><h4>Expected Result</h4><div class="field-body">
 <ul>
 <li>교육 정상 반영은 메일 0통이고 대기 보고가 남지 않으며 1·2주차가 모두 시트에 들어간다. 검토가 있으면 메일 실패나 중단 뒤에도 반영은 한 번만 되고, 다음 실행에서 한 통을 보낸다. 테스트 실행 경로는 검토 조건을 거치지 않는다.</li>
-<li>등록 유지관리는 문제 없음일 때 0통, 나머지 경우는 1통이다. 테스트 실행은 문제가 없어도 <span class="term" title="안전장치가 메일 수신자로 고정하는 한 사람이다" tabindex="0">테스트 수신자</span>에게 1통을 보낸다.</li>
+<li>등록 유지관리는 문제 없음일 때 0통, 나머지 경우는 1통이다. <code class="term" title="소개자가 &quot;스스로&quot;이거나 군배정필요로 표기된 등록자다. 담당자가 직접 군을 정해 줘야 하며, 현황판에서 4부 열과 5부 열로 나뉜다" tabindex="0">스스로</code> 등록자만 있는 주도 1통이다. 테스트 실행은 문제가 없어도 <span class="term" title="안전장치가 메일 수신자로 고정하는 한 사람이다" tabindex="0">테스트 수신자</span>에게 1통을 보낸다.</li>
 </ul>
+</div></section>
+</section>
+<section class="card kind-test" id="TEST-WATCH-001">
+<h3><span class="idtag">TEST-WATCH-001</span></h3>
+<div class="card-meta"><span class="meta"><b>참조됨</b> <a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a></span></div>
+<section class="field"><h4>검증 대상</h4><div class="field-body">
+<p><a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a></p>
+</div></section>
+<section class="field"><h4>선행 조건</h4><div class="field-body">
+<p>Node.js 18 이상. 설정 파일·메일·현재 시각은 메모리로 대신한다.</p>
+</div></section>
+<section class="field"><h4>절차</h4><div class="field-body">
+<p><code>tests/run-watch.test.js</code>를 실행한다(<code>npm test</code>). 세 프로젝트의 예약 진입 함수를 실제로 불러 성공 기록, 실패, 지연 경계, 반복 억제, 받는 사람, 감시 실패를 확인한다.</p>
+</div></section>
+<section class="field"><h4>Expected Result</h4><div class="field-body">
+<ul>
+<li>세 프로젝트의 <code>RunWatch.gs</code>가 같다. 작업이 성공하면 자기 줄에 시각이 남고, 실패·<span class="term" title="시트·속성·메일을 바꾸지 않고 결과만 보여 주는 실행이다(dry-run)" tabindex="0">미리보기</span>·시험 실행은 남기지 않는다.</li>
+<li>모두 제때 끝나면 0통이다. 늦은 작업은 한 통에 모이고, 같은 지연은 7일 동안 다시 보내지 않는다.</li>
+<li>감시가 실패해도 원래 작업의 결과와 오류가 그대로다.</li>
+</ul>
+<aside class="callout callout-info"><span class="callout-label">참고</span>
+<p>운영 설정 파일의 쓰기 권한과 실제 메일 도착은 이 시험으로 확인하지 않는다.</p>
+</aside>
 </div></section>
 </section>
 <section class="card kind-test" id="TEST-LOG-001">
@@ -2927,7 +3040,7 @@ SPEC에는 그 ID가 없었다.</li>
 <div class="table-wrap"><table class="responsive">
 <thead><tr><th>Requirement</th><th>Implementation</th><th>Test</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td data-label="Requirement"><a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a></td><td data-label="Implementation"><code>attendance-webapp/Code.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-ATTEND-001">TEST-ATTEND-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
+<tr><td data-label="Requirement"><a class="idref" href="#REQ-ATTEND-001">REQ-ATTEND-001</a></td><td data-label="Implementation"><code>attendance-webapp/Code.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-ATTEND-001">TEST-ATTEND-001</a>, <code>tests/attendance-org-continuity.test.js</code></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-ATTEND-002">REQ-ATTEND-002</a></td><td data-label="Implementation"><code>attendance-webapp/Code.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-ATTEND-002">TEST-ATTEND-002</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-EDU-004">REQ-EDU-004</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code></td><td data-label="Test"><code>tests/education-recovery.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-INTENSIVE-002">REQ-INTENSIVE-002</a></td><td data-label="Implementation"><code>intensive-training-application/Code.gs</code></td><td data-label="Test"><code>tests/intensive-recovery.test.js</code></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
@@ -2956,6 +3069,7 @@ SPEC에는 그 ID가 없었다.</li>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-INTENSIVE-001">REQ-INTENSIVE-001</a></td><td data-label="Implementation"><code>intensive-training-application/Code.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-INTENSIVE-001">TEST-INTENSIVE-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MAIL-001">REQ-MAIL-001</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-MAIL-001">TEST-MAIL-001</a>, <a class="idref" href="#TEST-MAIL-002">TEST-MAIL-002</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-MAIL-002">REQ-MAIL-002</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-MAIL-003">TEST-MAIL-003</a></td><td data-label="Status"><span class="badge st-verified">verified</span></td></tr>
+<tr><td data-label="Requirement"><a class="idref" href="#REQ-WATCH-001">REQ-WATCH-001</a></td><td data-label="Implementation"><code>education-project/RunWatch.gs</code>, <code>registration-project/RunWatch.gs</code>, <code>online-registration/RunWatch.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-WATCH-001">TEST-WATCH-001</a>, <code>tests/run-watch.test.js</code></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#REQ-LOG-001">REQ-LOG-001</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-LOG-001">TEST-LOG-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#NFR-SEC-001">NFR-SEC-001</a></td><td data-label="Implementation"><code>intensive-training-application/Code.gs</code>, <code>.gitignore</code></td><td data-label="Test"><a class="idref" href="#TEST-SEC-001">TEST-SEC-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
 <tr><td data-label="Requirement"><a class="idref" href="#NFR-OPS-001">NFR-OPS-001</a></td><td data-label="Implementation"><code>education-project/교육 출석 현황 업데이트.gs</code>, <code>registration-project/등록새가족-군현황 자동 배치.gs</code></td><td data-label="Test"><a class="idref" href="#TEST-OPS-001">TEST-OPS-001</a></td><td data-label="Status"><span class="badge st-implemented">implemented</span></td></tr>
@@ -2974,7 +3088,7 @@ SPEC에는 그 ID가 없었다.</li>
 <section class="chapter" id="sec-13">
 <h2>13. 미확정 사항</h2>
 <ul>
-<li><p><strong>교적 등록·주보 자동화 계획 검토 (TBD).</strong> <a href="../docs/superpowers/plans/2026-10-26-newcomer-administration.md">상세 구현 계획</a>의 확인 항목을 확정한 뒤 신규 기능 사양을 등록한다. 아직 현재 기능에 포함하지 않는다. <a class="idref" href="#REQ-VISITOR-001">REQ-VISITOR-001</a>의 만 나이 기준과 최신 명단 입력 지침의 세는나이 기준은 적용 범위를 확인해야 한다.</p></li>
+<li><p><strong>교적 등록·주보 자동화 계획 검토 (TBD).</strong> <a href="../docs/superpowers/plans/2026-10-26-newcomer-administration.md">상세 구현 계획</a>의 확인 항목을 확정한 뒤 신규 기능 사양을 등록한다. 아직 현재 기능에 포함하지 않는다.</p></li>
 <li><p><strong><a class="idref" href="#REQ-SETTLE-001">REQ-SETTLE-001</a> 산출 기준의 소유자 확인.</strong> 2026-09-19에 코드를 근거로 사양을 확정했다. 확정한 기준은 군 9개 행 매핑, <code>3/8</code> 행축 기준, 유입 경로 <code>관계</code>·<code>설문지</code>, 일반·행축 목표 열이다. 운영 기준이 다르면 코드보다 이 사양을 먼저 고친다.</p></li>
 <li><p><strong><span class="term" title="최근 3개월에 1회 이상 출석한 새가족 수 ÷ 전체 새가족 수" tabindex="0">정착률</span> 자동화의 운영 검증 범위.</strong> 동일인 판정, 출석 계산, 시트 갱신, 실제 메일 전송은 추적성과 운영 검증이 확인 필요다(<a class="idref" href="#REQ-RATE-001">REQ-RATE-001</a>~003은 메일 안전 기준과 날짜 판정만 다룬다).</p></li>
 <li><p><strong>하반기 행사 목표 (확인 필요).</strong> U열의 기존 목표를 이번 행사에도 사용할지는 담당자가 확인한다. 자동화가 임의로 바꾸지 않는다.</p></li>

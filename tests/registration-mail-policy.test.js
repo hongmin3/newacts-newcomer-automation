@@ -13,7 +13,7 @@ function run(state, options) {
   c.createDetailedRegistrationMaintenanceHtml_ = () => '<p>html</p>';
   c.reconcileRegistrationWithLatestAttendance_ = () => ({changes: [{name: 'x'}], review: state.reconcileReview || []});
   c.updateNewFamilyStatus_ = () => ({
-    attention: [{name: 'x'}], review: [],
+    attention: state.attention || [], review: [],
     verification: {matched: state.matched !== false}
   });
   c.syncRegisteredToVisited_ = () => {
@@ -27,10 +27,16 @@ function run(state, options) {
   return {sent: h.sent, result, error};
 }
 
-// 문제 없음: 자동 수정·방문 반영·스스로/미배정만 있으면 보내지 않는다.
+// 문제 없음: 자동 수정·방문 반영만 있으면 보내지 않는다.
 let r = run({});
 assert.equal(r.sent.length, 0, '성공한 정기 실행은 결과 메일을 보내지 않는다');
 assert.equal(r.result.hasProblem, false);
+
+// 군을 정해 줄 스스로 등록자만 있는 주에도 보낸다(REQ-REG-003).
+r = run({attention: [{kind: '스스로', name: 'x'}]});
+assert.equal(r.sent.length, 1);
+assert.equal(r.result.hasProblem, true);
+assert.match(r.sent[0].subject, /스스로\/미배정 1명 · 검토 0건/);
 
 // 검토 필요가 있으면 보낸다.
 r = run({reconcileReview: [{reason: '이름 다름'}]});

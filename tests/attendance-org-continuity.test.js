@@ -103,6 +103,21 @@ test('교육 시트에만 2주차까지 있는 사람의 3주차를 한 번만 �
   assert.equal(history[0][9], '');
 });
 
+// Validates: REQ-ATTEND-001
+test('같은 날 빠진 주차와 이번 주차를 순서대로 이어서 낼 수 있다', () => {
+  const history = [educationRow(['2026-10-04', '', '', ''])];
+  const responses = [];
+  const { api } = setup({ current: history, responses });
+  assert.throws(() => api.submitAttendance(submission({ week: 3 })), /요청 주차가 일치하지 않습니다/);
+  assert.equal(responses.length, 0, '건너뛴 주차는 기록하지 않는다');
+  assert.equal(api.submitAttendance(submission({ week: 2 })).duplicate, false);
+  assert.equal(api.loadAttendanceForm(identity.name, identity.phone).record.week, 2);
+  assert.equal(api.submitAttendance(submission({ week: 3 })).duplicate, false);
+  assert.deepEqual(responses.map(row => row[2]), ['3주차', '2주차']);
+  const day = row => new Date(row[0]).toDateString();
+  assert.equal(day(responses[0]), day(responses[1]));
+});
+
 test('이전 미수료 기록과 반영 대기 응답을 함께 사용하고 기존 줄을 보존한다', () => {
   const archive = [educationRow([new Date('2026-10-04T00:00:00+09:00'), '', '', ''])];
   const original = responseRow(2, new Date('2026-10-11T10:00:00+09:00'));

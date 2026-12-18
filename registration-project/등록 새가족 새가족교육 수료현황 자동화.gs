@@ -9,15 +9,17 @@ function runRegistrationReportingTrigger() {
     console.log('등록 자동화가 비활성 상태라 수료 리포트를 실행하지 않았습니다.');
     return;
   }
-  return withRegistrationLock_(function () {
-    if (typeof writeRegistrationCompletionScope_ === 'function') {
-      try { writeRegistrationCompletionScope_(); }
-      catch (_) { console.log('수료 범위 연결을 갱신하지 못했습니다.'); }
-    }
-    return runRegistrationReporting_({
-      dryRun: false,
-      sendEmail: true,
-      label: '정기 실행'
+  return watchRegistrationRun_('COMPLETION_REPORT', function () {
+    return withRegistrationLock_(function () {
+      if (typeof writeRegistrationCompletionScope_ === 'function') {
+        try { writeRegistrationCompletionScope_(); }
+        catch (_) { console.log('수료 범위 연결을 갱신하지 못했습니다.'); }
+      }
+      return runRegistrationReporting_({
+        dryRun: false,
+        sendEmail: true,
+        label: '정기 실행'
+      });
     });
   });
 }
